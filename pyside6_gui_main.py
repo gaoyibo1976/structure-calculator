@@ -19,26 +19,20 @@ from concrete.core.beam_utils import prepare_calculation_data
 sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
+    # 版本号硬编码为类变量，不再从日志文件提取
+    VERSION = "2.3"
+    
     def __init__(self):
         super().__init__()
         # 保存当前选中的截面索引
         self.current_section_index = -1
-        # 从CHANGELOG.md获取版本号
-        self.version = self.get_latest_version()
+        # 使用硬编码的版本号
+        self.version = self.VERSION
         self.init_ui()
     
     def get_latest_version(self):
-        """从结构计算程序更新日志.md获取最新版本号"""
-        try:
-            with open("结构计算程序更新日志.md", "r", encoding="utf-8") as f:
-                for line in f:
-                    if line.startswith("## ") and "[" in line and "]" in line:
-                        # 提取版本号，格式：## 2026-01-05 15:30 - [2.0]
-                        version = line.split("[")[1].split("]")[0]
-                        return version
-        except Exception as e:
-            print(f"读取版本号失败: {e}")
-        return "1.0.0"
+        """获取最新版本号（使用硬编码的类变量）"""
+        return self.VERSION
     
     def init_ui(self):
         """初始化用户界面"""
@@ -422,7 +416,7 @@ class BeamCalculationGUI(QMainWindow):
         # 结果文件设置 - 只需要输入文件名
         result_file_layout = QHBoxLayout()
         result_file_label = QLabel("结果文件名:")
-        self.result_file_input = QLineEdit("抗弯承载力计算结果")
+        self.result_file_input = QLineEdit("工程项目1_计算结果")
         result_file_layout.addWidget(result_file_label)
         result_file_layout.addWidget(self.result_file_input)
         
