@@ -20,7 +20,7 @@ sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号硬编码为类变量，不再从日志文件提取
-    VERSION = "2.3"
+    VERSION = "2.4"
     
     def __init__(self):
         super().__init__()
