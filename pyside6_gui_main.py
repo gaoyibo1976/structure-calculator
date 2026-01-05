@@ -595,62 +595,65 @@ class BeamCalculationGUI(QMainWindow):
         sec_num = data.get("截面编号", data.get("sec_num", ""))
         self.sec_num_input.setText(str(sec_num))
         
-        # 更新截面类型
-        # 尝试多种可能的字段名
-        sec_type = data.get("sec_type", data.get("截面类型", "矩形"))
+        # 更新截面类型（数字转文本）
+        sec_type_num = data.get("截面类型", data.get("sec_type", 1))
+        sec_type_map = {1: "矩形", 2: "T形"}
+        sec_type = sec_type_map.get(int(sec_type_num), "矩形")
         self.sec_type_combo.setCurrentText(sec_type)
         
         # 手动调用截面类型变化处理函数，确保截面类型状态正确
         self.on_section_type_changed(sec_type)
         
         # 更新截面尺寸
-        self.b_input.setText(str(data.get("b", data.get("截面宽度", 300))))
-        self.h_input.setText(str(data.get("h", data.get("截面高度", 600))))
-        self.bf_input.setText(str(data.get("bf", data.get("受压翼缘宽度", 0))))
-        self.hf_input.setText(str(data.get("hf", data.get("受压翼缘厚度", 0))))
+        self.b_input.setText(str(data.get("截面宽度b", data.get("b", data.get("截面宽度", 300)))))
+        self.h_input.setText(str(data.get("梁高h", data.get("h", data.get("截面高度", 600)))))
+        self.bf_input.setText(str(data.get("受压翼缘宽度bf", data.get("bf", data.get("受压翼缘宽度", 0)))))
+        self.hf_input.setText(str(data.get("受压翼缘厚度hf", data.get("hf", data.get("受压翼缘厚度", 0)))))
         
         # 更新混凝土强度等级
-        self.fcuk_input.setText(str(data.get("fcuk", data.get("混凝土强度等级", 30))))
+        self.fcuk_input.setText(str(data.get("混凝土强度等级C", data.get("fcuk", data.get("混凝土强度等级", 30)))))
         
-        # 更新钢筋强度等级
-        fy_grade = data.get("fy_grade", data.get("受拉钢筋强度等级", data.get("钢筋强度等级", "HRB400")))
+        # 更新受拉钢筋强度等级（数字转文本）
+        fy_num = data.get("受拉钢筋强度等级", data.get("fy_grade", 400))
+        fy_map = {300: "HPB300", 335: "HRB335", 400: "HRB400", 500: "HRB500"}
+        fy_grade = fy_map.get(int(fy_num), "HRB400")
         self.fy_combo.setCurrentText(fy_grade)
         
-        # 更新受压钢筋强度等级
-        fyc_grade = data.get("fyc_grade", data.get("受压钢筋强度等级", fy_grade))
+        # 更新受压钢筋强度等级（数字转文本）
+        fyc_num = data.get("受压钢筋强度等级", data.get("fyc_grade", fy_num))
+        fyc_grade = fy_map.get(int(fyc_num), "HRB400")
         self.fyc_combo.setCurrentText(fyc_grade)
         
         # 更新钢筋面积和位置
-        # 尝试多种可能的字段名，确保能获取到正确的数据
-        ast = data.get("ast", data.get("As", data.get("受拉钢筋面积", data.get("受拉钢筋面积As", 1500))))
-        asc = data.get("asc", data.get("As'", data.get("受压钢筋面积", data.get("受压钢筋面积As", 0))))
-        self.ast_input.setText(str(ast))
-        self.as_t_input.setText(str(data.get("as_t", data.get("as", data.get("受拉钢筋as", 42.5)))))
-        self.asc_input.setText(str(asc))
-        self.as_c_input.setText(str(data.get("as_c", data.get("as'", data.get("受压钢筋as", data.get("受压钢筋as'", 42.5))))))
+        self.ast_input.setText(str(data.get("受拉钢筋面积As", data.get("ast", data.get("As", data.get("受拉钢筋面积", 1500))))))
+        self.as_t_input.setText(str(data.get("受拉钢筋as", data.get("as_t", data.get("as", 42.5)))))
+        self.asc_input.setText(str(data.get("受压钢筋面积As", data.get("asc", data.get("As'", data.get("受压钢筋面积", 0))))))
+        self.as_c_input.setText(str(data.get("受压钢筋as", data.get("as_c", data.get("as'", 42.5)))))
         
         # 更新弯矩设计值和其他参数
-        self.m_input.setText(str(data.get("M", data.get("弯矩设计值", data.get("弯矩", 250)))))
+        self.m_input.setText(str(data.get("弯矩设计值M", data.get("M", data.get("弯矩设计值", 250)))))
         
         # 更新地震作用组合
-        is_seismic = data.get("is_seismic", data.get("是否地震", data.get("地震作用组合", data.get("是否地震作用组合", 0))))
-        seismic_text = "是" if is_seismic == 1 else "否"
+        is_seismic = data.get("是否地震作用组合", data.get("is_seismic", data.get("是否地震", 0)))
+        seismic_text = "是" if int(is_seismic) == 1 else "否"
         self.seismic_combo.setCurrentText(seismic_text)
         
-        # 更新抗震等级
-        seismic_level = data.get("seismic_level", data.get("抗震等级", "二级"))
+        # 更新抗震等级（数字转文本）
+        seismic_level_num = data.get("抗震等级", data.get("seismic_level", 2))
+        seismic_level_map = {1: "一级", 2: "二级", 3: "三级", 4: "四级"}
+        seismic_level = seismic_level_map.get(int(seismic_level_num), "二级")
         self.seismic_level_combo.setCurrentText(seismic_level)
         
         # 更新是否框架梁端
-        is_beam_end = data.get("is_beam_end", data.get("是否框架梁端", 0))
-        beam_end_text = "是" if is_beam_end == 1 else "否"
+        is_beam_end = data.get("是否框架梁端", data.get("is_beam_end", 0))
+        beam_end_text = "是" if int(is_beam_end) == 1 else "否"
         self.is_beam_end_combo.setCurrentText(beam_end_text)
         
         # 更新结构重要性系数
-        self.gamma0_input.setText(str(data.get("γ0", data.get("gamma0", data.get("结构重要性系数", 1.0)))))
+        self.gamma0_input.setText(str(data.get("结构重要性系数γ0", data.get("γ0", data.get("gamma0", data.get("结构重要性系数", 1.0))))))
         
         # 确保所有控件都更新完成
-        self.status_bar.showMessage(f"已更新截面参数: {data.get('sec_num', '未知')}")    
+        self.status_bar.showMessage(f"已更新截面参数: {sec_num}")    
     
     def save_current_params_to_data(self):
         """将当前参数面板的数据保存到section_data中"""
@@ -658,22 +661,47 @@ class BeamCalculationGUI(QMainWindow):
             try:
                 # 获取当前参数面板的数据
                 sec_num = self.sec_num_input.text().strip()
-                sec_type = self.sec_type_combo.currentText()
+                
+                # 截面类型（文本转数字）
+                sec_type_text = self.sec_type_combo.currentText()
+                sec_type_map = {"矩形": 1, "T形": 2}
+                sec_type = sec_type_map.get(sec_type_text, 1)
+                
+                # 截面尺寸
                 b = float(self.b_input.text())
                 h = float(self.h_input.text())
                 bf = float(self.bf_input.text())
                 hf = float(self.hf_input.text())
                 fcuk = float(self.fcuk_input.text())
-                fy_grade = self.fy_combo.currentText()
-                fyc_grade = self.fyc_combo.currentText()
+                
+                # 受拉钢筋强度等级（文本转数字）
+                fy_text = self.fy_combo.currentText()
+                fy_map = {"HPB300": 300, "HRB335": 335, "HRB400": 400, "HRB500": 500}
+                fy_grade = fy_map.get(fy_text, 400)
+                
+                # 受压钢筋强度等级（文本转数字）
+                fyc_text = self.fyc_combo.currentText()
+                fyc_grade = fy_map.get(fyc_text, 400)
+                
+                # 钢筋面积和位置
                 ast = float(self.ast_input.text())
                 as_t = float(self.as_t_input.text())
                 asc = float(self.asc_input.text())
                 as_c = float(self.as_c_input.text())
                 M = float(self.m_input.text())
+                
+                # 地震作用组合（文本转数字）
                 is_seismic = 1 if self.seismic_combo.currentText() == "是" else 0
-                seismic_level = self.seismic_level_combo.currentText()
+                
+                # 抗震等级（文本转数字）
+                seismic_text = self.seismic_level_combo.currentText()
+                seismic_level_map = {"一级": 1, "二级": 2, "三级": 3, "四级": 4}
+                seismic_level = seismic_level_map.get(seismic_text, 2)
+                
+                # 是否框架梁端（文本转数字）
                 is_beam_end = 1 if self.is_beam_end_combo.currentText() == "是" else 0
+                
+                # 结构重要性系数
                 gamma0 = float(self.gamma0_input.text())
                 
                 # 如果截面编号为空，使用默认值
@@ -686,53 +714,23 @@ class BeamCalculationGUI(QMainWindow):
                 # 更新数据字典，只更新已读取的字段
                 data_dict.update({
                     "截面编号": sec_num,
-                    "sec_num": sec_num,
-                    "γ0": gamma0,
-                    "gamma0": gamma0,
-                    "结构重要性系数": gamma0,
-                    "M": M,
-                    "弯矩设计值": M,
-                    "弯矩": M,
-                    "is_seismic": is_seismic,
-                    "是否地震": is_seismic,
-                    "地震作用组合": is_seismic,
+                    "结构重要性系数γ0": gamma0,
+                    "弯矩设计值M": M,
                     "是否地震作用组合": is_seismic,
                     "抗震等级": seismic_level,
-                    "seismic_level": seismic_level,
                     "是否框架梁端": is_beam_end,
-                    "is_beam_end": is_beam_end,
-                    "sec_type": sec_type,
                     "截面类型": sec_type,
-                    "b": b,
-                    "截面宽度": b,
-                    "h": h,
-                    "截面高度": h,
-                    "bf": bf,
-                    "受压翼缘宽度": bf,
-                    "hf": hf,
-                    "受压翼缘厚度": hf,
-                    "fcuk": fcuk,
-                    "混凝土强度等级": fcuk,
-                    "fy_grade": fy_grade,
+                    "截面宽度b": b,
+                    "梁高h": h,
+                    "受压翼缘宽度bf": bf,
+                    "受压翼缘厚度hf": hf,
+                    "混凝土强度等级C": fcuk,
                     "受拉钢筋强度等级": fy_grade,
-                    "钢筋强度等级": fy_grade,
-                    "fyc_grade": fyc_grade,
                     "受压钢筋强度等级": fyc_grade,
-                    "ast": ast,
-                    "As": ast,
-                    "受拉钢筋面积": ast,
                     "受拉钢筋面积As": ast,
-                    "as_t": as_t,
-                    "as": as_t,
                     "受拉钢筋as": as_t,
-                    "asc": asc,
-                    "As'": asc,
-                    "受压钢筋面积": asc,
                     "受压钢筋面积As": asc,
-                    "as_c": as_c,
-                    "as'": as_c,
-                    "受压钢筋as": as_c,
-                    "受压钢筋as'": as_c
+                    "受压钢筋as": as_c
                 })
                 
                 # 更新section_data
@@ -774,97 +772,45 @@ class BeamCalculationGUI(QMainWindow):
                 # 更新关键参数
                 default_data.update({
                     "截面编号": new_sec_num,
-                    "sec_num": new_sec_num,
-                    "γ0": 1.0,
-                    "gamma0": 1.0,
-                    "结构重要性系数": 1.0,
-                    "M": 250,
-                    "弯矩设计值": 250,
-                    "弯矩": 250,
-                    "is_seismic": 0,
-                    "是否地震": 0,
-                    "地震作用组合": 0,
+                    "结构重要性系数γ0": 1.0,
+                    "弯矩设计值M": 250,
                     "是否地震作用组合": 0,
-                    "sec_type": "矩形",
-                    "截面类型": "矩形",
-                    "b": 300,
-                    "截面宽度": 300,
-                    "h": 600,
-                    "截面高度": 600,
-                    "bf": 0,
-                    "受压翼缘宽度": 0,
-                    "hf": 0,
-                    "受压翼缘厚度": 0,
-                    "fcuk": 30,
-                    "混凝土强度等级": 30,
-                    "fy_grade": "HRB400",
-                    "受拉钢筋强度等级": "HRB400",
-                    "钢筋强度等级": "HRB400",
-                    "fyc_grade": "HRB400",
-                    "受压钢筋强度等级": "HRB400",
-                    "ast": 1500,
-                    "As": 1500,
-                    "受拉钢筋面积": 1500,
+                    "抗震等级": 2,  # 二级
+                    "是否框架梁端": 0,  # 否
+                    "截面类型": 1,  # 矩形
+                    "截面宽度b": 300,
+                    "梁高h": 600,
+                    "受压翼缘宽度bf": 0,
+                    "受压翼缘厚度hf": 0,
+                    "混凝土强度等级C": 30,
+                    "受拉钢筋强度等级": 400,  # HRB400
+                    "受压钢筋强度等级": 400,  # HRB400
                     "受拉钢筋面积As": 1500,
-                    "as_t": 42.5,
-                    "as": 42.5,
                     "受拉钢筋as": 42.5,
-                    "asc": 0,
-                    "As'": 0,
-                    "受压钢筋面积": 0,
                     "受压钢筋面积As": 0,
-                    "as_c": 42.5,
-                    "as'": 42.5,
-                    "受压钢筋as": 42.5,
-                    "受压钢筋as'": 42.5
+                    "受压钢筋as": 42.5
                 })
             else:
                 # 如果没有数据，使用默认参数
                 default_data = {
                     "截面编号": new_sec_num,
-                    "sec_num": new_sec_num,
-                    "γ0": 1.0,
-                    "gamma0": 1.0,
-                    "结构重要性系数": 1.0,
-                    "M": 250,
-                    "弯矩设计值": 250,
-                    "弯矩": 250,
-                    "is_seismic": 0,
-                    "是否地震": 0,
-                    "地震作用组合": 0,
+                    "结构重要性系数γ0": 1.0,
+                    "弯矩设计值M": 250,
                     "是否地震作用组合": 0,
-                    "sec_type": "矩形",
-                    "截面类型": "矩形",
-                    "b": 300,
-                    "截面宽度": 300,
-                    "h": 600,
-                    "截面高度": 600,
-                    "bf": 0,
-                    "受压翼缘宽度": 0,
-                    "hf": 0,
-                    "受压翼缘厚度": 0,
-                    "fcuk": 30,
-                    "混凝土强度等级": 30,
-                    "fy_grade": "HRB400",
-                    "受拉钢筋强度等级": "HRB400",
-                    "钢筋强度等级": "HRB400",
-                    "fyc_grade": "HRB400",
-                    "受压钢筋强度等级": "HRB400",
-                    "ast": 1500,
-                    "As": 1500,
-                    "受拉钢筋面积": 1500,
+                    "抗震等级": 2,  # 二级
+                    "是否框架梁端": 0,  # 否
+                    "截面类型": 1,  # 矩形
+                    "截面宽度b": 300,
+                    "梁高h": 600,
+                    "受压翼缘宽度bf": 0,
+                    "受压翼缘厚度hf": 0,
+                    "混凝土强度等级C": 30,
+                    "受拉钢筋强度等级": 400,  # HRB400
+                    "受压钢筋强度等级": 400,  # HRB400
                     "受拉钢筋面积As": 1500,
-                    "as_t": 42.5,
-                    "as": 42.5,
                     "受拉钢筋as": 42.5,
-                    "asc": 0,
-                    "As'": 0,
-                    "受压钢筋面积": 0,
                     "受压钢筋面积As": 0,
-                    "as_c": 42.5,
-                    "as'": 42.5,
-                    "受压钢筋as": 42.5,
-                    "受压钢筋as'": 42.5
+                    "受压钢筋as": 42.5
                 }
             
             # 添加到section_data列表

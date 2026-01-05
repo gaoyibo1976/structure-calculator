@@ -69,7 +69,7 @@ def prepare_calculation_data(df_input):
             "is_seismic": row["是否地震作用组合"],
             "γ0": row["结构重要性系数γ0"],
             "calc_params": [
-                row["b"], row["h"], row["bf"], row["hf"],
+                row["截面宽度b"], row["梁高h"], row["受压翼缘宽度bf"], row["受压翼缘厚度hf"],
                 row["混凝土强度等级C"], row["受拉钢筋强度等级"], row["受压钢筋强度等级"],
                 row["受拉钢筋面积As"], row["受拉钢筋as"],
                 row["受压钢筋面积As"], row["受压钢筋as"], row["结构重要性系数γ0"]
