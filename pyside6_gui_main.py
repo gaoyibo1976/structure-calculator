@@ -20,7 +20,7 @@ sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号硬编码为类变量，不再从日志文件提取
-    VERSION = "2.4"
+    VERSION = "2.5"
     
     def __init__(self):
         super().__init__()
@@ -110,8 +110,8 @@ class BeamCalculationGUI(QMainWindow):
             self.as_c_input: "受压钢筋重心到截面受压边缘的距离，单位：mm",
             self.m_input: "弯矩设计值，单位：kN·m",
             self.seismic_combo: "是否考虑地震作用组合",
-            self.seismic_level_combo: "抗震等级，一级到四级",
-            self.is_beam_end_combo: "是否为框架梁端",
+            self.section_position_combo: "截面位置，影响抗震设计参数",
+            self.is_support_section_combo: "是否支座截面",
             self.gamma0_input: "结构重要性系数，一级1.1，二级1.0，三级0.9",
             
             # 右侧批量计算面板
@@ -173,8 +173,8 @@ class BeamCalculationGUI(QMainWindow):
             self.as_c_input,
             self.m_input,
             self.seismic_combo,
-            self.seismic_level_combo,
-            self.is_beam_end_combo,
+            self.section_position_combo,
+            self.is_support_section_combo,
             self.gamma0_input
         ]
         
@@ -340,25 +340,25 @@ class BeamCalculationGUI(QMainWindow):
         seismic_layout.addWidget(self.seismic_combo)
         left_layout.addLayout(seismic_layout)
         
-        # 抗震等级
-        seismic_level_layout = QHBoxLayout()
-        seismic_level_label = QLabel("抗震等级:")
-        self.seismic_level_combo = QComboBox()
-        self.seismic_level_combo.addItems(["一级", "二级", "三级", "四级"])
-        self.seismic_level_combo.setFixedWidth(100)
-        seismic_level_layout.addWidget(seismic_level_label)
-        seismic_level_layout.addWidget(self.seismic_level_combo)
-        left_layout.addLayout(seismic_level_layout)
+        # 截面位置
+        section_position_layout = QHBoxLayout()
+        section_position_label = QLabel("截面位置:")
+        self.section_position_combo = QComboBox()
+        self.section_position_combo.addItems(["一级框架梁", "二级框架梁", "三级框架梁", "四级框架梁", "一般位置"])
+        self.section_position_combo.setFixedWidth(150)
+        section_position_layout.addWidget(section_position_label)
+        section_position_layout.addWidget(self.section_position_combo)
+        left_layout.addLayout(section_position_layout)
         
-        # 是否框架梁端
-        is_beam_end_layout = QHBoxLayout()
-        is_beam_end_label = QLabel("是否框架梁端:")
-        self.is_beam_end_combo = QComboBox()
-        self.is_beam_end_combo.addItems(["否", "是"])
-        self.is_beam_end_combo.setFixedWidth(100)
-        is_beam_end_layout.addWidget(is_beam_end_label)
-        is_beam_end_layout.addWidget(self.is_beam_end_combo)
-        left_layout.addLayout(is_beam_end_layout)
+        # 是否支座截面
+        is_support_section_layout = QHBoxLayout()
+        is_support_section_label = QLabel("是否支座截面:")
+        self.is_support_section_combo = QComboBox()
+        self.is_support_section_combo.addItems(["否", "是"])
+        self.is_support_section_combo.setFixedWidth(100)
+        is_support_section_layout.addWidget(is_support_section_label)
+        is_support_section_layout.addWidget(self.is_support_section_combo)
+        left_layout.addLayout(is_support_section_layout)
         
         # 结构重要性系数 γ0
         gamma0_layout = QHBoxLayout()
@@ -625,16 +625,17 @@ class BeamCalculationGUI(QMainWindow):
         seismic_text = "是" if int(is_seismic) == 1 else "否"
         self.seismic_combo.setCurrentText(seismic_text)
         
-        # 更新抗震等级（数字转文本）
-        seismic_level_num = data.get("抗震等级", data.get("seismic_level", 2))
-        seismic_level_map = {1: "一级", 2: "二级", 3: "三级", 4: "四级"}
-        seismic_level = seismic_level_map.get(int(seismic_level_num), "二级")
-        self.seismic_level_combo.setCurrentText(seismic_level)
+        # 更新截面位置
+        section_position_num = data.get("截面位置", data.get("seismic_level", data.get("section_position", 2)))
+        # 映射关系：1-一级框架梁, 2-二级框架梁, 3-三级框架梁, 4-四级框架梁, 5-一般位置
+        section_position_map = {1: "一级框架梁", 2: "二级框架梁", 3: "三级框架梁", 4: "四级框架梁", 5: "一般位置"}
+        section_position = section_position_map.get(int(section_position_num), "二级框架梁")
+        self.section_position_combo.setCurrentText(section_position)
         
-        # 更新是否框架梁端
-        is_beam_end = data.get("是否框架梁端", data.get("is_beam_end", 0))
-        beam_end_text = "是" if int(is_beam_end) == 1 else "否"
-        self.is_beam_end_combo.setCurrentText(beam_end_text)
+        # 更新是否支座截面
+        is_support_section = data.get("是否支座截面", data.get("is_beam_end", data.get("is_support_section", 0)))
+        support_section_text = "是" if int(is_support_section) == 1 else "否"
+        self.is_support_section_combo.setCurrentText(support_section_text)
         
         # 更新结构重要性系数
         self.gamma0_input.setText(str(data.get("结构重要性系数γ0", data.get("γ0", data.get("gamma0", data.get("结构重要性系数", 1.0))))))
@@ -661,11 +662,11 @@ class BeamCalculationGUI(QMainWindow):
                 hf = float(self.hf_input.text())
                 fcuk = float(self.fcuk_input.text())
                 
-                # 受拉钢筋设计强度
-                fy_grade = float(self.fy_input.text())
+                # 受拉钢筋强度等级或设计值
+                fy_input = self.fy_input.text().strip()
                 
-                # 受压钢筋设计强度
-                fyc_grade = float(self.fyc_input.text())
+                # 受压钢筋强度等级或设计值
+                fyc_input = self.fyc_input.text().strip()
                 
                 # 钢筋面积和位置
                 ast = float(self.ast_input.text())
@@ -677,13 +678,13 @@ class BeamCalculationGUI(QMainWindow):
                 # 地震作用组合（文本转数字）
                 is_seismic = 1 if self.seismic_combo.currentText() == "是" else 0
                 
-                # 抗震等级（文本转数字）
-                seismic_text = self.seismic_level_combo.currentText()
-                seismic_level_map = {"一级": 1, "二级": 2, "三级": 3, "四级": 4}
-                seismic_level = seismic_level_map.get(seismic_text, 2)
+                # 截面位置（文本转数字）
+                section_position_text = self.section_position_combo.currentText()
+                section_position_map = {"一级框架梁": 1, "二级框架梁": 2, "三级框架梁": 3, "四级框架梁": 4, "一般位置": 5}
+                seismic_level = section_position_map.get(section_position_text, 2)
                 
-                # 是否框架梁端（文本转数字）
-                is_beam_end = 1 if self.is_beam_end_combo.currentText() == "是" else 0
+                # 是否支座截面（文本转数字）
+                is_support_section = 1 if self.is_support_section_combo.currentText() == "是" else 0
                 
                 # 结构重要性系数
                 gamma0 = float(self.gamma0_input.text())
@@ -701,16 +702,16 @@ class BeamCalculationGUI(QMainWindow):
                     "结构重要性系数γ0": gamma0,
                     "弯矩设计值M": M,
                     "是否地震作用组合": is_seismic,
-                    "抗震等级": seismic_level,
-                    "是否框架梁端": is_beam_end,
+                    "截面位置": seismic_level,
+                    "是否支座截面": is_support_section,
                     "截面类型": sec_type,
                     "截面宽度b": b,
                     "梁高h": h,
                     "受压翼缘宽度bf": bf,
                     "受压翼缘厚度hf": hf,
                     "混凝土强度等级C": fcuk,
-                    "受拉钢筋设计值fy": fy_grade,
-                    "受压钢筋设计值fyc": fyc_grade,
+                    "受拉钢筋强度等级": fy_input,
+                    "受压钢筋强度等级": fyc_input,
                     "受拉钢筋面积As": ast,
                     "受拉钢筋as": as_t,
                     "受压钢筋面积As": asc,
@@ -759,8 +760,8 @@ class BeamCalculationGUI(QMainWindow):
                     "结构重要性系数γ0": 1.0,
                     "弯矩设计值M": 250,
                     "是否地震作用组合": 0,
-                    "抗震等级": 2,  # 二级
-                    "是否框架梁端": 0,  # 否
+                    "截面位置": 2,  # 二级框架梁
+                    "是否支座截面": 0,  # 否
                     "截面类型": 1,  # 矩形
                     "截面宽度b": 300,
                     "梁高h": 600,
@@ -781,8 +782,8 @@ class BeamCalculationGUI(QMainWindow):
                     "结构重要性系数γ0": 1.0,
                     "弯矩设计值M": 250,
                     "是否地震作用组合": 0,
-                    "抗震等级": 2,  # 二级
-                    "是否框架梁端": 0,  # 否
+                    "截面位置": 2,  # 二级框架梁
+                    "是否支座截面": 0,  # 否
                     "截面类型": 1,  # 矩形
                     "截面宽度b": 300,
                     "梁高h": 600,
@@ -924,8 +925,20 @@ class BeamCalculationGUI(QMainWindow):
                 bf = 0
                 hf = 0
             fcuk = float(self.fcuk_input.text())
-            fy_grade = float(self.fy_input.text())
-            fyc_grade = float(self.fyc_input.text())  # 使用受压钢筋设计强度控件的值
+            # 获取受拉钢筋强度等级或设计值，不直接转换为float
+            fy_input = self.fy_input.text().strip()
+            # 尝试转换为float，如果失败则保留为字符串
+            try:
+                fy_grade = float(fy_input)
+            except ValueError:
+                fy_grade = fy_input
+                
+            # 获取受压钢筋强度等级或设计值，不直接转换为float
+            fyc_input = self.fyc_input.text().strip()
+            try:
+                fyc_grade = float(fyc_input)
+            except ValueError:
+                fyc_grade = fyc_input
             ast = float(self.ast_input.text())
             as_t = float(self.as_t_input.text())
             asc = float(self.asc_input.text())
