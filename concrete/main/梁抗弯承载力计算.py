@@ -36,14 +36,29 @@ def calculate_single_item(item, index, total_count):
     :param total_count: 总数量
     :return: tuple - (x, Mu, M, rs_ratio, report, error_msg)
     """
-    sec_num = item["sec_num"] if not pd.isna(item["sec_num"]) else ""
+    sec_num = item["sec_num"]
+    # 处理sec_num，避免对非字符串类型调用strip方法
+    if pd.isna(sec_num):
+        sec_num = ""
+    elif not isinstance(sec_num, str):
+        sec_num = str(sec_num)
     gamma_0 = item["γ0"]
     M = item["M"]  # 弯矩设计值
     sec_num_display = f"序号：{index + 1}      编号：{sec_num}      截面类型：{item['sec_type']}"
     calc_p = item["calc_params"]
 
     try:
-        if item["sec_type"] == "矩形":
+        # 处理截面类型：支持数字和文本两种形式
+        sec_type = item["sec_type"]
+        is_rect = False
+        is_t = False
+        
+        if sec_type in [1, "1", "矩形"]:
+            is_rect = True
+        elif sec_type in [2, "2", "T形"]:
+            is_t = True
+        
+        if is_rect:
             rect_calc_p = calc_p[0:2] + calc_p[4:]  # 跳过bf和hf
             result = beam_rect_fc(*rect_calc_p)
             x = result[0]
@@ -58,7 +73,7 @@ def calculate_single_item(item, index, total_count):
             report = report_beam_rect_fc(sec_num_display, rect_calc_p, extended_result, is_seismic)
             return x, Mu, M, rs_ratio, report, None
 
-        elif item["sec_type"] == "T形":
+        elif is_t:
             result = beam_t_fc(*calc_p)
             x = result[1]
             Mu = result[5]
@@ -73,7 +88,7 @@ def calculate_single_item(item, index, total_count):
             return x, Mu, M, rs_ratio, report, None
 
         else:
-            error_msg = f"第{index + 1}行：截面类型'{item['sec_type']}'不支持"
+            error_msg = f"第{index + 1}行：截面类型'{sec_type}'不支持"
             report = f"【错误】{error_msg}"
             return 0, 0, 0, 0, report, error_msg
 

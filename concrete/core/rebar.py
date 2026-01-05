@@ -31,6 +31,13 @@ def get_params(grade: str, fcuk: Optional[float] = None, β1: Optional[float] = 
     :return: 完整指标字典（fy/fyc/Es/fyk/ξb）
     :raises ValueError: 牌号错误时抛出异常
     """
+    # 检查grade类型，避免对非字符串类型调用strip()方法
+    if not isinstance(grade, str):
+        # 如果是数字类型，直接调用get_params_by_design_values函数
+        # 假设fy和fyc相同，Es为默认值
+        from .rebar import get_params_by_design_values
+        return get_params_by_design_values(fy=float(grade), fyc=float(grade), fcuk=fcuk, β1=β1)
+    
     # 统一转大写，兼容小写输入
     grade = grade.strip().upper()
 
@@ -82,6 +89,40 @@ def get_xi_b(grade: str, fcuk: Optional[float] = None, β1: Optional[float] = No
     return get_params(grade, fcuk, β1)["ξb"]
 
 
+# -------------------------- 6. 新增：根据设计值获取钢筋参数（支持直接输入设计值） --------------------------
+def get_params_by_design_values(fy: float, fyc: float, Es: float = 2.0e5, fcuk: Optional[float] = None, β1: Optional[float] = None) -> Dict[str, float]:
+    """
+    根据直接输入的钢筋设计值获取钢筋参数（含ξb计算）
+    :param fy: 受拉钢筋设计强度，单位：N/mm²
+    :param fyc: 受压钢筋设计强度，单位：N/mm²
+    :param Es: 钢筋弹性模量，单位：N/mm²，默认2.0e5
+    :param fcuk: 混凝土立方体抗压强度等级值（如30,40），用于动态计算β1
+    :param β1: 混凝土等效矩形应力图形系数（若提供则直接使用，否则根据fcuk计算）
+    :return: 完整指标字典（fy/fyc/Es/fyk/ξb）
+    """
+    # 如果没有提供β1，但提供了fcuk，则从concrete模块获取β1
+    if β1 is None and fcuk is not None:
+        # 动态导入concrete模块，避免循环导入
+        from . import concrete
+        conc_params: Dict[str, float] = concrete.get_params(fcuk)
+        β1 = conc_params["β1"]
+    # 如果β1仍为None，则使用默认值0.8
+    if β1 is None:
+        β1 = 0.8
+
+    # 计算ξb
+    ξb = _calc_xi_b(fy, Es, β1)
+
+    # 构造返回字典，fyk设为0（因为是直接输入设计值，无牌号对应）
+    return {
+        "fy": fy,
+        "fyc": fyc,
+        "Es": Es,
+        "fyk": 0,
+        "ξb": ξb
+    }
+
+
 # -------------------------- 5. 示例调用（展示ξb获取） --------------------------
 if __name__ == "__main__":
     # 示例1：默认β1=0.8（C50及以下），获取含ξb的完整字典
@@ -103,3 +144,7 @@ if __name__ == "__main__":
     hrb400 = get_params("HRB400")
     fy, Es, ξb = hrb400["fy"], hrb400["Es"], hrb400["ξb"]
     print(f"HRB400: fy={fy}, Es={Es}, ξb={ξb}")
+    
+    # 示例5：根据直接输入的设计值获取钢筋参数
+    custom_params = get_params_by_design_values(fy=360, fyc=360, Es=2.0e5, β1=0.8)
+    print("自定义钢筋设计值（fy=360, fyc=360）的指标：", custom_params)

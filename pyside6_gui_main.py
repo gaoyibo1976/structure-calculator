@@ -108,8 +108,8 @@ class BeamCalculationGUI(QMainWindow):
             self.bf_input: "受压翼缘宽度，单位：mm（仅T形截面可用）",
             self.hf_input: "受压翼缘厚度，单位：mm（仅T形截面可用）",
             self.fcuk_input: "混凝土强度等级，如C30输入30",
-            self.fy_combo: "选择受拉钢筋强度等级",
-            self.fyc_combo: "选择受压钢筋强度等级",
+            self.fy_input: "受拉钢筋设计强度，单位：N/mm²，如HRB400输入360",
+            self.fyc_input: "受压钢筋设计强度，单位：N/mm²，如HRB400输入360",
             self.ast_input: "受拉钢筋面积，单位：mm²",
             self.as_t_input: "受拉钢筋重心到截面受拉边缘的距离，单位：mm",
             self.asc_input: "受压钢筋面积，单位：mm²",
@@ -171,8 +171,8 @@ class BeamCalculationGUI(QMainWindow):
             self.bf_input,
             self.hf_input,
             self.fcuk_input,
-            self.fy_combo,
-            self.fyc_combo,
+            self.fy_input,
+            self.fyc_input,
             self.ast_input,
             self.as_t_input,
             self.asc_input,
@@ -273,26 +273,22 @@ class BeamCalculationGUI(QMainWindow):
         fcuk_layout.addWidget(self.fcuk_input)
         left_layout.addLayout(fcuk_layout)
         
-        # 受拉钢筋强度等级
+        # 受拉钢筋设计强度
         fy_layout = QHBoxLayout()
-        fy_label = QLabel("受拉钢筋强度等级:")
-        self.fy_combo = QComboBox()
-        self.fy_combo.addItems(["HPB300", "HRB335", "HRB400", "HRB500"])
-        self.fy_combo.setCurrentText("HRB400")
-        self.fy_combo.setFixedWidth(100)
+        fy_label = QLabel("受拉钢筋设计强度 fy (N/mm²):")
+        self.fy_input = QLineEdit("360")
+        self.fy_input.setFixedWidth(100)
         fy_layout.addWidget(fy_label)
-        fy_layout.addWidget(self.fy_combo)
+        fy_layout.addWidget(self.fy_input)
         left_layout.addLayout(fy_layout)
         
-        # 受压钢筋强度等级
+        # 受压钢筋设计强度
         fyc_layout = QHBoxLayout()
-        fyc_label = QLabel("受压钢筋强度等级:")
-        self.fyc_combo = QComboBox()
-        self.fyc_combo.addItems(["HPB300", "HRB335", "HRB400", "HRB500"])
-        self.fyc_combo.setCurrentText("HRB400")
-        self.fyc_combo.setFixedWidth(100)
+        fyc_label = QLabel("受压钢筋设计强度 fy' (N/mm²):")
+        self.fyc_input = QLineEdit("360")
+        self.fyc_input.setFixedWidth(100)
         fyc_layout.addWidget(fyc_label)
-        fyc_layout.addWidget(self.fyc_combo)
+        fyc_layout.addWidget(self.fyc_input)
         left_layout.addLayout(fyc_layout)
         
         # 受拉钢筋面积
@@ -613,16 +609,13 @@ class BeamCalculationGUI(QMainWindow):
         # 更新混凝土强度等级
         self.fcuk_input.setText(str(data.get("混凝土强度等级C", data.get("fcuk", data.get("混凝土强度等级", 30)))))
         
-        # 更新受拉钢筋强度等级（数字转文本）
-        fy_num = data.get("受拉钢筋强度等级", data.get("fy_grade", 400))
-        fy_map = {300: "HPB300", 335: "HRB335", 400: "HRB400", 500: "HRB500"}
-        fy_grade = fy_map.get(int(fy_num), "HRB400")
-        self.fy_combo.setCurrentText(fy_grade)
+        # 更新受拉钢筋设计强度
+        fy_num = data.get("受拉钢筋设计值fy", data.get("受拉钢筋强度等级", 360))
+        self.fy_input.setText(str(fy_num))
         
-        # 更新受压钢筋强度等级（数字转文本）
-        fyc_num = data.get("受压钢筋强度等级", data.get("fyc_grade", fy_num))
-        fyc_grade = fy_map.get(int(fyc_num), "HRB400")
-        self.fyc_combo.setCurrentText(fyc_grade)
+        # 更新受压钢筋设计强度
+        fyc_num = data.get("受压钢筋设计值fyc", data.get("受压钢筋强度等级", fy_num))
+        self.fyc_input.setText(str(fyc_num))
         
         # 更新钢筋面积和位置
         self.ast_input.setText(str(data.get("受拉钢筋面积As", data.get("ast", data.get("As", data.get("受拉钢筋面积", 1500))))))
@@ -674,14 +667,11 @@ class BeamCalculationGUI(QMainWindow):
                 hf = float(self.hf_input.text())
                 fcuk = float(self.fcuk_input.text())
                 
-                # 受拉钢筋强度等级（文本转数字）
-                fy_text = self.fy_combo.currentText()
-                fy_map = {"HPB300": 300, "HRB335": 335, "HRB400": 400, "HRB500": 500}
-                fy_grade = fy_map.get(fy_text, 400)
+                # 受拉钢筋设计强度
+                fy_grade = float(self.fy_input.text())
                 
-                # 受压钢筋强度等级（文本转数字）
-                fyc_text = self.fyc_combo.currentText()
-                fyc_grade = fy_map.get(fyc_text, 400)
+                # 受压钢筋设计强度
+                fyc_grade = float(self.fyc_input.text())
                 
                 # 钢筋面积和位置
                 ast = float(self.ast_input.text())
@@ -725,8 +715,8 @@ class BeamCalculationGUI(QMainWindow):
                     "受压翼缘宽度bf": bf,
                     "受压翼缘厚度hf": hf,
                     "混凝土强度等级C": fcuk,
-                    "受拉钢筋强度等级": fy_grade,
-                    "受压钢筋强度等级": fyc_grade,
+                    "受拉钢筋设计值fy": fy_grade,
+                    "受压钢筋设计值fyc": fyc_grade,
                     "受拉钢筋面积As": ast,
                     "受拉钢筋as": as_t,
                     "受压钢筋面积As": asc,
@@ -783,8 +773,8 @@ class BeamCalculationGUI(QMainWindow):
                     "受压翼缘宽度bf": 0,
                     "受压翼缘厚度hf": 0,
                     "混凝土强度等级C": 30,
-                    "受拉钢筋强度等级": 400,  # HRB400
-                    "受压钢筋强度等级": 400,  # HRB400
+                    "受拉钢筋设计值fy": 360,  # HRB400的设计值
+                    "受压钢筋设计值fyc": 360,  # HRB400的设计值
                     "受拉钢筋面积As": 1500,
                     "受拉钢筋as": 42.5,
                     "受压钢筋面积As": 0,
@@ -805,8 +795,8 @@ class BeamCalculationGUI(QMainWindow):
                     "受压翼缘宽度bf": 0,
                     "受压翼缘厚度hf": 0,
                     "混凝土强度等级C": 30,
-                    "受拉钢筋强度等级": 400,  # HRB400
-                    "受压钢筋强度等级": 400,  # HRB400
+                    "受拉钢筋设计值fy": 360,  # HRB400的设计值
+                    "受压钢筋设计值fyc": 360,  # HRB400的设计值
                     "受拉钢筋面积As": 1500,
                     "受拉钢筋as": 42.5,
                     "受压钢筋面积As": 0,
@@ -940,8 +930,8 @@ class BeamCalculationGUI(QMainWindow):
                 bf = 0
                 hf = 0
             fcuk = float(self.fcuk_input.text())
-            fy_grade = self.fy_combo.currentText()
-            fyc_grade = self.fyc_combo.currentText()  # 使用受压钢筋强度等级控件的值
+            fy_grade = float(self.fy_input.text())
+            fyc_grade = float(self.fyc_input.text())  # 使用受压钢筋设计强度控件的值
             ast = float(self.ast_input.text())
             as_t = float(self.as_t_input.text())
             asc = float(self.asc_input.text())

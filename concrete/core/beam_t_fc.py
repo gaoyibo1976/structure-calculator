@@ -14,8 +14,8 @@ from .beam_rect_fc import (
 εcu: float = 0.0033
 
 
-def beam_t_fc(b: float, h: float, bf: float, hf: float, fcuk: float, fy_grade: str, 
-              fyc_grade: str, Ast: float, ast: float, Asc: float, asc: float, γ0: float) -> Tuple[str, float, float, float, float, float, float, float, str]:
+def beam_t_fc(b: float, h: float, bf: float, hf: float, fcuk: float, fy: float, 
+              fyc: float, Ast: float, ast: float, Asc: float, asc: float, γ0: float) -> Tuple[str, float, float, float, float, float, float, float, str]:
     """
     T形截面梁抗弯承载力计算
     :param b: 腹板宽度(mm)
@@ -59,9 +59,9 @@ def beam_t_fc(b: float, h: float, bf: float, hf: float, fcuk: float, fy_grade: s
 
     # ========== 2. 获取材料参数 ==========
     try:
-        (fc, ft, Ec, α1, β1), (fy, Es, ξb), fyc = get_material_params(fcuk, fy_grade, fyc_grade)
+        (fc, ft, Ec, α1, β1), (fy, Es, ξb), fyc = get_material_params(fcuk, fy, fyc)
     except Exception as e:
-        raise MaterialError(f"获取材料参数失败: {str(e)}", parameter=f"fcuk={fcuk}, fy_grade={fy_grade}, fyc_grade={fyc_grade}")
+        raise MaterialError(f"获取材料参数失败: {str(e)}", parameter=f"fcuk={fcuk}, fy={fy}, fyc={fyc}")
 
     h0 = h - ast
     if h0 <= 0:
@@ -73,7 +73,7 @@ def beam_t_fc(b: float, h: float, bf: float, hf: float, fcuk: float, fy_grade: s
     try:
         if fy * Ast <= α1 * fc * bf * hf:
             # 第一类T型截面，按宽度为bf的矩形截面计算
-            x, xb, ξ, ξb, Mu, σs, σsc, check = beam_rect_fc(bf, h, fcuk, fy_grade, fyc_grade, Ast, ast, Asc, asc, γ0)
+            x, xb, ξ, ξb, Mu, σs, σsc, check = beam_rect_fc(bf, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0)
             flag = "第一类T型截面"
         else:
             # 第二类T型截面

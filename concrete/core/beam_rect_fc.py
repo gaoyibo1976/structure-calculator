@@ -10,12 +10,12 @@ from . import concrete, rebar
 εcu: float = 0.0033
 
 
-def get_material_params(fcuk: float, fy_grade: str, fyc_grade: str) -> Tuple[Tuple[float, float, float, float, float], Tuple[float, float, float], float]:
+def get_material_params(fcuk: float, fy: float, fyc: float) -> Tuple[Tuple[float, float, float, float, float], Tuple[float, float, float], float]:
     """
     获取混凝土和钢筋的材料参数
     :param fcuk: 混凝土立方体抗压强度等级值（如30,40）
-    :param fy_grade: 受拉钢筋强度等级（如"HRB400"）
-    :param fyc_grade: 受压钢筋强度等级（如"HRB400"）
+    :param fy: 受拉钢筋设计强度（如360, 435）
+    :param fyc: 受压钢筋设计强度（如360, 435）
     :return: tuple - (混凝土参数, 受拉钢筋参数, 受压钢筋参数)
              混凝土参数: (fc, ft, Ec, α1, β1)
              受拉钢筋参数: (fy, Es, ξb)
@@ -29,15 +29,15 @@ def get_material_params(fcuk: float, fy_grade: str, fyc_grade: str) -> Tuple[Tup
     α1: float = conc["α1"]
     β1: float = conc["β1"]
     
-    # 获取受拉钢筋参数（动态计算ξb）
-    rt: Dict[str, float] = rebar.get_params(fy_grade, fcuk=fcuk)
-    fy: float = rt["fy"]
-    Es: float = rt["Es"]
-    ξb: float = rt["ξb"]
+    # 直接使用传递的钢筋设计值，计算其他参数
+    # 假设Es为2.0e5 N/mm²（规范定值）
+    Es: float = 2.0e5
     
-    # 获取受压钢筋参数（动态计算ξb）
-    rc: Dict[str, float] = rebar.get_params(fyc_grade, fcuk=fcuk)
-    fyc: float = rc["fy"]
+    # 计算ξb（界限相对受压区高度）
+    # 公式：ξb = εcu / (εcu + fy/Es)
+    ξb: float = εcu / (εcu + fy / Es)
+    
+    # 受压钢筋设计值直接使用传递的值
     
     return (fc, ft, Ec, α1, β1), (fy, Es, ξb), fyc
 
@@ -63,7 +63,7 @@ def calculate_axial_balance_check(σs: float, Ast: float, α1: float, fc: float,
         return "×轴力平衡校验未通过!"
 
 
-def beam_rect_fc(b: float, h: float, fcuk: float, fy_grade: str, fyc_grade: str, 
+def beam_rect_fc(b: float, h: float, fcuk: float, fy: float, fyc: float, 
                  Ast: float, ast: float, Asc: float, asc: float, γ0: float) -> Tuple[float, float, float, float, float, float, float, str]:
     """
     矩形截面梁抗弯承载力计算
@@ -103,9 +103,9 @@ def beam_rect_fc(b: float, h: float, fcuk: float, fy_grade: str, fyc_grade: str,
 
     # ========== 2. 获取材料参数 ==========
     try:
-        (fc, ft, Ec, α1, β1), (fy, Es, ξb), fyc = get_material_params(fcuk, fy_grade, fyc_grade)
+        (fc, ft, Ec, α1, β1), (fy, Es, ξb), fyc = get_material_params(fcuk, fy, fyc)
     except Exception as e:
-        raise MaterialError(f"获取材料参数失败: {str(e)}", parameter=f"fcuk={fcuk}, fy_grade={fy_grade}, fyc_grade={fyc_grade}")
+        raise MaterialError(f"获取材料参数失败: {str(e)}", parameter=f"fcuk={fcuk}, fy={fy}, fyc={fyc}")
 
     h0 = h - ast
     if h0 <= 0:
