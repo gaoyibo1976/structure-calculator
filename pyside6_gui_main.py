@@ -13,7 +13,7 @@ import pandas as pd
 
 # 导入计算模块
 from concrete.main.梁抗弯承载力计算 import calculate_single_item
-from concrete.core.beam_utils import prepare_calculation_data, save_excel_result_with_style
+from concrete.core.beam_utils import prepare_calculation_data
 
 # 添加项目根目录到sys.path
 sys.path.append(os.path.abspath(os.path.dirname(__file__)))
@@ -28,12 +28,12 @@ class BeamCalculationGUI(QMainWindow):
         self.init_ui()
     
     def get_latest_version(self):
-        """从CHANGELOG.md获取最新版本号"""
+        """从结构计算程序更新日志.md获取最新版本号"""
         try:
-            with open("CHANGELOG.md", "r", encoding="utf-8") as f:
+            with open("结构计算程序更新日志.md", "r", encoding="utf-8") as f:
                 for line in f:
-                    if line.startswith("## [") and "Unreleased" not in line:
-                        # 提取版本号，格式：## [1.2.0] - 2026-01-04
+                    if line.startswith("## ") and "[" in line and "]" in line:
+                        # 提取版本号，格式：## 2026-01-05 15:30 - [2.0]
                         version = line.split("[")[1].split("]")[0]
                         return version
         except Exception as e:
@@ -404,15 +404,15 @@ class BeamCalculationGUI(QMainWindow):
         right_group = QGroupBox("批量计算")
         right_layout = QVBoxLayout(right_group)
         
-        # 默认工作目录：D:\Work
-        self.default_work_dir = "D:\\Work"
+        # 默认工作目录：D:\work
+        self.default_work_dir = "D:\work"
         if not os.path.exists(self.default_work_dir):
             os.makedirs(self.default_work_dir, exist_ok=True)
         
         # 数据文件选择
         file_layout = QHBoxLayout()
         file_label = QLabel("数据文件:")
-        default_data_file = os.path.join(self.default_work_dir, "梁抗弯承载力数据文件.xlsx")
+        default_data_file = os.path.join(self.default_work_dir, "工程项目1_梁截面数据.dat")
         self.file_input = QLineEdit(default_data_file)
         browse_button = QPushButton("浏览...")
         browse_button.setFixedWidth(80)
@@ -507,7 +507,7 @@ class BeamCalculationGUI(QMainWindow):
     def browse_file(self):
         """浏览文件"""
         file_path, _ = QFileDialog.getOpenFileName(
-            self, "选择数据文件", self.default_work_dir, "Excel 文件 (*.xlsx);;所有文件 (*.*)"
+            self, "选择数据文件", self.default_work_dir, "数据文件 (*.dat);;所有文件 (*.*)"
         )
         if file_path:
             self.file_input.setText(file_path)
@@ -519,8 +519,8 @@ class BeamCalculationGUI(QMainWindow):
         try:
             self.status_bar.showMessage(f"正在读取数据文件: {os.path.basename(file_path)}")
             
-            # 读取Excel文件
-            df = pd.read_excel(file_path)
+            # 读取CSV文件（支持.dat扩展名），处理注释行和空行
+            df = pd.read_csv(file_path, comment='#', skip_blank_lines=True, encoding='utf-8')
             
             # 清空列表和数据存储
             self.section_list.clear()
@@ -925,7 +925,7 @@ class BeamCalculationGUI(QMainWindow):
             self.result_text.append(error_msg + "\n")
     
     def save_data_to_file(self):
-        """将数据修改保存到数据文件，只回写A-P列（原始数据），保持原文件样式"""
+        """将数据修改保存到数据文件"""
         try:
             # 先保存当前参数到section_data
             self.save_current_params_to_data()
@@ -935,94 +935,11 @@ class BeamCalculationGUI(QMainWindow):
             # 获取文件路径
             file_path = self.file_input.text()
             
-            # 使用openpyxl加载文件，保持样式
-            from openpyxl import load_workbook
-            wb = load_workbook(file_path)
-            ws = wb.active
+            # 将section_data转换为DataFrame
+            df = pd.DataFrame(self.section_data)
             
-            # 定义允许修改的列范围：A-P列（Excel列索引1-16，因为Excel从1开始计数）
-            allowed_cols = list(range(1, 17))  # A-P列对应1-16
-            
-            # 定义列索引到数据的映射关系（A-P列）
-            col_data_mapping = {
-                1: "截面编号",        # A列
-                2: "结构重要性系数γ0",  # B列
-                3: "弯矩设计值M",     # C列
-                4: "是否地震作用组合",    # D列
-                5: "截面类型",        # E列
-                6: "b",             # F列
-                7: "h",             # G列
-                8: "bf",            # H列
-                9: "hf",            # I列
-                10: "混凝土强度等级C",    # J列
-                11: "受拉钢筋强度等级",   # K列
-                12: "受压钢筋强度等级",   # L列
-                13: "受拉钢筋面积As",    # M列
-                14: "受拉钢筋as",     # N列
-                15: "受压钢筋面积As",    # O列
-                16: "受压钢筋as"      # P列
-            }
-            
-            # 处理每一行数据
-            for idx, data in enumerate(self.section_data):
-                # 转换为Excel行号（从2开始，因为表头占1行）
-                excel_row = idx + 2
-                
-                # 确保行存在，如果不存在则添加，使用insert_rows保持样式
-                while excel_row > ws.max_row:
-                    # 复制前一行的样式到新行
-                    ws.insert_rows(ws.max_row + 1)
-                    # 清空新行的A-P列内容，但保留样式
-                    for col_idx in allowed_cols:
-                        ws.cell(row=excel_row, column=col_idx, value="")
-                
-                # 只更新A-P列
-                for col_idx in allowed_cols:
-                    # 获取对应的数据键
-                    data_key = col_data_mapping[col_idx]
-                    
-                    # 根据数据键获取对应的值
-                    cell_value = data.get(data_key, "")
-                    
-                    # 特殊处理一些字段
-                    if data_key == "结构重要性系数γ0":
-                        cell_value = data.get("γ0", data.get("gamma0", data.get("结构重要性系数", 1.0)))
-                    elif data_key == "弯矩设计值M":
-                        cell_value = data.get("M", data.get("弯矩设计值", data.get("弯矩", 250)))
-                    elif data_key == "是否地震作用组合":
-                        cell_value = data.get("is_seismic", data.get("是否地震", data.get("地震作用组合", data.get("是否地震作用组合", 0))))
-                    elif data_key == "截面类型":
-                        cell_value = data.get("sec_type", data.get("截面类型", "矩形"))
-                    elif data_key == "b":
-                        cell_value = data.get("b", data.get("截面宽度", 300))
-                    elif data_key == "h":
-                        cell_value = data.get("h", data.get("截面高度", 600))
-                    elif data_key == "bf":
-                        cell_value = data.get("bf", data.get("受压翼缘宽度", 0))
-                    elif data_key == "hf":
-                        cell_value = data.get("hf", data.get("受压翼缘厚度", 0))
-                    elif data_key == "混凝土强度等级C":
-                        cell_value = data.get("fcuk", data.get("混凝土强度等级", 30))
-                    elif data_key == "受拉钢筋强度等级":
-                        cell_value = data.get("fy_grade", data.get("受拉钢筋强度等级", data.get("钢筋强度等级", "HRB400")))
-                    elif data_key == "受压钢筋强度等级":
-                        cell_value = data.get("fyc_grade", data.get("受压钢筋强度等级", "HRB400"))
-                    elif data_key == "受拉钢筋面积As":
-                        cell_value = data.get("ast", data.get("As", data.get("受拉钢筋面积", data.get("受拉钢筋面积As", 1500))))
-                    elif data_key == "受拉钢筋as":
-                        cell_value = data.get("as_t", data.get("as", data.get("受拉钢筋as", 42.5)))
-                    elif data_key == "受压钢筋面积As":
-                        cell_value = data.get("asc", data.get("As'", data.get("受压钢筋面积", data.get("受压钢筋面积As", 0))))
-                    elif data_key == "受压钢筋as":
-                        cell_value = data.get("as_c", data.get("as'", data.get("受压钢筋as", data.get("受压钢筋as'", 42.5))))
-                    elif data_key == "截面编号":
-                        cell_value = data.get("截面编号", data.get("sec_num", f"截面{idx+1}"))
-                    
-                    # 设置单元格值，openpyxl会保持原有样式
-                    ws.cell(row=excel_row, column=col_idx, value=cell_value)
-            
-            # 保存文件，保持样式
-            wb.save(file_path)
+            # 保存为.dat文件（CSV格式）
+            df.to_csv(file_path, index=False, encoding='utf-8')
             
             # 显示保存成功信息
             self.status_bar.showMessage(f"数据已成功保存到文件: {file_path}")
@@ -1181,7 +1098,7 @@ class BeamCalculationGUI(QMainWindow):
             self.status_bar.showMessage("正在读取数据...")
             
             # 读取并准备数据
-            df = pd.read_excel(data_file)
+            df = pd.read_csv(data_file, comment='#', skip_blank_lines=True, encoding='utf-8')
             from concrete.core.beam_utils import prepare_calculation_data
             param, result_data = prepare_calculation_data(df)
             
@@ -1223,18 +1140,13 @@ class BeamCalculationGUI(QMainWindow):
                 result_filename = self.result_file_input.text()
                 data_dir = os.path.dirname(data_file)
                 
-                # 生成Excel文件
-                excel_result_file = os.path.join(data_dir, f"{result_filename}.xlsx")
-                from concrete.core.beam_utils import save_excel_result_with_style
-                save_excel_result_with_style(result_data, excel_result_file, data_file)
-                
                 # 生成计算书文件（.out格式）
                 report_result_file = os.path.join(data_dir, f"{result_filename}.out")
                 with open(report_result_file, "w", encoding="utf-8") as f:
                     f.write(self.result_text.toPlainText())
                 
                 # 显示保存成功信息
-                save_msg = f"结果已保存到: {data_dir}，Excel文件: {result_filename}.xlsx，计算书文件: {result_filename}.out"
+                save_msg = f"结果已保存到: {data_dir}，计算书文件: {result_filename}.out"
                 self.status_bar.showMessage(save_msg)
             
             # 显示总结
@@ -1245,7 +1157,6 @@ class BeamCalculationGUI(QMainWindow):
             if hasattr(self, 'output_result_var') and self.output_result_var.isChecked():
                 data_dir = os.path.dirname(data_file)
                 summary += f"结果已保存到: {data_dir}\n"
-                summary += f"Excel文件: {result_filename}.xlsx\n"
                 summary += f"计算书文件: {result_filename}.out\n"
             self.result_text.append(summary)
             
