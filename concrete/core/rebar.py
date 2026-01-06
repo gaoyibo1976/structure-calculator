@@ -24,25 +24,25 @@ REBAR_PARAMS: Dict[str, Dict[str, float]] = {
 def get_params(grade) -> Dict[str, float]:
     """
     获取钢筋的指标字典
-    :param grade: 钢筋牌号（如"HRB400"，兼容小写）或设计值（如360或"360.0"）
-    :return: 指标字典（fy/fyc/Es/fyk）
+    :param grade: 钢筋牌号（如"HRB400"，兼容小写）
+    :return: 指标字典（fy/fyc/Es/fyk/fstk）
     :raises ValueError: 牌号错误时抛出异常
     """
-    # 如果不是字符串类型，假设是设计值
+    # 如果不是字符串类型，抛出异常，要求必须使用钢筋牌号
     if not isinstance(grade, str):
-        # 构造并返回设计值参数字典
-        fy = float(grade)
-        return {"fy": fy, "fyc": fy, "Es": 2.0e5, "fyk": 0}
+        raise ValueError(f"必须使用钢筋牌号，不支持直接输入设计值！输入：{grade}，请使用如'HRB400'等牌号")
     
     # 统一转大写，兼容小写输入
     grade_str = grade.strip().upper()
     
-    # 尝试将字符串转换为数字，如果成功则作为设计值处理
+    # 尝试将字符串转换为数字，如果成功则抛出异常
     try:
         fy = float(grade_str)
-        return {"fy": fy, "fyc": fy, "Es": 2.0e5, "fyk": 0}
-    except ValueError:
-        # 如果转换失败，视为牌号
+        raise ValueError(f"必须使用钢筋牌号，不支持直接输入设计值！输入：{grade}，请使用如'HRB400'等牌号")
+    except ValueError as e:
+        # 如果转换失败，视为牌号，继续处理
+        if "必须使用钢筋牌号" in str(e):
+            raise
         pass
 
     # 校验牌号合法性
@@ -59,18 +59,20 @@ if __name__ == "__main__":
     hrb400_params = get_params("HRB400")
     print("HRB400指标：", hrb400_params)
     
-    # 示例2：获取HRBF500参数（新添加）
+    # 示例2：获取HRBF500参数
     hrbf500_params = get_params("HRBF500")
     print("HRBF500指标：", hrbf500_params)
     
-    # 示例3：获取预应力螺纹钢筋参数（新添加）
+    # 示例3：获取预应力螺纹钢筋参数
     psb930_params = get_params("PSB930")
     print("PSB930指标：", psb930_params)
     
-    # 示例4：获取钢绞线参数（新添加）
+    # 示例4：获取钢绞线参数
     strand_params = get_params("STRAND1860")
     print("STRAND1860指标：", strand_params)
     
-    # 示例5：直接输入设计值
-    custom_params = get_params(360)  # 传入数字360
-    print("自定义钢筋设计值指标：", custom_params)
+    # 示例5：错误示例 - 直接输入设计值会抛出异常
+    try:
+        custom_params = get_params(360)
+    except ValueError as e:
+        print("错误：", e)
