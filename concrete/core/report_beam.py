@@ -24,7 +24,6 @@ class BeamReportBase:
         rt = rebar.get_params(self.fy_grade)
         self.fy = rt["fy"]
         self.Es = rt["Es"]
-        self.ξb = rt["ξb"]
         
         self.fyc_grade = self._get_param('fyc_grade')
         rc = rebar.get_params(self.fyc_grade)
@@ -40,6 +39,7 @@ class BeamReportBase:
         self.x = self._get_result('x')
         self.xb = self._get_result('xb')
         self.ξ = self._get_result('ξ')
+        self.ξb = getattr(self, 'ξb_val', 0)  # 从子类获取ξb_val
         self.Mu = self._get_result('Mu')
         self.σs = self._get_result('σs')
         self.σsc = self._get_result('σsc')
@@ -131,8 +131,8 @@ class RectBeamReport(BeamReportBase):
         return f"""1.1 梁宽b：{self.b}mm
 1.2 梁高h：{self.h}mm
 1.3 混凝土:强度等级C{self.fcuk}，抗压强度设计值fc={self.fc:.1f}N/mm²
-1.4 受拉钢筋：强度等级{self.fy_grade}，屈服强度设计值fy={self.fy:.1f}N/mm²，弹性模量Es={self.Es:.1f}N/mm²
-1.5 受压钢筋：强度等级{self.fyc_grade}，屈服强度设计值fy'={self.fyc:.1f}N/mm²
+1.4 受拉钢筋：强度设计值fy={self.fy:.1f}N/mm²，弹性模量Es={self.Es:.1f}N/mm²
+1.5 受压钢筋：强度设计值fy'={self.fyc:.1f}N/mm²
 1.6 受拉钢筋面积As：{self.Ast}mm²
 1.7 受拉钢筋面积As'：{self.Asc}mm²
 1.8 受拉钢筋保护计算厚度as：{self.ast}mm
@@ -210,8 +210,8 @@ class TBeamReport(BeamReportBase):
 1.3 受压翼缘宽度bf'：{self.bf}mm
 1.4 受压翼缘厚度hf'：{self.hf}mm
 1.5 混凝土:强度等级C{self.fcuk}，抗压强度设计值fc={self.fc:.1f}N/mm²
-1.6 受拉钢筋：强度等级{self.fy_grade}，屈服强度设计值fy={self.fy:.1f}N/mm²，弹性模量Es={self.Es:.1f}N/mm²
-1.7 受压钢筋：强度等级{self.fyc_grade}，屈服强度设计值fy'={self.fyc:.1f}N/mm²
+1.6 受拉钢筋：强度设计值fy={self.fy:.1f}N/mm²，弹性模量Es={self.Es:.1f}N/mm²
+1.7 受压钢筋：强度设计值fy'={self.fyc:.1f}N/mm²
 1.8 受拉钢筋面积As：{self.Ast}mm²
 1.9 受拉钢筋面积As'：{self.Asc}mm²
 1.10 受拉钢筋保护计算厚度as：{self.ast}mm

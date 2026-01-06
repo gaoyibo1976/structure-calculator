@@ -51,9 +51,6 @@ def prepare_calculation_data(df_input):
     :param df_input: 输入数据DataFrame
     :return: tuple - (计算参数列表, 结果数据列表)
     """
-    # 导入钢筋参数处理函数
-    from .rebar import get_params, get_params_by_design_values
-    
     param = []
     result_data = []
 
@@ -71,27 +68,6 @@ def prepare_calculation_data(df_input):
         
         # 获取混凝土强度等级
         fcuk = row["混凝土强度等级C"]
-        
-        # 处理钢筋强度等级/设计值
-        # 支持文本（如"HRB400"）和数值（如360）输入
-        try:
-            if isinstance(fy_value, str):
-                # 文本输入，调用get_params获取设计值
-                fy = get_params(fy_value, fcuk)['fy']
-            else:
-                # 数值输入，直接使用
-                fy = fy_value
-                
-            if isinstance(fyc_value, str):
-                # 文本输入，调用get_params获取设计值
-                fyc = get_params(fyc_value, fcuk)['fyc']
-            else:
-                # 数值输入，直接使用
-                fyc = fyc_value
-        except Exception as e:
-            # 如果处理失败，使用默认值
-            fy = 360
-            fyc = 360
 
         # 构造计算参数
         param_item = {
@@ -102,7 +78,7 @@ def prepare_calculation_data(df_input):
             "γ0": row["结构重要性系数γ0"],
             "calc_params": [
                 row["截面宽度b"], row["梁高h"], row["受压翼缘宽度bf"], row["受压翼缘厚度hf"],
-                fcuk, fy, fyc,
+                fcuk, fy_value, fyc_value,
                 row["受拉钢筋面积As"], row["受拉钢筋as"],
                 row["受压钢筋面积As"], row["受压钢筋as"], row["结构重要性系数γ0"]
             ]

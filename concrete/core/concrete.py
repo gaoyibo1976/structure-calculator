@@ -7,7 +7,7 @@ from common.utils import linear_interp  # 导入独立工具模块的线性插�
 
 # ====================== 2. 基础数据（字典名不变） ======================
 # 规范等级fc/ft/Ec字典（仅存这三个，正截面α1/β1公式算）
-CONC_BASE: Dict[int, Dict[str, float]] = {
+CONC_PARAMS: Dict[int, Dict[str, float]] = {
     15: {"fc": 7.2, "ft": 0.91, "Ec": 22000},
     20: {"fc": 9.6, "ft": 1.10, "Ec": 25500},
     25: {"fc": 11.9, "ft": 1.27, "Ec": 28000},
@@ -124,8 +124,8 @@ def get_params(grade: Union[int, float]) -> Dict[str, float]:
         raise ValueError(f"等级需为15~80，当前值：{grade}")
 
     # 规范等级：查字典 + 正截面α1/β1公式算
-    if grade in CONC_BASE:
-        params = CONC_BASE[int(grade)].copy()
+    if grade in CONC_PARAMS:
+        params = CONC_PARAMS[int(grade)].copy()
         params["α1"], params["β1"] = _calc_alpha_beta(grade)  # 调用正截面α1/β1计算
         return params
 

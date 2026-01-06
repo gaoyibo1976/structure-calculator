@@ -14,8 +14,8 @@ def get_material_params(fcuk: float, fy: float, fyc: float) -> Tuple[Tuple[float
     """
     获取混凝土和钢筋的材料参数
     :param fcuk: 混凝土立方体抗压强度等级值（如30,40）
-    :param fy: 受拉钢筋设计强度（如360, 435）
-    :param fyc: 受压钢筋设计强度（如360, 435）
+    :param fy: 受拉钢筋强度等级（如"HRB400"）或设计值（如360）
+    :param fyc: 受压钢筋强度等级（如"HRB400"）或设计值（如360）
     :return: tuple - (混凝土参数, 受拉钢筋参数, 受压钢筋参数)
              混凝土参数: (fc, ft, Ec, α1, β1)
              受拉钢筋参数: (fy, Es, ξb)
@@ -29,15 +29,18 @@ def get_material_params(fcuk: float, fy: float, fyc: float) -> Tuple[Tuple[float
     α1: float = conc["α1"]
     β1: float = conc["β1"]
     
-    # 直接使用传递的钢筋设计值，计算其他参数
-    # 假设Es为2.0e5 N/mm²（规范定值）
-    Es: float = 2.0e5
+    # 处理钢筋参数
+    from . import rebar
+    rt = rebar.get_params(fy)
+    fy = rt["fy"]
+    Es = rt["Es"]
+    
+    rc = rebar.get_params(fyc)
+    fyc = rc["fy"]
     
     # 计算ξb（界限相对受压区高度）
-    # 公式：ξb = εcu / (εcu + fy/Es)
-    ξb: float = εcu / (εcu + fy / Es)
-    
-    # 受压钢筋设计值直接使用传递的值
+    # 公式：ξb = β1 / (1 + fy/(Es*εcu))
+    ξb: float = β1 / (1 + fy / (Es * εcu))
     
     return (fc, ft, Ec, α1, β1), (fy, Es, ξb), fyc
 

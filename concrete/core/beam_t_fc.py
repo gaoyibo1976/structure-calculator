@@ -69,9 +69,10 @@ def beam_t_fc(b: float, h: float, bf: float, hf: float, fcuk: float, fy: float,
 
     xb = ξb * h0
 
+    x = (fy * Ast - fyc * Asc) / (α1 * fc * bf)
     # ========== 3. 抗弯承载力计算==========
     try:
-        if fy * Ast <= α1 * fc * bf * hf:
+        if x <= hf:
             # 第一类T型截面，按宽度为bf的矩形截面计算
             x, xb, ξ, ξb, Mu, σs, σsc, check = beam_rect_fc(bf, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0)
             flag = "第一类T型截面"
