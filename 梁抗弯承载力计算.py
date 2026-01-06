@@ -22,7 +22,7 @@ sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号硬编码为类变量，与日志版本号一致
-    VERSION = "1.7.26"
+    VERSION = "1.7.27"
     
     def __init__(self):
         super().__init__()
@@ -1175,9 +1175,31 @@ class BeamCalculationGUI(QMainWindow):
                 fyc_grade = float(fyc_input)
             except ValueError:
                 fyc_grade = fyc_input
-            ast = float(self.ast_input.text())
+            
+            # 获取受拉钢筋面积，支持平法标注
+            ast_str = self.ast_input.text().strip()
+            ast_result = parse_flat_and_calc_as(ast_str)
+            if ast_result["is_flat"]:
+                ast = ast_result["area"]
+            else:
+                try:
+                    ast = float(ast_str)
+                except ValueError:
+                    ast = 0.0
+            
             as_t = float(self.as_t_input.text())
-            asc = float(self.asc_input.text())
+            
+            # 获取受压钢筋面积，支持平法标注
+            asc_str = self.asc_input.text().strip()
+            asc_result = parse_flat_and_calc_as(asc_str)
+            if asc_result["is_flat"]:
+                asc = asc_result["area"]
+            else:
+                try:
+                    asc = float(asc_str)
+                except ValueError:
+                    asc = 0.0
+            
             as_c = float(self.as_c_input.text())
             M = float(self.m_input.text())
             is_seismic = 1 if self.seismic_combo.currentText() == "是" else 0
