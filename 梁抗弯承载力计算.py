@@ -20,8 +20,8 @@ from concrete.config import GAMMA_RE
 sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
-    # 版本号硬编码为类变量，不再从日志文件提取
-    VERSION = "1.7.10"
+    # 版本号硬编码为类变量，与日志版本号一致
+    VERSION = "1.7.15"
     
     def __init__(self):
         super().__init__()
@@ -1070,10 +1070,10 @@ class BeamCalculationGUI(QMainWindow):
                 
                 # 更新result_data中的计算结果
                 if not error_msg:
-                    result_data[idx]["受压区高度x"] = x
-                    result_data[idx]["抗弯承载力Mu"] = Mu
-                    result_data[idx]["抗震承载力MuE"] = Mu / GAMMA_RE if item["is_seismic"] == 1 else None
-                    result_data[idx]["抗力效应比R/S"] = rs_ratio
+                    result_data[idx]["x_col"] = x
+                    result_data[idx]["mu_col"] = Mu
+                    result_data[idx]["mue_col"] = Mu / GAMMA_RE if item["is_seismic"] == 1 else None
+                    result_data[idx]["rs_col"] = rs_ratio
                 
                 # 添加报告到列表
                 all_reports.append(report)
