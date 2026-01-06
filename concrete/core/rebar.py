@@ -28,10 +28,14 @@ def get_params(grade) -> Dict[str, float]:
     :return: 指标字典（fy/fyc/Es/fyk/fstk）
     :raises ValueError: 牌号或设计值错误时抛出异常
     """
-    # 如果不是字符串类型，假设是设计值
+    # 处理非字符串输入（直接传入设计值）
     if not isinstance(grade, str):
         fy = float(grade)
-        return get_params_by_design_value(fy)
+        for grade_name, params in REBAR_PARAMS.items():
+            if params["fy"] == fy:
+                return params.copy()
+        valid_fy_values = sorted(set(params["fy"] for params in REBAR_PARAMS.values()))
+        raise ValueError(f"钢筋强度设计值{fy}不在规范中！规范支持的设计值：{valid_fy_values}")
     
     # 统一转大写，兼容小写输入
     grade_str = grade.strip().upper()
@@ -39,9 +43,13 @@ def get_params(grade) -> Dict[str, float]:
     # 尝试将字符串转换为数字，如果成功则作为设计值处理
     try:
         fy = float(grade_str)
-        return get_params_by_design_value(fy)
+        for grade_name, params in REBAR_PARAMS.items():
+            if params["fy"] == fy:
+                return params.copy()
+        valid_fy_values = sorted(set(params["fy"] for params in REBAR_PARAMS.values()))
+        raise ValueError(f"钢筋强度设计值{fy}不在规范中！规范支持的设计值：{valid_fy_values}")
     except ValueError:
-        # 如果转换失败，视为牌号，继续处理
+        # 如果转换失败，视为牌号，直接查找
         pass
 
     # 校验牌号合法性
@@ -51,28 +59,6 @@ def get_params(grade) -> Dict[str, float]:
 
     # 直接返回基础参数字典的副本
     return REBAR_PARAMS[grade_str].copy()
-
-
-def get_params_by_design_value(fy: float) -> Dict[str, float]:
-    """
-    根据强度设计值获取钢筋参数
-    :param fy: 钢筋强度设计值
-    :return: 指标字典（fy/fyc/Es/fyk/fstk）
-    :raises ValueError: 设计值不在规范中时抛出异常
-    """
-    # 在规范中查找与该设计值相同的钢筋牌号
-    matched_grade = None
-    for grade_name, params in REBAR_PARAMS.items():
-        if params["fy"] == fy:
-            matched_grade = grade_name
-            break
-    
-    if matched_grade is None:
-        valid_fy_values = sorted(set(params["fy"] for params in REBAR_PARAMS.values()))
-        raise ValueError(f"钢筋强度设计值{fy}不在规范中！规范支持的设计值：{valid_fy_values}")
-    
-    # 直接返回规范中的参数
-    return REBAR_PARAMS[matched_grade].copy()
 
 
 if __name__ == "__main__":
