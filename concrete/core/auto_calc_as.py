@@ -10,14 +10,19 @@ import math
 def parse_flat_and_calc_as(area_str):
     """
     解析平法标注并自动计算as
-    :param area_str: 钢筋面积标注字符串，如"4d20/4d25"或"9d25 3/3/5"
-    :return: dict - {"as": 计算的as值, "is_flat": 是否为平法标注}
+    :param area_str: 钢筋面积标注字符串，如"4d20"、"4d20/4d25"或"9d25 3/3/5"
+    :return: dict - {"as": 计算的as值, "is_flat": 是否为平法标注, "area": 钢筋面积}
     """
     # 判断是否为平法标注
     is_flat = False
     
+    # 检查单排标注（如"4d20"）
+    g = re.findall(r"(\d+)d(\d+)", area_str)
+    if g and "/" not in area_str and " " not in area_str:
+        is_flat = True
+    
     # 检查斜杠分隔的多排标注
-    if "/" in area_str and " " not in area_str:
+    elif "/" in area_str and " " not in area_str:
         is_flat = True
     
     # 检查空格分隔的多排标注
@@ -47,9 +52,15 @@ def parse_flat_and_calc_as(area_str):
             
             for n in list(map(int, s2.split("/")))[:4]:
                 r.append((n, 0))
+        else:
+            # 单排标注（如"4d20"）
+            g = re.findall(r"(\d+)d(\d+)", area_str)
+            if g:
+                n, d = int(g[0][0]), int(g[0][1])
+                r.append((n, d))
         
         if len(r) == 0:
-            return {"as": 42.5, "is_flat": False}
+            return {"as": 42.5, "is_flat": False, "area": 0.0}
         
         # 计算as（保护层厚度）
         k = len(r)
@@ -85,12 +96,14 @@ def parse_flat_and_calc_as(area_str):
         
         return {
             "as": as_value,
-            "is_flat": is_flat
+            "is_flat": is_flat,
+            "area": At
         }
     
     else:
         # 不是平法标注，返回默认值
         return {
             "as": 42.5,
-            "is_flat": False
+            "is_flat": False,
+            "area": 0.0
         }

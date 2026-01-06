@@ -22,7 +22,7 @@ sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号硬编码为类变量，与日志版本号一致
-    VERSION = "1.7.23"
+    VERSION = "1.7.24"
     
     def __init__(self):
         super().__init__()
@@ -845,12 +845,35 @@ class BeamCalculationGUI(QMainWindow):
                 fyc_input = self.fyc_input.currentText().strip()
                 
                 # 钢筋面积和位置
-                ast = float(self.ast_input.text())
+                ast_str = self.ast_input.text().strip()
                 as_t = float(self.as_t_input.text())
                 as_t_pos = self.as_t_pos_combo.currentText()  # 钢筋位置：梁底或梁顶
-                asc = float(self.asc_input.text())
+                asc_str = self.asc_input.text().strip()
                 as_c = float(self.as_c_input.text())
                 M = float(self.m_input.text())
+                
+                # 计算钢筋面积（如果是平法标注，则计算面积）
+                ast_result = parse_flat_and_calc_as(ast_str)
+                if ast_result["is_flat"]:
+                    # 是平法标注，需要计算面积
+                    ast = ast_result["area"] if "area" in ast_result else float(ast_str)
+                else:
+                    # 不是平法标注，直接转换
+                    try:
+                        ast = float(ast_str)
+                    except ValueError:
+                        ast = 0.0
+                
+                asc_result = parse_flat_and_calc_as(asc_str)
+                if asc_result["is_flat"]:
+                    # 是平法标注，需要计算面积
+                    asc = asc_result["area"] if "area" in asc_result else float(asc_str)
+                else:
+                    # 不是平法标注，直接转换
+                    try:
+                        asc = float(asc_str)
+                    except ValueError:
+                        asc = 0.0
                 
                 # 地震作用组合（文本转数字）
                 is_seismic = 1 if self.seismic_combo.currentText() == "是" else 0
