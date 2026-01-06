@@ -14,6 +14,7 @@ import pandas as pd
 # 导入计算模块
 from concrete.main.梁抗弯承载力计算_控制台版本 import calculate_single_item
 from concrete.core.beam_utils import prepare_calculation_data
+from concrete.config import GAMMA_RE
 
 # 添加项目根目录到sys.path
 sys.path.append(os.path.abspath(os.path.dirname(__file__)))
@@ -1065,7 +1066,14 @@ class BeamCalculationGUI(QMainWindow):
             
             for idx, item in enumerate(param):
                 # 调用单个计算函数
-                x, Mu, M_out, rs_ratio, report, error_msg = calculate_single_item(item, idx, total_count)
+                x, Mu, M, rs_ratio, report, error_msg = calculate_single_item(item, idx, total_count)
+                
+                # 更新result_data中的计算结果
+                if not error_msg:
+                    result_data[idx]["受压区高度x"] = x
+                    result_data[idx]["抗弯承载力Mu"] = Mu
+                    result_data[idx]["抗震承载力MuE"] = Mu / GAMMA_RE if item["is_seismic"] == 1 else None
+                    result_data[idx]["抗力效应比R/S"] = rs_ratio
                 
                 # 添加报告到列表
                 all_reports.append(report)

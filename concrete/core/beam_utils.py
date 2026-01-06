@@ -6,7 +6,7 @@ import sys
 import os
 import pandas as pd
 from openpyxl.styles import Alignment
-from ..config import OUTPUT_COLS, COL_MAPPING
+from ..config import OUTPUT_COLS, COL_MAPPING, GAMMA_RE
 
 
 def validate_file_exists(file_path):
@@ -146,7 +146,36 @@ def save_excel_result_with_style(result_list, save_path, source_path):
         cell.value = OUTPUT_COLS[col_key]
         cell.alignment = alignment
     
-    # 4. 写入数据（从第2行开始）
+    # 4. 设置列宽（按照input文件夹下的格式）
+    column_widths = {
+        1: 12.5,    # 截面编号
+        2: 10.74,   # 结构重要性系数γ0
+        3: 8.84,    # 弯矩设计值M
+        4: 13.0,    # 是否地震作用组合
+        5: 13.0,    # 抗震等级
+        6: 13.0,    # 是否框架梁端
+        7: 13.0,    # 截面类型
+        8: 9.4,     # 截面宽度b
+        9: 13.0,    # 梁高h
+        10: 13.0,   # 受压翼缘宽度bf
+        11: 13.0,   # 受压翼缘厚度hf
+        12: 9.4,    # 混凝土强度等级C
+        13: 13.0,   # 受拉钢筋强度等级
+        14: 13.0,   # 受压钢筋强度等级
+        15: 9.4,    # 受拉钢筋面积As
+        16: 8.84,    # 受拉钢筋as
+        17: 13.0,   # 受压钢筋面积As
+        18: 13.0,   # 受压钢筋as
+        19: 13.0,   # 受压区高度x
+        20: 13.0,   # 抗弯承载力Mu
+        21: 13.0,   # 抗震承载力MuE
+        22: 13.0    # 抗力效应比R/S
+    }
+    
+    for col_num, width in column_widths.items():
+        ws.column_dimensions[chr(64 + col_num)].width = width
+    
+    # 5. 写入数据（从第2行开始）
     for idx, result_item in enumerate(result_list):
         row_num = idx + 2  # Excel行号从1开始，第1行是标题
 
@@ -188,8 +217,8 @@ def save_excel_result_with_style(result_list, save_path, source_path):
             elif col_key in ["fy_grade_col", "fyc_grade_col"]:  # 钢筋强度等级：字符串格式
                 cell.number_format = "@"
 
-    # 5. 确保输出目录存在
+    # 6. 确保输出目录存在
     os.makedirs(os.path.dirname(save_path), exist_ok=True)
 
-    # 6. 保存到新文件
+    # 7. 保存到新文件
     wb.save(save_path)
