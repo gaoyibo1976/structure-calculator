@@ -18,18 +18,54 @@ EXCEL_OUTPUT_PATH = os.path.join(OUTPUT_DIR, EXCEL_OUTPUT_NAME)
 # 抗震承载力调整系数
 GAMMA_RE = 0.75
 
-# Excel列定义
+# Excel列定义（输出文件包含20列：17列输入数据+3列计算结果）
 OUTPUT_COLS = {
+    "sec_num_col": "截面编号",
+    "gamma0_col": "结构重要性系数γ0",
+    "M_col": "弯矩设计值M",
+    "is_seismic_col": "是否地震作用组合",
+    "seismic_level_col": "抗震等级",
+    "is_frame_col": "是否框架梁端",
+    "sec_type_col": "截面类型",
+    "b_col": "截面宽度b",
+    "h_col": "梁高h",
+    "bf_col": "受压翼缘宽度bf",
+    "hf_col": "受压翼缘厚度hf",
+    "concrete_col": "混凝土强度等级C",
+    "fy_grade_col": "受拉钢筋强度等级",
+    "fyc_grade_col": "受压钢筋强度等级",
+    "Ast_col": "受拉钢筋面积As",
+    "ast_col": "受拉钢筋as",
+    "Asc_col": "受压钢筋面积As",
+    "asc_col": "受压钢筋as",
     "x_col": "受压区高度x",  # Q列
     "mu_col": "抗弯承载力Mu",  # R列
     "mue_col": "抗震承载力MuE",  # S列
     "rs_col": "抗力效应比R/S"  # T列
 }
 
-# Q-T列的列索引映射（Excel列号从1开始）
+# 列索引映射（Excel列号从1开始）
 COL_MAPPING = {
-    "x_col": 17,  # Q列
-    "mu_col": 18,  # R列
-    "mue_col": 19,  # S列
-    "rs_col": 20  # T列
+    "sec_num_col": 1,
+    "gamma0_col": 2,
+    "M_col": 3,
+    "is_seismic_col": 4,
+    "seismic_level_col": 5,
+    "is_frame_col": 6,
+    "sec_type_col": 7,
+    "b_col": 8,
+    "h_col": 9,
+    "bf_col": 10,
+    "hf_col": 11,
+    "concrete_col": 12,
+    "fy_grade_col": 13,
+    "fyc_grade_col": 14,
+    "Ast_col": 15,
+    "ast_col": 16,
+    "Asc_col": 17,
+    "asc_col": 18,
+    "x_col": 19,  # Q列
+    "mu_col": 20,  # R列
+    "mue_col": 21,  # S列
+    "rs_col": 22  # T列
 }

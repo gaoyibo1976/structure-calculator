@@ -54,10 +54,35 @@ def prepare_calculation_data(df_input):
     result_data = []
 
     for _, row in df_input.iterrows():
-        # 初始化结果数据
-        result_item = row.to_dict()
-        for col in OUTPUT_COLS.values():
-            result_item[col] = None
+        # 初始化结果数据，包含所有输入数据的列
+        result_item = {}
+        
+        # 添加所有输入数据列
+        result_item["截面编号"] = row["截面编号"]
+        result_item["结构重要性系数γ0"] = row["结构重要性系数γ0"]
+        result_item["弯矩设计值M"] = row["弯矩设计值M"]
+        result_item["是否地震作用组合"] = row["是否地震作用组合"]
+        result_item["抗震等级"] = row.get("抗震等级", 2)
+        result_item["是否框架梁端"] = row.get("是否框架梁端", 0)
+        result_item["截面类型"] = row["截面类型"]
+        result_item["截面宽度b"] = row["截面宽度b"]
+        result_item["梁高h"] = row["梁高h"]
+        result_item["受压翼缘宽度bf"] = row["受压翼缘宽度bf"]
+        result_item["受压翼缘厚度hf"] = row["受压翼缘厚度hf"]
+        result_item["混凝土强度等级C"] = row["混凝土强度等级C"]
+        result_item["受拉钢筋强度等级"] = row.get("受拉钢筋强度等级", row.get("受拉钢筋设计值fy", ""))
+        result_item["受压钢筋强度等级"] = row.get("受压钢筋强度等级", row.get("受压钢筋设计值fyc", ""))
+        result_item["受拉钢筋面积As"] = row["受拉钢筋面积As"]
+        result_item["受拉钢筋as"] = row["受拉钢筋as"]
+        result_item["受压钢筋面积As"] = row["受压钢筋面积As"]
+        result_item["受压钢筋as"] = row["受压钢筋as"]
+        
+        # 初始化计算结果列为None
+        result_item["受压区高度x"] = None
+        result_item["抗弯承载力Mu"] = None
+        result_item["抗震承载力MuE"] = None
+        result_item["抗力效应比R/S"] = None
+        
         result_data.append(result_item)
         
         # 获取钢筋强度等级或设计值
@@ -102,7 +127,7 @@ def prepare_calculation_data(df_input):
 def save_excel_result_with_style(result_list, save_path, source_path):
     """
     保存Excel结果，统一设置样式：数字类型、居中对齐
-    :param result_list: 结果数据列表
+    :param result_list: 结果数据列表（包含输入数据和计算结果）
     :param save_path: 保存路径
     :param source_path: 源文件路径（用于获取数据，但不直接加载）
     """
@@ -128,7 +153,7 @@ def save_excel_result_with_style(result_list, save_path, source_path):
         # 写入每个单元格并设置统一的样式
         for col_key, col_num in COL_MAPPING.items():
             cell = ws.cell(row=row_num, column=col_num)
-            value = result_item.get(OUTPUT_COLS[col_key])
+            value = result_item.get(col_key)
 
             # 写入值：简化处理，直接赋值
             if pd.isna(value):
@@ -142,8 +167,26 @@ def save_excel_result_with_style(result_list, save_path, source_path):
             # 根据列设置不同的数字格式
             if col_key == "rs_col":  # T列：抗力效应比R/S，保留2位小数
                 cell.number_format = "0.00"
-            else:  # Q、R、S列：保留1位小数
+            elif col_key in ["x_col", "mu_col", "mue_col"]:  # Q、R、S列：保留1位小数
                 cell.number_format = "0.0"
+            elif col_key == "concrete_col":  # 混凝土强度等级：整数格式
+                cell.number_format = "0"
+            elif col_key in ["b_col", "h_col", "bf_col", "hf_col"]:  # 截面尺寸：整数格式
+                cell.number_format = "0"
+            elif col_key in ["Ast_col", "Asc_col"]:  # 钢筋面积：整数格式
+                cell.number_format = "0"
+            elif col_key in ["ast_col", "asc_col"]:  # 钢筋as：保留1位小数
+                cell.number_format = "0.0"
+            elif col_key == "M_col":  # 弯矩设计值：整数格式
+                cell.number_format = "0"
+            elif col_key == "gamma0_col":  # 结构重要性系数：保留1位小数
+                cell.number_format = "0.0"
+            elif col_key in ["is_seismic_col", "is_frame_col", "sec_type_col"]:  # 是否地震作用组合、是否框架梁端、截面类型：整数格式
+                cell.number_format = "0"
+            elif col_key == "seismic_level_col":  # 抗震等级：整数格式
+                cell.number_format = "0"
+            elif col_key in ["fy_grade_col", "fyc_grade_col"]:  # 钢筋强度等级：字符串格式
+                cell.number_format = "@"
 
     # 5. 确保输出目录存在
     os.makedirs(os.path.dirname(save_path), exist_ok=True)
