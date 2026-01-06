@@ -22,7 +22,7 @@ sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号硬编码为类变量，与日志版本号一致
-    VERSION = "1.7.22"
+    VERSION = "1.7.23"
     
     def __init__(self):
         super().__init__()
@@ -527,11 +527,9 @@ class BeamCalculationGUI(QMainWindow):
             # 是平法标注，自动计算as
             as_value = result["as"]
             as_input.setText(str(as_value))
-            # 禁用as输入框
-            as_input.setEnabled(False)
         else:
-            # 不是平法标注，启用as输入框
-            as_input.setEnabled(True)
+            # 不是平法标注，不启用as输入框，保持禁用状态
+            pass
     
     def on_ast_input_changed(self):
         """受拉钢筋面积输入框变化时的处理"""
