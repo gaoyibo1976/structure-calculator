@@ -72,9 +72,21 @@ def prepare_calculation_data(df_input):
         result_item["concrete_col"] = row["混凝土强度等级C"]
         result_item["fy_grade_col"] = row.get("受拉钢筋强度等级", row.get("受拉钢筋设计值fy", ""))
         result_item["fyc_grade_col"] = row.get("受压钢筋强度等级", row.get("受压钢筋设计值fyc", ""))
-        result_item["Ast_col"] = row["受拉钢筋面积As"]
+        
+        # 优先使用原始的平法标注字符串，如果不存在则使用计算后的钢筋面积
+        ast_original = row.get("受拉钢筋面积As_原始")
+        if ast_original:
+            result_item["Ast_col"] = ast_original
+        else:
+            result_item["Ast_col"] = row["受拉钢筋面积As"]
         result_item["ast_col"] = row["受拉钢筋as"]
-        result_item["Asc_col"] = row["受压钢筋面积As"]
+        
+        # 优先使用原始的平法标注字符串，如果不存在则使用计算后的钢筋面积
+        asc_original = row.get("受压钢筋面积As_原始")
+        if asc_original:
+            result_item["Asc_col"] = asc_original
+        else:
+            result_item["Asc_col"] = row["受压钢筋面积As"]
         result_item["asc_col"] = row["受压钢筋as"]
         
         # 初始化计算结果列为None
@@ -104,7 +116,24 @@ def prepare_calculation_data(df_input):
         
         # 获取混凝土强度等级
         fcuk = row["混凝土强度等级C"]
-
+        
+        # 处理受拉钢筋面积，支持平法标注
+        ast_value = row["受拉钢筋面积As"]
+        from concrete.core.auto_calc_as import parse_flat_and_calc_as
+        ast_result = parse_flat_and_calc_as(str(ast_value))
+        if ast_result["is_flat"]:
+            ast_calc = ast_result["area"]
+        else:
+            ast_calc = ast_value
+        
+        # 处理受压钢筋面积，支持平法标注
+        asc_value = row["受压钢筋面积As"]
+        asc_result = parse_flat_and_calc_as(str(asc_value))
+        if asc_result["is_flat"]:
+            asc_calc = asc_result["area"]
+        else:
+            asc_calc = asc_value
+        
         # 构造计算参数
         param_item = {
             "sec_num": row["截面编号"],
@@ -115,8 +144,8 @@ def prepare_calculation_data(df_input):
             "calc_params": [
                 row["截面宽度b"], row["梁高h"], row["受压翼缘宽度bf"], row["受压翼缘厚度hf"],
                 fcuk, fy_value, fyc_value,
-                row["受拉钢筋面积As"], row["受拉钢筋as"],
-                row["受压钢筋面积As"], row["受压钢筋as"], row["结构重要性系数γ0"]
+                ast_calc, row["受拉钢筋as"],
+                asc_calc, row["受压钢筋as"], row["结构重要性系数γ0"]
             ]
         }
         param.append(param_item)
