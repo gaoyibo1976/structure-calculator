@@ -21,12 +21,18 @@ class BeamReportBase:
         
         # 解析钢筋参数
         self.fy_grade = self._get_param('fy_grade')
-        rt = rebar.get_params_by_fy(float(self.fy_grade))
+        if isinstance(self.fy_grade, str):
+            rt = rebar.get_params(self.fy_grade)
+        else:
+            rt = rebar.get_params_by_fy(float(self.fy_grade))
         self.fy = rt["fy"]
         self.Es = rt["Es"]
         
         self.fyc_grade = self._get_param('fyc_grade')
-        rc = rebar.get_params_by_fy(float(self.fyc_grade))
+        if isinstance(self.fyc_grade, str):
+            rc = rebar.get_params(self.fyc_grade)
+        else:
+            rc = rebar.get_params_by_fy(float(self.fyc_grade))
         self.fyc = rc["fy"]
         
         self.Ast = self._get_param('Ast')

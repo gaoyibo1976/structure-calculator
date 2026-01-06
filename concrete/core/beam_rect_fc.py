@@ -31,11 +31,18 @@ def get_material_params(fcuk: float, fy: float, fyc: float) -> Tuple[Tuple[float
     
     # 处理钢筋参数
     from . import rebar
-    rt = rebar.get_params_by_fy(fy)
+    # 判断fy和fyc的类型，选择合适的函数
+    if isinstance(fy, str):
+        rt = rebar.get_params(fy)
+    else:
+        rt = rebar.get_params_by_fy(fy)
     fy = rt["fy"]
     Es = rt["Es"]
     
-    rc = rebar.get_params_by_fy(fyc)
+    if isinstance(fyc, str):
+        rc = rebar.get_params(fyc)
+    else:
+        rc = rebar.get_params_by_fy(fyc)
     fyc = rc["fy"]
     
     # 计算ξb（界限相对受压区高度）
