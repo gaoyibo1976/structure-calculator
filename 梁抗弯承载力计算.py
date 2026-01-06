@@ -22,7 +22,7 @@ sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号硬编码为类变量，与日志版本号一致
-    VERSION = "1.7.21"
+    VERSION = "1.7.22"
     
     def __init__(self):
         super().__init__()
@@ -322,8 +322,8 @@ class BeamCalculationGUI(QMainWindow):
         
         # 受拉钢筋as复选框
         as_t_check_layout = QHBoxLayout()
-        self.as_t_check = QCheckBox("自动计算as")
-        self.as_t_check.setChecked(False)
+        self.as_t_check = QCheckBox("手动输入as")
+        self.as_t_check.setChecked(True)
         self.as_t_check.stateChanged.connect(self.on_as_t_check_changed)
         as_t_check_layout.addWidget(self.as_t_check)
         left_layout.addLayout(as_t_check_layout)
@@ -362,8 +362,8 @@ class BeamCalculationGUI(QMainWindow):
         
         # 受压钢筋as'复选框
         as_c_check_layout = QHBoxLayout()
-        self.as_c_check = QCheckBox("自动计算as'")
-        self.as_c_check.setChecked(False)
+        self.as_c_check = QCheckBox("手动输入as'")
+        self.as_c_check.setChecked(True)
         self.as_c_check.stateChanged.connect(self.on_as_c_check_changed)
         as_c_check_layout.addWidget(self.as_c_check)
         left_layout.addLayout(as_c_check_layout)
@@ -451,14 +451,14 @@ class BeamCalculationGUI(QMainWindow):
         
         # 根据是否为平法标注更新复选框状态
         if result["is_flat"]:
-            # 是平法标注，勾选复选框，自动计算as
-            self.as_t_check.setChecked(True)
+            # 是平法标注，取消勾选复选框，自动计算as
+            self.as_t_check.setChecked(False)
             as_value = result["as"]
             self.as_t_input.setText(str(as_value))
             self.as_t_input.setEnabled(False)
         else:
-            # 不是平法标注，取消勾选复选框
-            self.as_t_check.setChecked(False)
+            # 不是平法标注，勾选复选框，允许用户手动输入as
+            self.as_t_check.setChecked(True)
             self.as_t_input.setEnabled(True)
     
     def on_asc_input_changed(self):
@@ -471,34 +471,34 @@ class BeamCalculationGUI(QMainWindow):
         
         # 根据是否为平法标注更新复选框状态
         if result["is_flat"]:
-            # 是平法标注，勾选复选框，自动计算as'
-            self.as_c_check.setChecked(True)
+            # 是平法标注，取消勾选复选框，自动计算as'
+            self.as_c_check.setChecked(False)
             as_value = result["as"]
             self.as_c_input.setText(str(as_value))
             self.as_c_input.setEnabled(False)
         else:
-            # 不是平法标注，取消勾选复选框
-            self.as_c_check.setChecked(False)
+            # 不是平法标注，勾选复选框，允许用户手动输入as'
+            self.as_c_check.setChecked(True)
             self.as_c_input.setEnabled(True)
     
     def on_as_t_check_changed(self, state):
         """受拉钢筋as复选框变化时的处理"""
-        if state == 2:  # 勾选
+        if state == 2:  # 勾选，手动输入as
             # 允许用户自行输入as
             self.as_t_input.setEnabled(True)
-        else:  # 不勾选
-            # 禁用as输入框，要求用户输入
+        else:  # 不勾选，自动计算as
+            # 禁用as输入框，根据平法标注自动计算as
             self.as_t_input.setEnabled(False)
             # 根据平法标注自动计算as
             self.update_as_from_flat("受拉")
     
     def on_as_c_check_changed(self, state):
         """受压钢筋as'复选框变化时的处理"""
-        if state == 2:  # 勾选
+        if state == 2:  # 勾选，手动输入as'
             # 允许用户自行输入as'
             self.as_c_input.setEnabled(True)
-        else:  # 不勾选
-            # 禁用as'输入框，要求用户输入
+        else:  # 不勾选，自动计算as'
+            # 禁用as'输入框，根据平法标注自动计算as'
             self.as_c_input.setEnabled(False)
             # 根据平法标注自动计算as'
             self.update_as_from_flat("受压")
