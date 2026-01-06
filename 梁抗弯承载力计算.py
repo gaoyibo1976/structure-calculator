@@ -22,7 +22,7 @@ sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号硬编码为类变量，与日志版本号一致
-    VERSION = "1.7.24"
+    VERSION = "1.7.25"
     
     def __init__(self):
         super().__init__()
@@ -471,13 +471,15 @@ class BeamCalculationGUI(QMainWindow):
         
         # 根据是否为平法标注更新复选框状态
         if result["is_flat"]:
-            # 是平法标注，取消勾选复选框，自动计算as'
+            # 是平法标注，禁用复选框，自动计算as'
+            self.as_c_check.setEnabled(False)
             self.as_c_check.setChecked(False)
             as_value = result["as"]
             self.as_c_input.setText(str(as_value))
             self.as_c_input.setEnabled(False)
         else:
-            # 不是平法标注，勾选复选框，允许用户手动输入as'
+            # 不是平法标注，启用复选框，允许用户手动输入as'
+            self.as_c_check.setEnabled(True)
             self.as_c_check.setChecked(True)
             self.as_c_input.setEnabled(True)
     
@@ -541,14 +543,16 @@ class BeamCalculationGUI(QMainWindow):
         
         # 根据是否为平法标注更新复选框状态
         if result["is_flat"]:
-            # 是平法标注，勾选复选框，自动计算as
-            self.as_t_check.setChecked(True)
+            # 是平法标注，禁用复选框，自动计算as
+            self.as_t_check.setEnabled(False)
+            self.as_t_check.setChecked(False)
             as_value = result["as"]
             self.as_t_input.setText(str(as_value))
             self.as_t_input.setEnabled(False)
         else:
-            # 不是平法标注，取消勾选复选框
-            self.as_t_check.setChecked(False)
+            # 不是平法标注，启用复选框，允许用户手动输入as
+            self.as_t_check.setEnabled(True)
+            self.as_t_check.setChecked(True)
             self.as_t_input.setEnabled(True)
     
     def update_as_from_flat(self, rebar_type):
