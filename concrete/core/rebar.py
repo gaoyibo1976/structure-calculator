@@ -71,11 +71,8 @@ def get_params_by_design_value(fy: float) -> Dict[str, float]:
         valid_fy_values = sorted(set(params["fy"] for params in REBAR_PARAMS.values()))
         raise ValueError(f"钢筋强度设计值{fy}不在规范中！规范支持的设计值：{valid_fy_values}")
     
-    # 返回规范中的参数，但使用用户输入的设计值
-    params = REBAR_PARAMS[matched_grade].copy()
-    params["fy"] = fy
-    params["fyc"] = fy
-    return params
+    # 直接返回规范中的参数
+    return REBAR_PARAMS[matched_grade].copy()
 
 
 if __name__ == "__main__":
