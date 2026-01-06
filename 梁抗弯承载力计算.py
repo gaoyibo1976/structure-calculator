@@ -22,7 +22,7 @@ sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号硬编码为类变量，与日志版本号一致
-    VERSION = "1.7.27"
+    VERSION = "1.7.28"
     
     def __init__(self):
         super().__init__()
@@ -797,10 +797,21 @@ class BeamCalculationGUI(QMainWindow):
         self.fyc_input.setCurrentText(str(fyc_num))
         
         # 更新钢筋面积和位置
-        self.ast_input.setText(str(data.get("受拉钢筋面积As", data.get("ast", data.get("As", data.get("受拉钢筋面积", 1500))))))
+        # 优先使用原始的平法标注字符串，如果不存在则使用计算后的钢筋面积
+        ast_original = data.get("受拉钢筋面积As_原始")
+        if ast_original:
+            self.ast_input.setText(str(ast_original))
+        else:
+            self.ast_input.setText(str(data.get("受拉钢筋面积As", data.get("ast", data.get("As", data.get("受拉钢筋面积", 1500))))))
         self.as_t_input.setText(str(data.get("受拉钢筋as", data.get("as_t", data.get("as", 42.5)))))
         self.as_t_pos_combo.setCurrentText(data.get("受拉钢筋位置", data.get("as_t_pos", "梁底")))
-        self.asc_input.setText(str(data.get("受压钢筋面积As", data.get("asc", data.get("As'", data.get("受压钢筋面积", 0))))))
+        
+        # 优先使用原始的平法标注字符串，如果不存在则使用计算后的钢筋面积
+        asc_original = data.get("受压钢筋面积As_原始")
+        if asc_original:
+            self.asc_input.setText(str(asc_original))
+        else:
+            self.asc_input.setText(str(data.get("受压钢筋面积As", data.get("asc", data.get("As'", data.get("受压钢筋面积", 0))))))
         self.as_c_input.setText(str(data.get("受压钢筋as", data.get("as_c", data.get("as'", 42.5)))))
         
         # 更新弯矩设计值和其他参数
@@ -925,8 +936,10 @@ class BeamCalculationGUI(QMainWindow):
                     "受拉钢筋面积As": ast,
                     "受拉钢筋as": as_t,
                     "受拉钢筋位置": as_t_pos,
+                    "受拉钢筋面积As_原始": ast_str,
                     "受压钢筋面积As": asc,
-                    "受压钢筋as": as_c
+                    "受压钢筋as": as_c,
+                    "受压钢筋面积As_原始": asc_str
                 })
                 
                 # 更新section_data
@@ -998,8 +1011,10 @@ class BeamCalculationGUI(QMainWindow):
                     "受拉钢筋面积As": 1500,
                     "受拉钢筋as": 42.5,
                     "受拉钢筋位置": "梁底",  # 梁底
+                    "受拉钢筋面积As_原始": "",
                     "受压钢筋面积As": 0,
-                    "受压钢筋as": 42.5
+                    "受压钢筋as": 42.5,
+                    "受压钢筋面积As_原始": ""
                 })
             else:
                 # 如果没有数据，使用默认参数
