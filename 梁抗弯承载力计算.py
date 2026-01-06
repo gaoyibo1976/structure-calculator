@@ -22,7 +22,7 @@ sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号硬编码为类变量，与日志版本号一致
-    VERSION = "1.7.25"
+    VERSION = "1.7.26"
     
     def __init__(self):
         super().__init__()
@@ -345,7 +345,7 @@ class BeamCalculationGUI(QMainWindow):
         asc_label = QLabel("受压钢筋面积 As' (mm²):")
         self.asc_input = QLineEdit("0")
         self.asc_input.setFixedWidth(100)
-        self.asc_input.textChanged.connect(self.save_current_params_to_data)
+        self.asc_input.textChanged.connect(self.on_asc_input_changed)
         asc_layout.addWidget(asc_label)
         asc_layout.addWidget(self.asc_input)
         left_layout.addLayout(asc_layout)
@@ -482,6 +482,9 @@ class BeamCalculationGUI(QMainWindow):
             self.as_c_check.setEnabled(True)
             self.as_c_check.setChecked(True)
             self.as_c_input.setEnabled(True)
+        
+        # 保存当前参数到section_data
+        self.save_current_params_to_data()
     
     def on_as_t_check_changed(self, state):
         """受拉钢筋as复选框变化时的处理"""
@@ -554,6 +557,9 @@ class BeamCalculationGUI(QMainWindow):
             self.as_t_check.setEnabled(True)
             self.as_t_check.setChecked(True)
             self.as_t_input.setEnabled(True)
+        
+        # 保存当前参数到section_data
+        self.save_current_params_to_data()
     
     def update_as_from_flat(self, rebar_type):
         """根据平法标注自动计算as"""
