@@ -21,7 +21,7 @@ sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号硬编码为类变量，与日志版本号一致
-    VERSION = "1.7.18"
+    VERSION = "1.7.19"
     
     def __init__(self):
         super().__init__()
@@ -1008,27 +1008,23 @@ class BeamCalculationGUI(QMainWindow):
                 self.status_bar.showMessage(f"计算错误: {error_msg}")
                 self.result_text.append(f"计算错误: {error_msg}\n")
             else:
-                # 检测受压区高度是否超限
-                if x > xb:
-                    warning_msg = f"【警告】受压区高度超限！x={x:.1f}mm > xb={xb:.1f}mm"
-                    self.status_bar.showMessage(warning_msg)
-                    self.result_text.append(warning_msg + "\n")
-                
                 # 显示结果
                 self.result_text.append(report + "\n")
-                
-                # 在左侧状态栏显示临时提示
-                if x <= xb:
-                    self.status_bar.showMessage("计算完成")
                 
                 # 在右侧永久状态栏区域显示计算结果
                 # 确定抗弯承载力的显示名称
                 mu_label = "MuE" if is_seismic == 1 else "Mu"
                 mu_value = M_out if is_seismic == 1 else Mu
                 
-                # 构建计算结果消息，包含截面编号
-                result_msg = f"编号: {sec_num} | x={x:.2f}mm | {mu_label}={mu_value:.2f}kN·m | R/S={rs_ratio:.4f}"
-                self.result_status_label.setText(result_msg)
+                # 构建计算结果消息，包含截面编号和超限警告
+                if x > xb:
+                    warning_msg = f"【警告】受压区高度超限！x={x:.1f}mm > xb={xb:.1f}mm | 编号: {sec_num} | x={x:.2f}mm | {mu_label}={mu_value:.2f}kN·m | R/S={rs_ratio:.4f}"
+                    self.result_status_label.setText(warning_msg)
+                else:
+                    result_msg = f"编号: {sec_num} | x={x:.2f}mm | {mu_label}={mu_value:.2f}kN·m | R/S={rs_ratio:.4f}"
+                    self.result_status_label.setText(result_msg)
+                    # 在左侧状态栏显示临时提示
+                    self.status_bar.showMessage("计算完成")
                 
                 # 滚动到顶部
                 self.result_text.verticalScrollBar().setValue(0)
