@@ -21,7 +21,7 @@ sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号硬编码为类变量，与日志版本号一致
-    VERSION = "1.7.17"
+    VERSION = "1.7.18"
     
     def __init__(self):
         super().__init__()
@@ -1002,17 +1002,24 @@ class BeamCalculationGUI(QMainWindow):
             
             # 调用计算函数，使用当前选中的截面索引作为计算序号
             self.status_bar.showMessage("正在计算...")
-            x, Mu, M_out, rs_ratio, report, error_msg = calculate_single_item(item, self.current_section_index, 1)
+            x, xb, Mu, M_out, rs_ratio, report, error_msg = calculate_single_item(item, self.current_section_index, 1)
             
             if error_msg:
                 self.status_bar.showMessage(f"计算错误: {error_msg}")
                 self.result_text.append(f"计算错误: {error_msg}\n")
             else:
+                # 检测受压区高度是否超限
+                if x > xb:
+                    warning_msg = f"【警告】受压区高度超限！x={x:.1f}mm > xb={xb:.1f}mm"
+                    self.status_bar.showMessage(warning_msg)
+                    self.result_text.append(warning_msg + "\n")
+                
                 # 显示结果
                 self.result_text.append(report + "\n")
                 
                 # 在左侧状态栏显示临时提示
-                self.status_bar.showMessage("计算完成")
+                if x <= xb:
+                    self.status_bar.showMessage("计算完成")
                 
                 # 在右侧永久状态栏区域显示计算结果
                 # 确定抗弯承载力的显示名称
@@ -1066,7 +1073,7 @@ class BeamCalculationGUI(QMainWindow):
             
             for idx, item in enumerate(param):
                 # 调用单个计算函数
-                x, Mu, M, rs_ratio, report, error_msg = calculate_single_item(item, idx, total_count)
+                x, xb, Mu, M, rs_ratio, report, error_msg = calculate_single_item(item, idx, total_count)
                 
                 # 更新result_data中的计算结果
                 if not error_msg:
@@ -1074,9 +1081,16 @@ class BeamCalculationGUI(QMainWindow):
                     result_data[idx]["mu_col"] = Mu
                     result_data[idx]["mue_col"] = Mu / GAMMA_RE
                     result_data[idx]["rs_col"] = rs_ratio
+                    
+                    # 检测受压区高度是否超限
+                    if x > xb:
+                        warning_msg = f"【警告】受压区高度超限！x={x:.1f}mm > xb={xb:.1f}mm"
+                        report = warning_msg + "\n" + report
+                        all_reports.append(report)
                 
                 # 添加报告到列表
-                all_reports.append(report)
+                if not error_msg and x <= xb:
+                    all_reports.append(report)
                 
                 # 记录错误
                 if error_msg:
