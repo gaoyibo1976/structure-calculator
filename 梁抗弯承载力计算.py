@@ -1002,7 +1002,7 @@ class BeamCalculationGUI(QMainWindow):
             
             # 调用计算函数，使用当前选中的截面索引作为计算序号
             self.status_bar.showMessage("正在计算...")
-            x, xb, Mu, M_out, rs_ratio, report, error_msg = calculate_single_item(item, self.current_section_index, 1)
+            x, xb, ξ, ξb, Mu, M_out, rs_ratio, report, error_msg = calculate_single_item(item, self.current_section_index, 1)
             
             if error_msg:
                 self.status_bar.showMessage(f"计算错误: {error_msg}")
@@ -1017,8 +1017,8 @@ class BeamCalculationGUI(QMainWindow):
                 mu_value = M_out if is_seismic == 1 else Mu
                 
                 # 构建计算结果消息，包含截面编号和超限警告
-                if x > xb:
-                    warning_msg = f"【警告】受压区高度超限！x={x:.1f}mm > xb={xb:.1f}mm | 编号: {sec_num} | x={x:.2f}mm | {mu_label}={mu_value:.2f}kN·m | R/S={rs_ratio:.4f}"
+                if ξ > ξb:
+                    warning_msg = f"【警告】受压区高度超限！ξ={ξ:.4f} > ξb={ξb:.4f} | 编号: {sec_num} | x={x:.2f}mm | {mu_label}={mu_value:.2f}kN·m | R/S={rs_ratio:.4f}"
                     self.result_status_label.setText(warning_msg)
                 else:
                     result_msg = f"编号: {sec_num} | x={x:.2f}mm | {mu_label}={mu_value:.2f}kN·m | R/S={rs_ratio:.4f}"
@@ -1069,7 +1069,7 @@ class BeamCalculationGUI(QMainWindow):
             
             for idx, item in enumerate(param):
                 # 调用单个计算函数
-                x, xb, Mu, M, rs_ratio, report, error_msg = calculate_single_item(item, idx, total_count)
+                x, xb, ξ, ξb, Mu, M, rs_ratio, report, error_msg = calculate_single_item(item, idx, total_count)
                 
                 # 更新result_data中的计算结果
                 if not error_msg:
@@ -1078,14 +1078,14 @@ class BeamCalculationGUI(QMainWindow):
                     result_data[idx]["mue_col"] = Mu / GAMMA_RE
                     result_data[idx]["rs_col"] = rs_ratio
                     
-                    # 检测受压区高度是否超限
-                    if x > xb:
-                        warning_msg = f"【警告】受压区高度超限！x={x:.1f}mm > xb={xb:.1f}mm"
+                    # 检测受压区高度是否超限（使用相对受压区高度比）
+                    if ξ > ξb:
+                        warning_msg = f"【警告】受压区高度超限！ξ={ξ:.4f} > ξb={ξb:.4f}"
                         report = warning_msg + "\n" + report
                         all_reports.append(report)
                 
                 # 添加报告到列表
-                if not error_msg and x <= xb:
+                if not error_msg and ξ <= ξb:
                     all_reports.append(report)
                 
                 # 记录错误

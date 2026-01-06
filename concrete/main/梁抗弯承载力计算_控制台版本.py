@@ -63,6 +63,8 @@ def calculate_single_item(item, index, total_count):
             result = beam_rect_fc(*rect_calc_p)
             x = result[0]
             xb = result[1]  # 界限受压区高度
+            ξ = result[2]  # 相对受压区高度
+            ξb = result[3]  # 界限相对受压区高度
             Mu = result[4]
             # 计算抗力效应比R/S：地震作用组合时使用MuE/M，否则使用Mu/M
             is_seismic = item["is_seismic"]
@@ -72,12 +74,14 @@ def calculate_single_item(item, index, total_count):
             extended_result = result + (M, rs_ratio)
             # 将is_seismic参数传递给报告生成函数
             report = report_beam_rect_fc(sec_num_display, rect_calc_p, extended_result, is_seismic)
-            return x, xb, Mu, M, rs_ratio, report, None
+            return x, xb, ξ, ξb, Mu, M, rs_ratio, report, None
 
         elif is_t:
             result = beam_t_fc(*calc_p)
             x = result[1]
             xb = result[2]  # 界限受压区高度
+            ξ = result[3]  # 相对受压区高度
+            ξb = result[4]  # 界限相对受压区高度
             Mu = result[5]
             # 计算抗力效应比R/S：地震作用组合时使用MuE/M，否则使用Mu/M
             is_seismic = item["is_seismic"]
@@ -87,12 +91,12 @@ def calculate_single_item(item, index, total_count):
             extended_result = result + (M, rs_ratio)
             # 将is_seismic参数传递给报告生成函数
             report = report_beam_t_fc(sec_num_display, calc_p, extended_result, is_seismic)
-            return x, xb, Mu, M, rs_ratio, report, None
+            return x, xb, ξ, ξb, Mu, M, rs_ratio, report, None
 
         else:
             error_msg = f"第{index + 1}行：截面类型'{sec_type}'不支持"
             report = f"【错误】{error_msg}"
-            return 0, 0, 0, 0, 0, report, error_msg
+            return 0, 0, 0, 0, 0, 0, report, error_msg
 
     except Exception as e:
         error_msg = f"第{index + 1}行：{str(e)}"
