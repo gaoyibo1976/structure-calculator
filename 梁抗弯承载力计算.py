@@ -14,6 +14,7 @@ import pandas as pd
 # 导入计算模块
 from concrete.main.梁抗弯承载力计算_控制台版本 import calculate_single_item
 from concrete.core.beam_utils import prepare_calculation_data
+from concrete.core.auto_calc_as import parse_flat_and_calc_as
 from concrete.config import GAMMA_RE
 
 # 添加项目根目录到sys.path
@@ -21,7 +22,7 @@ sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号硬编码为类变量，与日志版本号一致
-    VERSION = "1.7.19"
+    VERSION = "1.7.21"
     
     def __init__(self):
         super().__init__()
@@ -304,7 +305,7 @@ class BeamCalculationGUI(QMainWindow):
         ast_label = QLabel("受拉钢筋面积 As (mm²):")
         self.ast_input = QLineEdit("1500")
         self.ast_input.setFixedWidth(100)
-        self.ast_input.textChanged.connect(self.save_current_params_to_data)
+        self.ast_input.textChanged.connect(self.on_ast_input_changed)
         ast_layout.addWidget(ast_label)
         ast_layout.addWidget(self.ast_input)
         left_layout.addLayout(ast_layout)
@@ -318,6 +319,26 @@ class BeamCalculationGUI(QMainWindow):
         as_t_layout.addWidget(as_t_label)
         as_t_layout.addWidget(self.as_t_input)
         left_layout.addLayout(as_t_layout)
+        
+        # 受拉钢筋as复选框
+        as_t_check_layout = QHBoxLayout()
+        self.as_t_check = QCheckBox("自动计算as")
+        self.as_t_check.setChecked(False)
+        self.as_t_check.stateChanged.connect(self.on_as_t_check_changed)
+        as_t_check_layout.addWidget(self.as_t_check)
+        left_layout.addLayout(as_t_check_layout)
+        
+        # 受拉钢筋位置（梁顶或梁底）
+        as_t_pos_layout = QHBoxLayout()
+        as_t_pos_label = QLabel("钢筋位置:")
+        self.as_t_pos_combo = QComboBox()
+        self.as_t_pos_combo.addItems(["梁底", "梁顶"])
+        self.as_t_pos_combo.setCurrentText("梁底")
+        self.as_t_pos_combo.setFixedWidth(100)
+        self.as_t_pos_combo.currentTextChanged.connect(self.save_current_params_to_data)
+        as_t_pos_layout.addWidget(as_t_pos_label)
+        as_t_pos_layout.addWidget(self.as_t_pos_combo)
+        left_layout.addLayout(as_t_pos_layout)
         
         # 受压钢筋面积
         asc_layout = QHBoxLayout()
@@ -334,9 +355,18 @@ class BeamCalculationGUI(QMainWindow):
         as_c_label = QLabel("受压钢筋 as' (mm):")
         self.as_c_input = QLineEdit("42.5")
         self.as_c_input.setFixedWidth(100)
+        self.as_c_input.textChanged.connect(self.on_asc_input_changed)
         as_c_layout.addWidget(as_c_label)
         as_c_layout.addWidget(self.as_c_input)
         left_layout.addLayout(as_c_layout)
+        
+        # 受压钢筋as'复选框
+        as_c_check_layout = QHBoxLayout()
+        self.as_c_check = QCheckBox("自动计算as'")
+        self.as_c_check.setChecked(False)
+        self.as_c_check.stateChanged.connect(self.on_as_c_check_changed)
+        as_c_check_layout.addWidget(self.as_c_check)
+        left_layout.addLayout(as_c_check_layout)
         
         # 弯矩设计值 M
         m_layout = QHBoxLayout()
@@ -410,6 +440,148 @@ class BeamCalculationGUI(QMainWindow):
             self.hf_input.setEnabled(True)
             self.bf_label.setEnabled(True)
             self.hf_label.setEnabled(True)
+    
+    def on_ast_input_changed(self):
+        """受拉钢筋面积输入框变化时的处理"""
+        # 获取当前输入的钢筋面积
+        area_str = self.ast_input.text().strip()
+        
+        # 解析平法标注并计算as
+        result = parse_flat_and_calc_as(area_str)
+        
+        # 根据是否为平法标注更新复选框状态
+        if result["is_flat"]:
+            # 是平法标注，勾选复选框，自动计算as
+            self.as_t_check.setChecked(True)
+            as_value = result["as"]
+            self.as_t_input.setText(str(as_value))
+            self.as_t_input.setEnabled(False)
+        else:
+            # 不是平法标注，取消勾选复选框
+            self.as_t_check.setChecked(False)
+            self.as_t_input.setEnabled(True)
+    
+    def on_asc_input_changed(self):
+        """受压钢筋面积输入框变化时的处理"""
+        # 获取当前输入的钢筋面积
+        area_str = self.asc_input.text().strip()
+        
+        # 解析平法标注并计算as
+        result = parse_flat_and_calc_as(area_str)
+        
+        # 根据是否为平法标注更新复选框状态
+        if result["is_flat"]:
+            # 是平法标注，勾选复选框，自动计算as'
+            self.as_c_check.setChecked(True)
+            as_value = result["as"]
+            self.as_c_input.setText(str(as_value))
+            self.as_c_input.setEnabled(False)
+        else:
+            # 不是平法标注，取消勾选复选框
+            self.as_c_check.setChecked(False)
+            self.as_c_input.setEnabled(True)
+    
+    def on_as_t_check_changed(self, state):
+        """受拉钢筋as复选框变化时的处理"""
+        if state == 2:  # 勾选
+            # 允许用户自行输入as
+            self.as_t_input.setEnabled(True)
+        else:  # 不勾选
+            # 禁用as输入框，要求用户输入
+            self.as_t_input.setEnabled(False)
+            # 根据平法标注自动计算as
+            self.update_as_from_flat("受拉")
+    
+    def on_as_c_check_changed(self, state):
+        """受压钢筋as'复选框变化时的处理"""
+        if state == 2:  # 勾选
+            # 允许用户自行输入as'
+            self.as_c_input.setEnabled(True)
+        else:  # 不勾选
+            # 禁用as'输入框，要求用户输入
+            self.as_c_input.setEnabled(False)
+            # 根据平法标注自动计算as'
+            self.update_as_from_flat("受压")
+    
+    def update_as_from_flat(self, rebar_type):
+        """根据平法标注自动计算as"""
+        if rebar_type == "受拉":
+            area_input = self.ast_input
+            as_input = self.as_t_input
+            pos_combo = self.as_t_pos_combo
+        else:  # 受压
+            area_input = self.asc_input
+            as_input = self.as_c_input
+            pos_combo = None  # 受压钢筋没有位置选择
+        
+        # 获取钢筋面积输入
+        area_str = area_input.text().strip()
+        
+        if not area_str:
+            return
+        
+        # 解析平法标注并计算as
+        result = parse_flat_and_calc_as(area_str)
+        
+        if result["is_flat"]:
+            # 是平法标注，自动计算as
+            as_value = result["as"]
+            as_input.setText(str(as_value))
+            # 禁用as输入框
+            as_input.setEnabled(False)
+        else:
+            # 不是平法标注，启用as输入框
+            as_input.setEnabled(True)
+    
+    def on_ast_input_changed(self):
+        """受拉钢筋面积输入框变化时的处理"""
+        # 获取当前输入的钢筋面积
+        area_str = self.ast_input.text().strip()
+        
+        # 解析平法标注并计算as
+        result = parse_flat_and_calc_as(area_str)
+        
+        # 根据是否为平法标注更新复选框状态
+        if result["is_flat"]:
+            # 是平法标注，勾选复选框，自动计算as
+            self.as_t_check.setChecked(True)
+            as_value = result["as"]
+            self.as_t_input.setText(str(as_value))
+            self.as_t_input.setEnabled(False)
+        else:
+            # 不是平法标注，取消勾选复选框
+            self.as_t_check.setChecked(False)
+            self.as_t_input.setEnabled(True)
+    
+    def update_as_from_flat(self, rebar_type):
+        """根据平法标注自动计算as"""
+        if rebar_type == "受拉":
+            area_input = self.ast_input
+            as_input = self.as_t_input
+            pos_combo = self.as_t_pos_combo
+        else:  # 受压
+            area_input = self.asc_input
+            as_input = self.as_c_input
+            pos_combo = None  # 受压钢筋没有位置选择
+        
+        # 获取钢筋面积输入
+        area_str = area_input.text().strip()
+        
+        if not area_str:
+            return
+        
+        # 解析平法标注并计算as
+        result = parse_flat_and_calc_as(area_str)
+        
+        if result["is_flat"]:
+            # 是平法标注，自动计算as
+            as_value = result["as"]
+            as_input.setText(str(as_value))
+            # 禁用as输入框
+            as_input.setEnabled(False)
+        else:
+            # 不是平法标注，启用as输入框
+            as_input.setEnabled(True)
     
     def create_right_panel(self, parent_layout):
         """创建右侧批量计算面板"""
@@ -619,6 +791,7 @@ class BeamCalculationGUI(QMainWindow):
         # 更新钢筋面积和位置
         self.ast_input.setText(str(data.get("受拉钢筋面积As", data.get("ast", data.get("As", data.get("受拉钢筋面积", 1500))))))
         self.as_t_input.setText(str(data.get("受拉钢筋as", data.get("as_t", data.get("as", 42.5)))))
+        self.as_t_pos_combo.setCurrentText(data.get("受拉钢筋位置", data.get("as_t_pos", "梁底")))
         self.asc_input.setText(str(data.get("受压钢筋面积As", data.get("asc", data.get("As'", data.get("受压钢筋面积", 0))))))
         self.as_c_input.setText(str(data.get("受压钢筋as", data.get("as_c", data.get("as'", 42.5)))))
         
@@ -676,6 +849,7 @@ class BeamCalculationGUI(QMainWindow):
                 # 钢筋面积和位置
                 ast = float(self.ast_input.text())
                 as_t = float(self.as_t_input.text())
+                as_t_pos = self.as_t_pos_combo.currentText()  # 钢筋位置：梁底或梁顶
                 asc = float(self.asc_input.text())
                 as_c = float(self.as_c_input.text())
                 M = float(self.m_input.text())
@@ -719,6 +893,7 @@ class BeamCalculationGUI(QMainWindow):
                     "受压钢筋设计值fyc": fyc_input,
                     "受拉钢筋面积As": ast,
                     "受拉钢筋as": as_t,
+                    "受拉钢筋位置": as_t_pos,
                     "受压钢筋面积As": asc,
                     "受压钢筋as": as_c
                 })
@@ -791,6 +966,7 @@ class BeamCalculationGUI(QMainWindow):
                     "受压钢筋设计值fyc": 360,  # HRB400的设计值
                     "受拉钢筋面积As": 1500,
                     "受拉钢筋as": 42.5,
+                    "受拉钢筋位置": "梁底",  # 梁底
                     "受压钢筋面积As": 0,
                     "受压钢筋as": 42.5
                 })
