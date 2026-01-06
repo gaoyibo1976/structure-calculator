@@ -24,25 +24,24 @@ REBAR_PARAMS: Dict[str, Dict[str, float]] = {
 def get_params(grade) -> Dict[str, float]:
     """
     获取钢筋的指标字典
-    :param grade: 钢筋牌号（如"HRB400"，兼容小写）
+    :param grade: 钢筋牌号（如"HRB400"，兼容小写）或强度设计值（如360或"360.0"）
     :return: 指标字典（fy/fyc/Es/fyk/fstk）
-    :raises ValueError: 牌号错误时抛出异常
+    :raises ValueError: 牌号或设计值错误时抛出异常
     """
-    # 如果不是字符串类型，抛出异常，要求必须使用钢筋牌号
+    # 如果不是字符串类型，假设是设计值
     if not isinstance(grade, str):
-        raise ValueError(f"必须使用钢筋牌号，不支持直接输入设计值！输入：{grade}，请使用如'HRB400'等牌号")
+        fy = float(grade)
+        return get_params_by_design_value(fy)
     
     # 统一转大写，兼容小写输入
     grade_str = grade.strip().upper()
     
-    # 尝试将字符串转换为数字，如果成功则抛出异常
+    # 尝试将字符串转换为数字，如果成功则作为设计值处理
     try:
         fy = float(grade_str)
-        raise ValueError(f"必须使用钢筋牌号，不支持直接输入设计值！输入：{grade}，请使用如'HRB400'等牌号")
-    except ValueError as e:
+        return get_params_by_design_value(fy)
+    except ValueError:
         # 如果转换失败，视为牌号，继续处理
-        if "必须使用钢筋牌号" in str(e):
-            raise
         pass
 
     # 校验牌号合法性
@@ -52,6 +51,31 @@ def get_params(grade) -> Dict[str, float]:
 
     # 直接返回基础参数字典的副本
     return REBAR_PARAMS[grade_str].copy()
+
+
+def get_params_by_design_value(fy: float) -> Dict[str, float]:
+    """
+    根据强度设计值获取钢筋参数
+    :param fy: 钢筋强度设计值
+    :return: 指标字典（fy/fyc/Es/fyk/fstk）
+    :raises ValueError: 设计值不在规范中时抛出异常
+    """
+    # 在规范中查找与该设计值相同的钢筋牌号
+    matched_grade = None
+    for grade_name, params in REBAR_PARAMS.items():
+        if params["fy"] == fy:
+            matched_grade = grade_name
+            break
+    
+    if matched_grade is None:
+        valid_fy_values = sorted(set(params["fy"] for params in REBAR_PARAMS.values()))
+        raise ValueError(f"钢筋强度设计值{fy}不在规范中！规范支持的设计值：{valid_fy_values}")
+    
+    # 返回规范中的参数，但使用用户输入的设计值
+    params = REBAR_PARAMS[matched_grade].copy()
+    params["fy"] = fy
+    params["fyc"] = fy
+    return params
 
 
 if __name__ == "__main__":
@@ -71,8 +95,16 @@ if __name__ == "__main__":
     strand_params = get_params("STRAND1860")
     print("STRAND1860指标：", strand_params)
     
-    # 示例5：错误示例 - 直接输入设计值会抛出异常
+    # 示例5：使用设计值输入
+    design_value_params = get_params(360)
+    print("设计值360的指标：", design_value_params)
+    
+    # 示例6：使用字符串形式的设计值
+    design_value_params2 = get_params("360")
+    print("设计值'360'的指标：", design_value_params2)
+    
+    # 示例7：错误示例 - 不在规范中的设计值
     try:
-        custom_params = get_params(360)
+        error_params = get_params(999)
     except ValueError as e:
         print("错误：", e)
