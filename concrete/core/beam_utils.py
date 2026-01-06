@@ -54,34 +54,34 @@ def prepare_calculation_data(df_input):
     result_data = []
 
     for _, row in df_input.iterrows():
-        # 初始化结果数据，包含所有输入数据的列
+        # 初始化结果数据，包含所有输入数据的列（使用col_key作为键名）
         result_item = {}
         
-        # 添加所有输入数据列
-        result_item["截面编号"] = row["截面编号"]
-        result_item["结构重要性系数γ0"] = row["结构重要性系数γ0"]
-        result_item["弯矩设计值M"] = row["弯矩设计值M"]
-        result_item["是否地震作用组合"] = row["是否地震作用组合"]
-        result_item["抗震等级"] = row.get("抗震等级", 2)
-        result_item["是否框架梁端"] = row.get("是否框架梁端", 0)
-        result_item["截面类型"] = row["截面类型"]
-        result_item["截面宽度b"] = row["截面宽度b"]
-        result_item["梁高h"] = row["梁高h"]
-        result_item["受压翼缘宽度bf"] = row["受压翼缘宽度bf"]
-        result_item["受压翼缘厚度hf"] = row["受压翼缘厚度hf"]
-        result_item["混凝土强度等级C"] = row["混凝土强度等级C"]
-        result_item["受拉钢筋强度等级"] = row.get("受拉钢筋强度等级", row.get("受拉钢筋设计值fy", ""))
-        result_item["受压钢筋强度等级"] = row.get("受压钢筋强度等级", row.get("受压钢筋设计值fyc", ""))
-        result_item["受拉钢筋面积As"] = row["受拉钢筋面积As"]
-        result_item["受拉钢筋as"] = row["受拉钢筋as"]
-        result_item["受压钢筋面积As"] = row["受压钢筋面积As"]
-        result_item["受压钢筋as"] = row["受压钢筋as"]
+        # 添加所有输入数据列（使用col_key作为键名）
+        result_item["sec_num_col"] = row["截面编号"]
+        result_item["gamma0_col"] = row["结构重要性系数γ0"]
+        result_item["M_col"] = row["弯矩设计值M"]
+        result_item["is_seismic_col"] = row["是否地震作用组合"]
+        result_item["seismic_level_col"] = row.get("抗震等级", 2)
+        result_item["is_frame_col"] = row.get("是否框架梁端", 0)
+        result_item["sec_type_col"] = row["截面类型"]
+        result_item["b_col"] = row["截面宽度b"]
+        result_item["h_col"] = row["梁高h"]
+        result_item["bf_col"] = row["受压翼缘宽度bf"]
+        result_item["hf_col"] = row["受压翼缘厚度hf"]
+        result_item["concrete_col"] = row["混凝土强度等级C"]
+        result_item["fy_grade_col"] = row.get("受拉钢筋强度等级", row.get("受拉钢筋设计值fy", ""))
+        result_item["fyc_grade_col"] = row.get("受压钢筋强度等级", row.get("受压钢筋设计值fyc", ""))
+        result_item["Ast_col"] = row["受拉钢筋面积As"]
+        result_item["ast_col"] = row["受拉钢筋as"]
+        result_item["Asc_col"] = row["受压钢筋面积As"]
+        result_item["asc_col"] = row["受压钢筋as"]
         
         # 初始化计算结果列为None
-        result_item["受压区高度x"] = None
-        result_item["抗弯承载力Mu"] = None
-        result_item["抗震承载力MuE"] = None
-        result_item["抗力效应比R/S"] = None
+        result_item["x_col"] = None
+        result_item["mu_col"] = None
+        result_item["mue_col"] = None
+        result_item["rs_col"] = None
         
         result_data.append(result_item)
         
