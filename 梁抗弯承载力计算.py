@@ -1072,7 +1072,7 @@ class BeamCalculationGUI(QMainWindow):
                 if not error_msg:
                     result_data[idx]["x_col"] = x
                     result_data[idx]["mu_col"] = Mu
-                    result_data[idx]["mue_col"] = Mu / GAMMA_RE if item["is_seismic"] == 1 else None
+                    result_data[idx]["mue_col"] = Mu / GAMMA_RE
                     result_data[idx]["rs_col"] = rs_ratio
                 
                 # 添加报告到列表
