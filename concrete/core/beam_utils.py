@@ -66,6 +66,18 @@ def prepare_calculation_data(df_input):
         fy_value = row.get("受拉钢筋强度等级", row.get("受拉钢筋设计值fy", 360))
         fyc_value = row.get("受压钢筋强度等级", row.get("受压钢筋设计值fyc", fy_value))
         
+        # 如果是字符串形式的数值，转换为数值类型
+        if isinstance(fy_value, str):
+            try:
+                fy_value = float(fy_value)
+            except ValueError:
+                pass
+        if isinstance(fyc_value, str):
+            try:
+                fyc_value = float(fyc_value)
+            except ValueError:
+                pass
+        
         # 获取混凝土强度等级
         fcuk = row["混凝土强度等级C"]
 
