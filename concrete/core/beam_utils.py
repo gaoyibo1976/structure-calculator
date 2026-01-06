@@ -5,7 +5,6 @@
 import sys
 import os
 import pandas as pd
-from openpyxl import load_workbook
 from openpyxl.styles import Alignment
 from ..config import OUTPUT_COLS, COL_MAPPING
 
@@ -105,16 +104,24 @@ def save_excel_result_with_style(result_list, save_path, source_path):
     保存Excel结果，统一设置样式：数字类型、居中对齐
     :param result_list: 结果数据列表
     :param save_path: 保存路径
-    :param source_path: 源文件路径
+    :param source_path: 源文件路径（用于获取数据，但不直接加载）
     """
-    # 1. 加载原始Excel文件，保留所有样式
-    wb = load_workbook(source_path)
+    from openpyxl import Workbook
+    
+    # 1. 创建新的Excel工作簿
+    wb = Workbook()
     ws = wb.active
-
+    
     # 2. 定义统一的样式
     alignment = Alignment(horizontal='center', vertical='center')  # 水平居中、垂直居中
-
-    # 3. 更新数据（从第2行开始，第1行是标题）
+    
+    # 3. 写入标题行（第1行）
+    for col_key, col_num in COL_MAPPING.items():
+        cell = ws.cell(row=1, column=col_num)
+        cell.value = OUTPUT_COLS[col_key]
+        cell.alignment = alignment
+    
+    # 4. 写入数据（从第2行开始）
     for idx, result_item in enumerate(result_list):
         row_num = idx + 2  # Excel行号从1开始，第1行是标题
 
@@ -138,8 +145,8 @@ def save_excel_result_with_style(result_list, save_path, source_path):
             else:  # Q、R、S列：保留1位小数
                 cell.number_format = "0.0"
 
-    # 4. 确保输出目录存在
+    # 5. 确保输出目录存在
     os.makedirs(os.path.dirname(save_path), exist_ok=True)
 
-    # 5. 保存到新文件
+    # 6. 保存到新文件
     wb.save(save_path)
