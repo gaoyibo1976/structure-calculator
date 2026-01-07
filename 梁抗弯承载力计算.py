@@ -22,7 +22,7 @@ sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号硬编码为类变量，与日志版本号一致
-    VERSION = "1.7.34"
+    VERSION = "1.7.35"
     
     def __init__(self):
         super().__init__()
@@ -457,7 +457,7 @@ class BeamCalculationGUI(QMainWindow):
             r_calc = r[::-1]
             
             # 计算as（保护层厚度）
-            res = calc_core(r_calc, c=20, dv=10, sn=25)
+            res = calc_core(r_calc, c=20, dv=10, sn=25, isbottom=False)
             
             # 获取第一排钢筋的中心高度（最靠近梁边的排）
             # 注意：rc_list是原始标注顺序（左远右近），所以最后一排是最靠近梁边的
@@ -509,7 +509,7 @@ class BeamCalculationGUI(QMainWindow):
                 r_calc = r
             
             # 计算as（保护层厚度）
-            res = calc_core(r_calc, c=20, dv=10, sn=25)
+            res = calc_core(r_calc, c=20, dv=10, sn=25, isbottom=(rebar_pos_param == "bottom"))
             
             # 获取第一排钢筋的中心高度（最靠近梁边的排）
             # 注意：rc_list是原始标注顺序（左远右近），所以最后一排是最靠近梁边的
@@ -825,11 +825,7 @@ class BeamCalculationGUI(QMainWindow):
                     if len(r) > 0:
                         # 根据钢筋位置决定是否反转顺序
                         rebar_pos_param = "top" if as_t_pos == "梁顶" else "bottom"
-                        if rebar_pos_param == "top":
-                            r_calc = r[::-1]
-                        else:
-                            r_calc = r
-                        res = calc_core(r_calc, c=20, dv=10, sn=25)
+                        res = calc_core(r, c=20, dv=10, sn=25, isbottom=(rebar_pos_param == "bottom"))
                         ast = res['At_fmt']
                     else:
                         ast = 0.0
@@ -1182,12 +1178,7 @@ class BeamCalculationGUI(QMainWindow):
                 # 是平法标注，需要计算面积
                 r = parse_flat(ast_str)
                 if len(r) > 0:
-                    # 根据钢筋位置决定是否反转顺序
-                    if rebar_pos_param == "top":
-                        r_calc = r[::-1]
-                    else:
-                        r_calc = r
-                    res = calc_core(r_calc, c=20, dv=10, sn=25)
+                    res = calc_core(r, c=20, dv=10, sn=25, isbottom=(rebar_pos_param == "bottom"))
                     ast = res['At_fmt']
                 else:
                     ast = 0.0

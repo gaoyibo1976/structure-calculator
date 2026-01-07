@@ -33,18 +33,24 @@ def parse_flat(r_str):
 
 
 # ---------------------- 核心计算模块（左远右近逻辑） ----------------------
-def calc_core(r, c=20, dv=10, sn=25):
+def calc_core(r, c=20, dv=10, sn=25, isbottom=True):
     """
     核心计算模块（梁底标注左远右近；梁顶反序后也为左远右近）
-    :param r: 排配置列表（parse_flat输出或reverse_top_rebar反转后）
+    :param r: 排配置列表（parse_flat输出）
     :param c: 保护层厚度
     :param dv: 箍筋直径
     :param sn: 排间净距
+    :param isbottom: 是否为梁底（True=梁底，False=梁顶）
     :return: 计算结果字典
     """
     k = len(r)
-    # 反转排序列表：将左远右近转为计算用的左近右远（方便从靠近梁边开始计算高度）
-    r_calc = r[::-1]
+    # 根据isbottom参数决定是否反转排序列表
+    if isbottom:
+        # 梁底：左远右近转为计算用的左近右远（方便从靠近梁边开始计算高度）
+        r_calc = r[::-1]
+    else:
+        # 梁顶：不需要反转，直接使用原始顺序
+        r_calc = r
     n1, d1 = r_calc[0] if k >= 1 else (0, 0)
     n2, d2 = r_calc[1] if k >= 2 else (0, 0)
     n3, d3 = r_calc[2] if k >= 3 else (0, 0)
@@ -167,13 +173,10 @@ if __name__ == "__main__":
 
         # 解析标注并处理梁顶反序
         r = parse_flat(r_str)
-        if rebar_pos == "top":
-            r_calc = r[::-1]
-        else:
-            r_calc = r
+        isbottom = (rebar_pos == "bottom")
 
         # 计算并生成计算书
-        res = calc_core(r_calc, c, dv, sn)
+        res = calc_core(r, c, dv, sn, isbottom=isbottom)
         generate_calc_book(res, r_str)
 
     user_interact()
