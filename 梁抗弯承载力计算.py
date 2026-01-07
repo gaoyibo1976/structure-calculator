@@ -14,7 +14,7 @@ import pandas as pd
 # 导入计算模块
 from concrete.main.梁抗弯承载力计算_控制台版本 import calculate_single_item
 from concrete.core.beam_utils import prepare_calculation_data
-from concrete.core.rebar_thickness import parse_flat, calc_core, calc_as_from_flat
+from concrete.core.rebar_thickness import parse_flat, calc_core
 from concrete.config import GAMMA_RE
 
 # 添加项目根目录到sys.path
@@ -22,7 +22,7 @@ sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号硬编码为类变量，与日志版本号一致
-    VERSION = "1.7.37"
+    VERSION = "1.7.38"
     
     def __init__(self):
         super().__init__()
@@ -446,7 +446,19 @@ class BeamCalculationGUI(QMainWindow):
         
         if is_flat:
             # 是平法标注，自动计算as'
-            as_value = calc_as_from_flat(area_str, rebar_pos="top")
+            r = parse_flat(area_str)
+            if len(r) == 0:
+                self.as_c_input.setEnabled(True)
+                return
+            
+            # 计算as（保护层厚度）
+            res = calc_core(r, c=20, dv=10, sn=25, isbottom=False)
+            
+            # 获取第一排钢筋的中心高度（最靠近梁边的排）
+            # 注意：rc_list是原始标注顺序（左远右近），所以最后一排是最靠近梁边的
+            as_value = round(res['rc_list'][-1], 1)
+            
+            # 自动计算as'，禁用as'输入框
             self.as_c_input.setText(str(as_value))
             self.as_c_input.setEnabled(False)
         else:
