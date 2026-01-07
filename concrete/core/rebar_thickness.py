@@ -93,23 +93,8 @@ def calc_core(r, c=20, dv=10, sn=25, isbottom=True):
     rc_list_original = rc_list[::-1]
     xc = sum(area_list[i] * rc_list_original[i] for i in range(k)) / At
     xc_fmt = round(xc, prec_x)
-
-    # 整理输出用的面积格式（按原始标注顺序）
-    A_fmt = {}
-    for i in range(k):
-        A_fmt[f"A{i + 1}_fmt"] = area_list[i]
-
-    # 返回结果：包含原始标注顺序的高度、面积
-    return {
-        "r": r,
-        "k": k,
-        "c": c,
-        "dv": dv,
-        "sn": sn,
-        "rc_list": rc_list_original,  # 原始标注顺序（左远右近）的高度列表
-        "At_fmt": At_fmt,
-        "xc_fmt": xc_fmt,
-        "height_calc": height_calc,
-        **A_fmt
-    }
+    
+    # 返回as值：第一排钢筋的中心高度（最靠近梁边的排）
+    as_value = round(rc_list_original[-1], 1)
+    return as_value
 

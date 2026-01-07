@@ -22,7 +22,7 @@ sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号硬编码为类变量，与日志版本号一致
-    VERSION = "1.7.39"
+    VERSION = "1.7.40"
     
     def __init__(self):
         super().__init__()
@@ -452,11 +452,7 @@ class BeamCalculationGUI(QMainWindow):
                 return
             
             # 计算as（保护层厚度）
-            res = calc_core(r, c=20, dv=10, sn=25, isbottom=False)
-            
-            # 获取第一排钢筋的中心高度（最靠近梁边的排）
-            # 注意：rc_list是原始标注顺序（左远右近），所以最后一排是最靠近梁边的
-            as_value = round(res['rc_list'][-1], 1)
+            as_value = calc_core(r, c=20, dv=10, sn=25, isbottom=False)
             
             # 自动计算as'，禁用as'输入框
             self.as_c_input.setText(str(as_value))
@@ -490,7 +486,7 @@ class BeamCalculationGUI(QMainWindow):
         
         if is_flat:
             # 是平法标注，自动计算as
-            as_value = calc_as_from_flat(area_str, rebar_pos=rebar_pos_param)
+            as_value = calc_core(r, c=20, dv=10, sn=25, isbottom=(rebar_pos_param == "bottom"))
             self.as_t_input.setText(str(as_value))
             self.as_t_input.setEnabled(False)
         else:
@@ -800,8 +796,7 @@ class BeamCalculationGUI(QMainWindow):
                     if len(r) > 0:
                         # 根据钢筋位置决定是否反转顺序
                         rebar_pos_param = "top" if as_t_pos == "梁顶" else "bottom"
-                        res = calc_core(r, c=20, dv=10, sn=25, isbottom=(rebar_pos_param == "bottom"))
-                        ast = res['At_fmt']
+                        ast = calc_core(r, c=20, dv=10, sn=25, isbottom=(rebar_pos_param == "bottom"))
                     else:
                         ast = 0.0
                 else:
@@ -823,7 +818,7 @@ class BeamCalculationGUI(QMainWindow):
                 
                 if asc_is_flat:
                     # 是平法标注，自动计算as'
-                    asc = calc_as_from_flat(asc_str, rebar_pos="top")
+                    asc = calc_core(r, c=20, dv=10, sn=25, isbottom=False)
                 else:
                     # 不是平法标注，直接转换
                     try:
@@ -1146,8 +1141,7 @@ class BeamCalculationGUI(QMainWindow):
                 # 是平法标注，需要计算面积
                 r = parse_flat(ast_str)
                 if len(r) > 0:
-                    res = calc_core(r, c=20, dv=10, sn=25, isbottom=(rebar_pos_param == "bottom"))
-                    ast = res['At_fmt']
+                    ast = calc_core(r, c=20, dv=10, sn=25, isbottom=(rebar_pos_param == "bottom"))
                 else:
                     ast = 0.0
             else:
@@ -1173,7 +1167,7 @@ class BeamCalculationGUI(QMainWindow):
             
             if asc_is_flat:
                 # 是平法标注，自动计算as'
-                asc = calc_as_from_flat(asc_str, rebar_pos="top")
+                asc = calc_core(r, c=20, dv=10, sn=25, isbottom=False)
             else:
                 try:
                     asc = float(asc_str)
