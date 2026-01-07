@@ -123,18 +123,57 @@ def prepare_calculation_data(df_input):
         
         # 处理受拉钢筋面积，支持平法标注
         ast_value = row["受拉钢筋面积As"]
-        from concrete.core.auto_calc_as import parse_flat_and_calc_as
-        ast_result = parse_flat_and_calc_as(str(ast_value), rebar_pos=rebar_t_pos_param)
-        if ast_result["is_flat"]:
-            ast_calc = ast_result["area"]
+        
+        # 判断是否为平法标注
+        import re
+        g = re.findall(r"(\d+)d(\d+)", str(ast_value))
+        ast_is_flat = False
+        if g and "/" not in str(ast_value) and " " not in str(ast_value):
+            ast_is_flat = True
+        elif "/" in str(ast_value) and " " not in str(ast_value):
+            ast_is_flat = True
+        elif " " in str(ast_value):
+            ast_is_flat = True
+        
+        if ast_is_flat:
+            # 是平法标注，需要计算面积
+            r = parse_flat(str(ast_value))
+            if len(r) > 0:
+                # 根据钢筋位置决定是否反转顺序
+                if rebar_t_pos_param == "top":
+                    r_calc = reverse_top_rebar(r)
+                else:
+                    r_calc = r
+                res = calc_core(r_calc, c=20, dv=10, sn=25)
+                ast_calc = res['At_fmt']
+            else:
+                ast_calc = ast_value
         else:
             ast_calc = ast_value
         
         # 处理受压钢筋面积，支持平法标注（受压钢筋通常在梁顶）
         asc_value = row["受压钢筋面积As"]
-        asc_result = parse_flat_and_calc_as(str(asc_value), rebar_pos="top")
-        if asc_result["is_flat"]:
-            asc_calc = asc_result["area"]
+        
+        # 判断受压钢筋是否为平法标注
+        g = re.findall(r"(\d+)d(\d+)", str(asc_value))
+        asc_is_flat = False
+        if g and "/" not in str(asc_value) and " " not in str(asc_value):
+            asc_is_flat = True
+        elif "/" in str(asc_value) and " " not in str(asc_value):
+            asc_is_flat = True
+        elif " " in str(asc_value):
+            asc_is_flat = True
+        
+        if asc_is_flat:
+            # 是平法标注，需要计算面积
+            r = parse_flat(str(asc_value))
+            if len(r) > 0:
+                # 受压钢筋在梁顶，需要反转顺序
+                r_calc = reverse_top_rebar(r)
+                res = calc_core(r_calc, c=20, dv=10, sn=25)
+                asc_calc = res['At_fmt']
+            else:
+                asc_calc = asc_value
         else:
             asc_calc = asc_value
         

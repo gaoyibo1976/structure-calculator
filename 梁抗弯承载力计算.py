@@ -14,7 +14,7 @@ import pandas as pd
 # 导入计算模块
 from concrete.main.梁抗弯承载力计算_控制台版本 import calculate_single_item
 from concrete.core.beam_utils import prepare_calculation_data
-from concrete.core.auto_calc_as import parse_flat_and_calc_as
+from concrete.core.rebar_thickness import parse_flat, reverse_top_rebar, calc_core
 from concrete.config import GAMMA_RE
 
 # 添加项目根目录到sys.path
@@ -22,7 +22,7 @@ sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号硬编码为类变量，与日志版本号一致
-    VERSION = "1.7.31"
+    VERSION = "1.7.32"
     
     def __init__(self):
         super().__init__()
@@ -425,26 +425,6 @@ class BeamCalculationGUI(QMainWindow):
             self.bf_label.setEnabled(True)
             self.hf_label.setEnabled(True)
     
-    def on_ast_input_changed(self):
-        """受拉钢筋面积输入框变化时的处理"""
-        # 获取当前输入的钢筋面积
-        area_str = self.ast_input.text().strip()
-        
-        # 解析平法标注并计算as
-        result = parse_flat_and_calc_as(area_str)
-        
-        # 根据是否为平法标注更新复选框状态
-        if result["is_flat"]:
-            # 是平法标注，取消勾选复选框，自动计算as
-            self.as_t_check.setChecked(False)
-            as_value = result["as"]
-            self.as_t_input.setText(str(as_value))
-            self.as_t_input.setEnabled(False)
-        else:
-            # 不是平法标注，勾选复选框，允许用户手动输入as
-            self.as_t_check.setChecked(True)
-            self.as_t_input.setEnabled(True)
-    
     def on_asc_input_changed(self):
         """受压钢筋面积输入框变化时的处理"""
         # 获取当前输入的钢筋面积
@@ -453,13 +433,37 @@ class BeamCalculationGUI(QMainWindow):
         # 受压钢筋通常在梁顶
         rebar_pos_param = "top"
         
-        # 解析平法标注并计算as
-        result = parse_flat_and_calc_as(area_str, rebar_pos=rebar_pos_param)
+        # 判断是否为平法标注
+        import re
+        g = re.findall(r"(\d+)d(\d+)", area_str)
+        is_flat = False
+        if g and "/" not in area_str and " " not in area_str:
+            is_flat = True
+        elif "/" in area_str and " " not in area_str:
+            is_flat = True
+        elif " " in area_str:
+            is_flat = True
         
-        # 根据是否为平法标注更新as'输入框状态
-        if result["is_flat"]:
-            # 是平法标注，自动计算as'，禁用as'输入框
-            as_value = result["as"]
+        # 解析平法标注并计算as
+        if is_flat:
+            # 解析平法标注
+            r = parse_flat(area_str)
+            
+            if len(r) == 0:
+                self.as_c_input.setEnabled(True)
+                return
+            
+            # 受压钢筋在梁顶，需要反转顺序
+            r_calc = reverse_top_rebar(r)
+            
+            # 计算as（保护层厚度）
+            res = calc_core(r_calc, c=20, dv=10, sn=25)
+            
+            # 获取第一排钢筋的中心高度（最靠近梁边的排）
+            # 注意：rc_list是原始标注顺序（左远右近），所以最后一排是最靠近梁边的
+            as_value = round(res['rc_list'][-1], 1)
+            
+            # 自动计算as'，禁用as'输入框
             self.as_c_input.setText(str(as_value))
             self.as_c_input.setEnabled(False)
         else:
@@ -478,13 +482,40 @@ class BeamCalculationGUI(QMainWindow):
         rebar_pos = self.as_t_pos_combo.currentText()
         rebar_pos_param = "top" if rebar_pos == "梁顶" else "bottom"
         
-        # 解析平法标注并计算as
-        result = parse_flat_and_calc_as(area_str, rebar_pos=rebar_pos_param)
+        # 判断是否为平法标注
+        import re
+        g = re.findall(r"(\d+)d(\d+)", area_str)
+        is_flat = False
+        if g and "/" not in area_str and " " not in area_str:
+            is_flat = True
+        elif "/" in area_str and " " not in area_str:
+            is_flat = True
+        elif " " in area_str:
+            is_flat = True
         
-        # 根据是否为平法标注更新as输入框状态
-        if result["is_flat"]:
-            # 是平法标注，自动计算as，禁用as输入框
-            as_value = result["as"]
+        # 解析平法标注并计算as
+        if is_flat:
+            # 解析平法标注
+            r = parse_flat(area_str)
+            
+            if len(r) == 0:
+                self.as_t_input.setEnabled(True)
+                return
+            
+            # 根据钢筋位置决定是否反转顺序
+            if rebar_pos_param == "top":
+                r_calc = reverse_top_rebar(r)
+            else:
+                r_calc = r
+            
+            # 计算as（保护层厚度）
+            res = calc_core(r_calc, c=20, dv=10, sn=25)
+            
+            # 获取第一排钢筋的中心高度（最靠近梁边的排）
+            # 注意：rc_list是原始标注顺序（左远右近），所以最后一排是最靠近梁边的
+            as_value = round(res['rc_list'][-1], 1)
+            
+            # 自动计算as，禁用as输入框
             self.as_t_input.setText(str(as_value))
             self.as_t_input.setEnabled(False)
         else:
@@ -777,10 +808,31 @@ class BeamCalculationGUI(QMainWindow):
                 M = float(self.m_input.text())
                 
                 # 计算钢筋面积（如果是平法标注，则计算面积）
-                ast_result = parse_flat_and_calc_as(ast_str)
-                if ast_result["is_flat"]:
+                # 判断是否为平法标注
+                import re
+                g = re.findall(r"(\d+)d(\d+)", ast_str)
+                ast_is_flat = False
+                if g and "/" not in ast_str and " " not in ast_str:
+                    ast_is_flat = True
+                elif "/" in ast_str and " " not in ast_str:
+                    ast_is_flat = True
+                elif " " in ast_str:
+                    ast_is_flat = True
+                
+                if ast_is_flat:
                     # 是平法标注，需要计算面积
-                    ast = ast_result["area"] if "area" in ast_result else float(ast_str)
+                    r = parse_flat(ast_str)
+                    if len(r) > 0:
+                        # 根据钢筋位置决定是否反转顺序
+                        rebar_pos_param = "top" if as_t_pos == "梁顶" else "bottom"
+                        if rebar_pos_param == "top":
+                            r_calc = reverse_top_rebar(r)
+                        else:
+                            r_calc = r
+                        res = calc_core(r_calc, c=20, dv=10, sn=25)
+                        ast = res['At_fmt']
+                    else:
+                        ast = 0.0
                 else:
                     # 不是平法标注，直接转换
                     try:
@@ -788,10 +840,26 @@ class BeamCalculationGUI(QMainWindow):
                     except ValueError:
                         ast = 0.0
                 
-                asc_result = parse_flat_and_calc_as(asc_str)
-                if asc_result["is_flat"]:
+                # 判断受压钢筋是否为平法标注
+                g = re.findall(r"(\d+)d(\d+)", asc_str)
+                asc_is_flat = False
+                if g and "/" not in asc_str and " " not in asc_str:
+                    asc_is_flat = True
+                elif "/" in asc_str and " " not in asc_str:
+                    asc_is_flat = True
+                elif " " in asc_str:
+                    asc_is_flat = True
+                
+                if asc_is_flat:
                     # 是平法标注，需要计算面积
-                    asc = asc_result["area"] if "area" in asc_result else float(asc_str)
+                    r = parse_flat(asc_str)
+                    if len(r) > 0:
+                        # 受压钢筋在梁顶，需要反转顺序
+                        r_calc = reverse_top_rebar(r)
+                        res = calc_core(r_calc, c=20, dv=10, sn=25)
+                        asc = res['At_fmt']
+                    else:
+                        asc = 0.0
                 else:
                     # 不是平法标注，直接转换
                     try:
@@ -1098,9 +1166,31 @@ class BeamCalculationGUI(QMainWindow):
             ast_str = self.ast_input.text().strip()
             rebar_pos = self.as_t_pos_combo.currentText()
             rebar_pos_param = "top" if rebar_pos == "梁顶" else "bottom"
-            ast_result = parse_flat_and_calc_as(ast_str, rebar_pos=rebar_pos_param)
-            if ast_result["is_flat"]:
-                ast = ast_result["area"]
+            
+            # 判断是否为平法标注
+            import re
+            g = re.findall(r"(\d+)d(\d+)", ast_str)
+            ast_is_flat = False
+            if g and "/" not in ast_str and " " not in ast_str:
+                ast_is_flat = True
+            elif "/" in ast_str and " " not in ast_str:
+                ast_is_flat = True
+            elif " " in ast_str:
+                ast_is_flat = True
+            
+            if ast_is_flat:
+                # 是平法标注，需要计算面积
+                r = parse_flat(ast_str)
+                if len(r) > 0:
+                    # 根据钢筋位置决定是否反转顺序
+                    if rebar_pos_param == "top":
+                        r_calc = reverse_top_rebar(r)
+                    else:
+                        r_calc = r
+                    res = calc_core(r_calc, c=20, dv=10, sn=25)
+                    ast = res['At_fmt']
+                else:
+                    ast = 0.0
             else:
                 try:
                     ast = float(ast_str)
@@ -1111,9 +1201,27 @@ class BeamCalculationGUI(QMainWindow):
             
             # 获取受压钢筋面积，支持平法标注
             asc_str = self.asc_input.text().strip()
-            asc_result = parse_flat_and_calc_as(asc_str, rebar_pos="top")
-            if asc_result["is_flat"]:
-                asc = asc_result["area"]
+            
+            # 判断受压钢筋是否为平法标注
+            g = re.findall(r"(\d+)d(\d+)", asc_str)
+            asc_is_flat = False
+            if g and "/" not in asc_str and " " not in asc_str:
+                asc_is_flat = True
+            elif "/" in asc_str and " " not in asc_str:
+                asc_is_flat = True
+            elif " " in asc_str:
+                asc_is_flat = True
+            
+            if asc_is_flat:
+                # 是平法标注，需要计算面积
+                r = parse_flat(asc_str)
+                if len(r) > 0:
+                    # 受压钢筋在梁顶，需要反转顺序
+                    r_calc = reverse_top_rebar(r)
+                    res = calc_core(r_calc, c=20, dv=10, sn=25)
+                    asc = res['At_fmt']
+                else:
+                    asc = 0.0
             else:
                 try:
                     asc = float(asc_str)
