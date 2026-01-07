@@ -22,7 +22,7 @@ sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号硬编码为类变量，与日志版本号一致
-    VERSION = "1.7.43"
+    VERSION = "1.7.44"
     
     def __init__(self):
         super().__init__()
@@ -809,12 +809,13 @@ class BeamCalculationGUI(QMainWindow):
                 elif " " in asc_str:
                     asc_is_flat = True
                 
+                # 初始化asc变量
+                asc = 0.0
+                
                 if asc_is_flat:
                     # 是平法标注，自动计算as'
                     if len(asc_str) > 0:
                         asc, asc_as = calc_core(asc_str, c=20, dv=10, sn=25, isbottom=False)
-                    else:
-                        asc = 0.0
                 
                 # 地震作用组合（文本转数字）
                 is_seismic = 1 if self.seismic_combo.currentText() == "是" else 0
@@ -1154,12 +1155,13 @@ class BeamCalculationGUI(QMainWindow):
             elif " " in asc_str:
                 asc_is_flat = True
             
+            # 初始化asc变量
+            asc = 0.0
+            
             if asc_is_flat:
                 # 是平法标注，自动计算as'
                 if len(asc_str) > 0:
                     asc, asc_as = calc_core(asc_str, c=20, dv=10, sn=25, isbottom=False)
-                else:
-                    asc = 0.0
             
             as_c = float(self.as_c_input.text())
             M = float(self.m_input.text())
