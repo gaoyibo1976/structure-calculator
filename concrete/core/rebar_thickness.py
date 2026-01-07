@@ -33,16 +33,22 @@ def parse_flat(r_str):
 
 
 # ---------------------- 核心计算模块（左远右近逻辑） ----------------------
-def calc_core(r, c=20, dv=10, sn=25, isbottom=True):
+def calc_core(r_str, c=20, dv=10, sn=25, isbottom=True):
     """
     核心计算模块（梁底标注左远右近；梁顶反序后也为左远右近）
-    :param r: 排配置列表（parse_flat输出）
+    :param r_str: 平法标注字符串
     :param c: 保护层厚度
     :param dv: 箍筋直径
     :param sn: 排间净距
     :param isbottom: 是否为梁底（True=梁底，False=梁顶）
-    :return: 计算结果字典
+    :return: as值
     """
+    # 解析平法标注
+    r = parse_flat(r_str)
+    
+    if len(r) == 0:
+        return 42.5
+    
     k = len(r)
     # 根据isbottom参数决定是否反转排序列表
     if isbottom:

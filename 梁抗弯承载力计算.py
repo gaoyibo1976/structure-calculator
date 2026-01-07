@@ -22,7 +22,7 @@ sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号硬编码为类变量，与日志版本号一致
-    VERSION = "1.7.40"
+    VERSION = "1.7.41"
     
     def __init__(self):
         super().__init__()
@@ -447,12 +447,8 @@ class BeamCalculationGUI(QMainWindow):
         if is_flat:
             # 是平法标注，自动计算as'
             r = parse_flat(area_str)
-            if len(r) == 0:
-                self.as_c_input.setEnabled(True)
-                return
-            
             # 计算as（保护层厚度）
-            as_value = calc_core(r, c=20, dv=10, sn=25, isbottom=False)
+            as_value = calc_core(area_str, c=20, dv=10, sn=25, isbottom=False)
             
             # 自动计算as'，禁用as'输入框
             self.as_c_input.setText(str(as_value))
@@ -792,11 +788,10 @@ class BeamCalculationGUI(QMainWindow):
                 
                 if ast_is_flat:
                     # 是平法标注，需要计算面积
-                    r = parse_flat(ast_str)
-                    if len(r) > 0:
+                    if len(ast_str) > 0:
                         # 根据钢筋位置决定是否反转顺序
                         rebar_pos_param = "top" if as_t_pos == "梁顶" else "bottom"
-                        ast = calc_core(r, c=20, dv=10, sn=25, isbottom=(rebar_pos_param == "bottom"))
+                        ast = calc_core(ast_str, c=20, dv=10, sn=25, isbottom=(rebar_pos_param == "bottom"))
                     else:
                         ast = 0.0
                 else:
@@ -818,12 +813,9 @@ class BeamCalculationGUI(QMainWindow):
                 
                 if asc_is_flat:
                     # 是平法标注，自动计算as'
-                    asc = calc_core(r, c=20, dv=10, sn=25, isbottom=False)
-                else:
-                    # 不是平法标注，直接转换
-                    try:
-                        asc = float(asc_str)
-                    except ValueError:
+                    if len(asc_str) > 0:
+                        asc = calc_core(asc_str, c=20, dv=10, sn=25, isbottom=False)
+                    else:
                         asc = 0.0
                 
                 # 地震作用组合（文本转数字）
@@ -1139,9 +1131,8 @@ class BeamCalculationGUI(QMainWindow):
             
             if ast_is_flat:
                 # 是平法标注，需要计算面积
-                r = parse_flat(ast_str)
-                if len(r) > 0:
-                    ast = calc_core(r, c=20, dv=10, sn=25, isbottom=(rebar_pos_param == "bottom"))
+                if len(ast_str) > 0:
+                    ast = calc_core(ast_str, c=20, dv=10, sn=25, isbottom=(rebar_pos_param == "bottom"))
                 else:
                     ast = 0.0
             else:
@@ -1167,11 +1158,9 @@ class BeamCalculationGUI(QMainWindow):
             
             if asc_is_flat:
                 # 是平法标注，自动计算as'
-                asc = calc_core(r, c=20, dv=10, sn=25, isbottom=False)
-            else:
-                try:
-                    asc = float(asc_str)
-                except ValueError:
+                if len(asc_str) > 0:
+                    asc = calc_core(asc_str, c=20, dv=10, sn=25, isbottom=False)
+                else:
                     asc = 0.0
             
             as_c = float(self.as_c_input.text())
