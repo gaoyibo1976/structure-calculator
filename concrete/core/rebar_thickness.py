@@ -108,74 +108,72 @@ def calc_core(r, c=20, dv=10, sn=25):
     }
 
 
-# ---------------------- 计算书生成模块（统一无判断） ----------------------
-def generate_calc_book(res, r_str):
-    """
-    独立计算书生成模块（统一按左远右近逻辑输出）
-    :param res: calc_core输出的计算结果字典
-    :param r_str: 原始平法标注
-    :return: 无（直接打印计算书）
-    """
-    calc_config = " / ".join([f"{n}d{d}" for n, d in res['r']])
-    print(f"=== 钢筋保护层与合力中心计算书 ===")
-    print(f"原始标注：{r_str}")
-    print(f"计算用配置：{calc_config}（左远右近）")
-    print(f"计算参数：保护层厚度c={res['c']}mm，箍筋直径dv={res['dv']}mm，排间净距sn={res['sn']}mm，π={π:.4f}")
-    print(f"排数：{res['k']}排")
-    print(f"计算基准：标注左为距离梁边最远排，右为靠近梁边排，高度从靠近梁边起算")
-
-    print("\n【步骤1：各排中心高度计算】")
-    print("高度计算过程（从靠近梁边到最远）：")
-    for line in res["height_calc"]:
-        print(f"  {line}")
-    print("各排中心高度结果（匹配标注左远右近，单位：mm）：")
-    for i in range(res["k"]):
-        n, d = res['r'][i]
-        pos_note = "（最远）" if i == 0 else "（靠近梁边）" if i == res['k'] - 1 else ""
-        print(f"  标注第{i + 1}排（{n}d{d}）{pos_note}：{res['rc_list'][i]:.2f}")
-
-    print("\n【步骤2：各排钢筋面积计算（单位：mm²）】")
-    for i in range(res["k"]):
-        n, d = res['r'][i]
-        area_key = f"A{i + 1}_fmt"
-        print(f"  标注第{i + 1}排（{n}d{d}）：{res[area_key]}")
-    print(f"总面积：{res['At_fmt']}")
-
-    print("\n【步骤3：合力中心计算】")
-    if res["k"] >= 2:
-        calc_detail = " + ".join([f"{res[f'A{i + 1}_fmt']}×{res['rc_list'][i]:.2f}" for i in range(res["k"])])
-        print(f"合力中心计算式：xc=({calc_detail})/{res['At_fmt']}")
-    print(f"合力中心位置：距离梁边 {res['xc_fmt']:.2f}mm")
-    print("=== 计算结束 ===\n")
-
-
-# ---------------------- 用户交互模块（主调用入口） ----------------------
-def user_interact():
-    """用户交互模块（主入口，仅用于判断是否反序）"""
-    print("=== 钢筋保护层与合力中心计算程序 ===")
-    print("支持平法标注格式：")
-    print("1. 斜杠分隔多排：如4d20/4d25、2d18/3d20/2d22/2d25")
-    print("2. 排数标注：如9d25 3/3/3、10d25 2/3/5")
-    print("3. 单排：如6d22、4d20+2d18")
-    print("================================\n")
-    r_str = input("请输入平法标注：")
-    rebar_pos = input("请输入钢筋位置（top=梁顶，bottom=梁底，默认bottom）：") or "bottom"
-    c = int(input("请输入保护层厚度（默认20mm）：") or 20)
-    dv = int(input("请输入箍筋直径（默认10mm）：") or 10)
-    sn = int(input("请输入排间净距（默认25mm）：") or 25)
-
-    # 解析标注并处理梁顶反序
-    r = parse_flat(r_str)
-    if rebar_pos == "top":
-        r_calc = r[::-1]
-    else:
-        r_calc = r
-
-    # 计算并生成计算书
-    res = calc_core(r_calc, c, dv, sn)
-    generate_calc_book(res, r_str)
-
-
 # ---------------------- 主程序入口 ----------------------
 if __name__ == "__main__":
+    # ---------------------- 计算书生成模块（统一无判断） ----------------------
+    def generate_calc_book(res, r_str):
+        """
+        独立计算书生成模块（统一按左远右近逻辑输出）
+        :param res: calc_core输出的计算结果字典
+        :param r_str: 原始平法标注
+        :return: 无（直接打印计算书）
+        """
+        calc_config = " / ".join([f"{n}d{d}" for n, d in res['r']])
+        print(f"=== 钢筋保护层与合力中心计算书 ===")
+        print(f"原始标注：{r_str}")
+        print(f"计算用配置：{calc_config}（左远右近）")
+        print(f"计算参数：保护层厚度c={res['c']}mm，箍筋直径dv={res['dv']}mm，排间净距sn={res['sn']}mm，π={π:.4f}")
+        print(f"排数：{res['k']}排")
+        print(f"计算基准：标注左为距离梁边最远排，右为靠近梁边排，高度从靠近梁边起算")
+
+        print("\n【步骤1：各排中心高度计算】")
+        print("高度计算过程（从靠近梁边到最远）：")
+        for line in res["height_calc"]:
+            print(f"  {line}")
+        print("各排中心高度结果（匹配标注左远右近，单位：mm）：")
+        for i in range(res["k"]):
+            n, d = res['r'][i]
+            pos_note = "（最远）" if i == 0 else "（靠近梁边）" if i == res['k'] - 1 else ""
+            print(f"  标注第{i + 1}排（{n}d{d}）{pos_note}：{res['rc_list'][i]:.2f}")
+
+        print("\n【步骤2：各排钢筋面积计算（单位：mm²）】")
+        for i in range(res["k"]):
+            n, d = res['r'][i]
+            area_key = f"A{i + 1}_fmt"
+            print(f"  标注第{i + 1}排（{n}d{d}）：{res[area_key]}")
+        print(f"总面积：{res['At_fmt']}")
+
+        print("\n【步骤3：合力中心计算】")
+        if res["k"] >= 2:
+            calc_detail = " + ".join([f"{res[f'A{i + 1}_fmt']}×{res['rc_list'][i]:.2f}" for i in range(res["k"])])
+            print(f"合力中心计算式：xc=({calc_detail})/{res['At_fmt']}")
+        print(f"合力中心位置：距离梁边 {res['xc_fmt']:.2f}mm")
+        print("=== 计算结束 ===\n")
+
+    # ---------------------- 用户交互模块（主调用入口） ----------------------
+    def user_interact():
+        """用户交互模块（主入口，仅用于判断是否反序）"""
+        print("=== 钢筋保护层与合力中心计算程序 ===")
+        print("支持平法标注格式：")
+        print("1. 斜杠分隔多排：如4d20/4d25、2d18/3d20/2d22/2d25")
+        print("2. 排数标注：如9d25 3/3/3、10d25 2/3/5")
+        print("3. 单排：如6d22、4d20+2d18")
+        print("================================\n")
+        r_str = input("请输入平法标注：")
+        rebar_pos = input("请输入钢筋位置（top=梁顶，bottom=梁底，默认bottom）：") or "bottom"
+        c = int(input("请输入保护层厚度（默认20mm）：") or 20)
+        dv = int(input("请输入箍筋直径（默认10mm）：") or 10)
+        sn = int(input("请输入排间净距（默认25mm）：") or 25)
+
+        # 解析标注并处理梁顶反序
+        r = parse_flat(r_str)
+        if rebar_pos == "top":
+            r_calc = r[::-1]
+        else:
+            r_calc = r
+
+        # 计算并生成计算书
+        res = calc_core(r_calc, c, dv, sn)
+        generate_calc_book(res, r_str)
+
     user_interact()
