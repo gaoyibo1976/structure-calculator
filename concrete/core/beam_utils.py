@@ -117,18 +117,22 @@ def prepare_calculation_data(df_input):
         # 获取混凝土强度等级
         fcuk = row["混凝土强度等级C"]
         
+        # 获取受拉钢筋位置
+        rebar_t_pos = row.get("受拉钢筋位置", "梁底")
+        rebar_t_pos_param = "top" if rebar_t_pos == "梁顶" else "bottom"
+        
         # 处理受拉钢筋面积，支持平法标注
         ast_value = row["受拉钢筋面积As"]
         from concrete.core.auto_calc_as import parse_flat_and_calc_as
-        ast_result = parse_flat_and_calc_as(str(ast_value))
+        ast_result = parse_flat_and_calc_as(str(ast_value), rebar_pos=rebar_t_pos_param)
         if ast_result["is_flat"]:
             ast_calc = ast_result["area"]
         else:
             ast_calc = ast_value
         
-        # 处理受压钢筋面积，支持平法标注
+        # 处理受压钢筋面积，支持平法标注（受压钢筋通常在梁顶）
         asc_value = row["受压钢筋面积As"]
-        asc_result = parse_flat_and_calc_as(str(asc_value))
+        asc_result = parse_flat_and_calc_as(str(asc_value), rebar_pos="top")
         if asc_result["is_flat"]:
             asc_calc = asc_result["area"]
         else:

@@ -22,7 +22,7 @@ sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号硬编码为类变量，与日志版本号一致
-    VERSION = "1.7.30"
+    VERSION = "1.7.31"
     
     def __init__(self):
         super().__init__()
@@ -450,8 +450,11 @@ class BeamCalculationGUI(QMainWindow):
         # 获取当前输入的钢筋面积
         area_str = self.asc_input.text().strip()
         
+        # 受压钢筋通常在梁顶
+        rebar_pos_param = "top"
+        
         # 解析平法标注并计算as
-        result = parse_flat_and_calc_as(area_str)
+        result = parse_flat_and_calc_as(area_str, rebar_pos=rebar_pos_param)
         
         # 根据是否为平法标注更新as'输入框状态
         if result["is_flat"]:
@@ -471,8 +474,12 @@ class BeamCalculationGUI(QMainWindow):
         # 获取当前输入的钢筋面积
         area_str = self.ast_input.text().strip()
         
+        # 获取钢筋位置
+        rebar_pos = self.as_t_pos_combo.currentText()
+        rebar_pos_param = "top" if rebar_pos == "梁顶" else "bottom"
+        
         # 解析平法标注并计算as
-        result = parse_flat_and_calc_as(area_str)
+        result = parse_flat_and_calc_as(area_str, rebar_pos=rebar_pos_param)
         
         # 根据是否为平法标注更新as输入框状态
         if result["is_flat"]:
@@ -1089,7 +1096,9 @@ class BeamCalculationGUI(QMainWindow):
             
             # 获取受拉钢筋面积，支持平法标注
             ast_str = self.ast_input.text().strip()
-            ast_result = parse_flat_and_calc_as(ast_str)
+            rebar_pos = self.as_t_pos_combo.currentText()
+            rebar_pos_param = "top" if rebar_pos == "梁顶" else "bottom"
+            ast_result = parse_flat_and_calc_as(ast_str, rebar_pos=rebar_pos_param)
             if ast_result["is_flat"]:
                 ast = ast_result["area"]
             else:
@@ -1102,7 +1111,7 @@ class BeamCalculationGUI(QMainWindow):
             
             # 获取受压钢筋面积，支持平法标注
             asc_str = self.asc_input.text().strip()
-            asc_result = parse_flat_and_calc_as(asc_str)
+            asc_result = parse_flat_and_calc_as(asc_str, rebar_pos="top")
             if asc_result["is_flat"]:
                 asc = asc_result["area"]
             else:
