@@ -22,7 +22,7 @@ sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号硬编码为类变量，与日志版本号一致
-    VERSION = "1.7.29"
+    VERSION = "1.7.30"
     
     def __init__(self):
         super().__init__()
@@ -320,14 +320,6 @@ class BeamCalculationGUI(QMainWindow):
         as_t_layout.addWidget(self.as_t_input)
         left_layout.addLayout(as_t_layout)
         
-        # 受拉钢筋as复选框
-        as_t_check_layout = QHBoxLayout()
-        self.as_t_check = QCheckBox("手动输入as")
-        self.as_t_check.setChecked(True)
-        self.as_t_check.stateChanged.connect(self.on_as_t_check_changed)
-        as_t_check_layout.addWidget(self.as_t_check)
-        left_layout.addLayout(as_t_check_layout)
-        
         # 受拉钢筋位置（梁顶或梁底）
         as_t_pos_layout = QHBoxLayout()
         as_t_pos_label = QLabel("钢筋位置:")
@@ -359,14 +351,6 @@ class BeamCalculationGUI(QMainWindow):
         as_c_layout.addWidget(as_c_label)
         as_c_layout.addWidget(self.as_c_input)
         left_layout.addLayout(as_c_layout)
-        
-        # 受压钢筋as'复选框
-        as_c_check_layout = QHBoxLayout()
-        self.as_c_check = QCheckBox("手动输入as'")
-        self.as_c_check.setChecked(True)
-        self.as_c_check.stateChanged.connect(self.on_as_c_check_changed)
-        as_c_check_layout.addWidget(self.as_c_check)
-        left_layout.addLayout(as_c_check_layout)
         
         # 弯矩设计值 M
         m_layout = QHBoxLayout()
@@ -469,72 +453,18 @@ class BeamCalculationGUI(QMainWindow):
         # 解析平法标注并计算as
         result = parse_flat_and_calc_as(area_str)
         
-        # 根据是否为平法标注更新复选框状态
+        # 根据是否为平法标注更新as'输入框状态
         if result["is_flat"]:
-            # 是平法标注，禁用复选框，自动计算as'
-            self.as_c_check.setEnabled(False)
-            self.as_c_check.setChecked(False)
+            # 是平法标注，自动计算as'，禁用as'输入框
             as_value = result["as"]
             self.as_c_input.setText(str(as_value))
             self.as_c_input.setEnabled(False)
         else:
-            # 不是平法标注，启用复选框，允许用户手动输入as'
-            self.as_c_check.setEnabled(True)
-            self.as_c_check.setChecked(True)
+            # 不是平法标注，启用as'输入框，允许用户手动输入as'
             self.as_c_input.setEnabled(True)
         
         # 保存当前参数到section_data
         self.save_current_params_to_data()
-    
-    def on_as_t_check_changed(self, state):
-        """受拉钢筋as复选框变化时的处理"""
-        if state == 2:  # 勾选，手动输入as
-            # 允许用户自行输入as
-            self.as_t_input.setEnabled(True)
-        else:  # 不勾选，自动计算as
-            # 禁用as输入框，根据平法标注自动计算as
-            self.as_t_input.setEnabled(False)
-            # 根据平法标注自动计算as
-            self.update_as_from_flat("受拉")
-    
-    def on_as_c_check_changed(self, state):
-        """受压钢筋as'复选框变化时的处理"""
-        if state == 2:  # 勾选，手动输入as'
-            # 允许用户自行输入as'
-            self.as_c_input.setEnabled(True)
-        else:  # 不勾选，自动计算as'
-            # 禁用as'输入框，根据平法标注自动计算as'
-            self.as_c_input.setEnabled(False)
-            # 根据平法标注自动计算as'
-            self.update_as_from_flat("受压")
-    
-    def update_as_from_flat(self, rebar_type):
-        """根据平法标注自动计算as"""
-        if rebar_type == "受拉":
-            area_input = self.ast_input
-            as_input = self.as_t_input
-            pos_combo = self.as_t_pos_combo
-        else:  # 受压
-            area_input = self.asc_input
-            as_input = self.as_c_input
-            pos_combo = None  # 受压钢筋没有位置选择
-        
-        # 获取钢筋面积输入
-        area_str = area_input.text().strip()
-        
-        if not area_str:
-            return
-        
-        # 解析平法标注并计算as
-        result = parse_flat_and_calc_as(area_str)
-        
-        if result["is_flat"]:
-            # 是平法标注，自动计算as
-            as_value = result["as"]
-            as_input.setText(str(as_value))
-        else:
-            # 不是平法标注，不启用as输入框，保持禁用状态
-            pass
     
     def on_ast_input_changed(self):
         """受拉钢筋面积输入框变化时的处理"""
@@ -544,52 +474,18 @@ class BeamCalculationGUI(QMainWindow):
         # 解析平法标注并计算as
         result = parse_flat_and_calc_as(area_str)
         
-        # 根据是否为平法标注更新复选框状态
+        # 根据是否为平法标注更新as输入框状态
         if result["is_flat"]:
-            # 是平法标注，禁用复选框，自动计算as
-            self.as_t_check.setEnabled(False)
-            self.as_t_check.setChecked(False)
+            # 是平法标注，自动计算as，禁用as输入框
             as_value = result["as"]
             self.as_t_input.setText(str(as_value))
             self.as_t_input.setEnabled(False)
         else:
-            # 不是平法标注，启用复选框，允许用户手动输入as
-            self.as_t_check.setEnabled(True)
-            self.as_t_check.setChecked(True)
+            # 不是平法标注，启用as输入框，允许用户手动输入as
             self.as_t_input.setEnabled(True)
         
         # 保存当前参数到section_data
         self.save_current_params_to_data()
-    
-    def update_as_from_flat(self, rebar_type):
-        """根据平法标注自动计算as"""
-        if rebar_type == "受拉":
-            area_input = self.ast_input
-            as_input = self.as_t_input
-            pos_combo = self.as_t_pos_combo
-        else:  # 受压
-            area_input = self.asc_input
-            as_input = self.as_c_input
-            pos_combo = None  # 受压钢筋没有位置选择
-        
-        # 获取钢筋面积输入
-        area_str = area_input.text().strip()
-        
-        if not area_str:
-            return
-        
-        # 解析平法标注并计算as
-        result = parse_flat_and_calc_as(area_str)
-        
-        if result["is_flat"]:
-            # 是平法标注，自动计算as
-            as_value = result["as"]
-            as_input.setText(str(as_value))
-            # 禁用as输入框
-            as_input.setEnabled(False)
-        else:
-            # 不是平法标注，启用as输入框
-            as_input.setEnabled(True)
     
     def create_right_panel(self, parent_layout):
         """创建右侧批量计算面板"""
