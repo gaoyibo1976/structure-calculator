@@ -52,55 +52,37 @@ def calc_core(r_str, c=20, dv=10, sn=25, isbottom=True):
     k = len(r)
     # 根据isbottom参数决定是否反转排序列表
     if isbottom:
-        # 梁底：左远右近转为计算用的左近右远（方便从靠近梁边开始计算高度）
-        r_calc = r[::-1]
-    else:
-        # 梁顶：不需要反转，直接使用原始顺序
         r_calc = r
+    else:
+       r_calc = r[::-1]
+
+        
     n1, d1 = r_calc[0] if k >= 1 else (0, 0)
     n2, d2 = r_calc[1] if k >= 2 else (0, 0)
     n3, d3 = r_calc[2] if k >= 3 else (0, 0)
     n4, d4 = r_calc[3] if k >= 4 else (0, 0)
-
-    # 精度控制：面积1位，距离2位
-    prec_A = 1
-    prec_x = 2
 
     # 逐排计算中心高度：从靠近梁边（第1排）到最远（第k排）
     rc_list = [0.0] * k
     height_calc = []
     if k >= 1:
         rc_list[0] = c + dv + d1 / 2
-        height_calc.append(f"距离梁边第1排（靠近梁边）：c + dv + d/2 = {c} + {dv} + {d1}/2 = {rc_list[0]:.2f}mm")
     if k >= 2:
         rc_list[1] = rc_list[0] + d1 / 2 + sn + d2 / 2
-        height_calc.append(
-            f"距离梁边第2排：距离梁边第1排中心 + d1/2 + sn + d2/2 = {rc_list[0]:.2f} + {d1}/2 + {sn} + {d2}/2 = {rc_list[1]:.2f}mm")
     if k >= 3:
         rc_list[2] = rc_list[1] + d2 / 2 + sn + d3 / 2
-        height_calc.append(
-            f"距离梁边第3排：距离梁边第2排中心 + d2/2 + sn + d3/2 = {rc_list[1]:.2f} + {d2}/2 + {sn} + {d3}/2 = {rc_list[2]:.2f}mm")
     if k >= 4:
         rc_list[3] = rc_list[2] + d3 / 2 + sn + d4 / 2
-        height_calc.append(
-            f"距离梁边第4排（最远）：距离梁边第3排中心 + d3/2 + sn + d4/2 = {rc_list[2]:.2f} + {d3}/2 + {sn} + {d4}/2 = {rc_list[3]:.2f}mm")
 
     # 计算面积：按原始标注顺序（左远右近）
     area_list = []
     for i in range(k):
         n, d = r[i]
         area = n * π * (d / 2) ** 2
-        area_list.append(round(area, prec_A))
-    At = sum([n * π * (d / 2) ** 2 for n, d in r])
-    At_fmt = round(At, prec_A)
+        area_list.append(area)
+    As = sum([n * π * (d / 2) ** 2 for n, d in r])
 
-    # 合力中心计算：按原始标注顺序的面积和对应高度加权平均
-    # 反转高度列表：匹配原始标注的左远右近顺序（r[0]对应最远，高度最大）
-    rc_list_original = rc_list[::-1]
-    xc = sum(area_list[i] * rc_list_original[i] for i in range(k)) / At
-    xc_fmt = round(xc, prec_x)
+    xc = sum(area_list[i] * rc_list[i] for i in range(k)) / As
     
     # 返回as值：第一排钢筋的中心高度（最靠近梁边的排）
-    as_value = round(rc_list_original[-1], 1)
-    return as_value
-
+    return (As,xc)
