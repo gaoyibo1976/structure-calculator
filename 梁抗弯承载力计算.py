@@ -14,7 +14,7 @@ import pandas as pd
 # 导入计算模块
 from concrete.main.梁抗弯承载力计算_控制台版本 import calculate_single_item
 from concrete.core.beam_utils import prepare_calculation_data
-from concrete.core.rebar_thickness import parse_flat, calc_core
+from concrete.core.rebar_thickness import parse_flat, calc_core, calc_as_from_flat
 from concrete.config import GAMMA_RE
 
 # 添加项目根目录到sys.path
@@ -22,7 +22,7 @@ sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号硬编码为类变量，与日志版本号一致
-    VERSION = "1.7.36"
+    VERSION = "1.7.37"
     
     def __init__(self):
         super().__init__()
@@ -444,23 +444,9 @@ class BeamCalculationGUI(QMainWindow):
         elif " " in area_str:
             is_flat = True
         
-        # 解析平法标注并计算as
         if is_flat:
-            # 解析平法标注
-            r = parse_flat(area_str)
-            
-            if len(r) == 0:
-                self.as_c_input.setEnabled(True)
-                return
-            
-            # 计算as（保护层厚度）
-            res = calc_core(r, c=20, dv=10, sn=25, isbottom=False)
-            
-            # 获取第一排钢筋的中心高度（最靠近梁边的排）
-            # 注意：rc_list是原始标注顺序（左远右近），所以最后一排是最靠近梁边的
-            as_value = round(res['rc_list'][-1], 1)
-            
-            # 自动计算as'，禁用as'输入框
+            # 是平法标注，自动计算as'
+            as_value = calc_as_from_flat(area_str, rebar_pos="top")
             self.as_c_input.setText(str(as_value))
             self.as_c_input.setEnabled(False)
         else:
@@ -490,29 +476,9 @@ class BeamCalculationGUI(QMainWindow):
         elif " " in area_str:
             is_flat = True
         
-        # 解析平法标注并计算as
         if is_flat:
-            # 解析平法标注
-            r = parse_flat(area_str)
-            
-            if len(r) == 0:
-                self.as_t_input.setEnabled(True)
-                return
-            
-            # 根据钢筋位置决定是否反转顺序
-            if rebar_pos_param == "top":
-                r_calc = r[::-1]
-            else:
-                r_calc = r
-            
-            # 计算as（保护层厚度）
-            res = calc_core(r_calc, c=20, dv=10, sn=25, isbottom=(rebar_pos_param == "bottom"))
-            
-            # 获取第一排钢筋的中心高度（最靠近梁边的排）
-            # 注意：rc_list是原始标注顺序（左远右近），所以最后一排是最靠近梁边的
-            as_value = round(res['rc_list'][-1], 1)
-            
-            # 自动计算as，禁用as输入框
+            # 是平法标注，自动计算as
+            as_value = calc_as_from_flat(area_str, rebar_pos=rebar_pos_param)
             self.as_t_input.setText(str(as_value))
             self.as_t_input.setEnabled(False)
         else:
@@ -844,15 +810,8 @@ class BeamCalculationGUI(QMainWindow):
                     asc_is_flat = True
                 
                 if asc_is_flat:
-                    # 是平法标注，需要计算面积
-                    r = parse_flat(asc_str)
-                    if len(r) > 0:
-                        # 受压钢筋在梁顶，需要反转顺序
-                        r_calc = r[::-1]
-                        res = calc_core(r_calc, c=20, dv=10, sn=25)
-                        asc = res['At_fmt']
-                    else:
-                        asc = 0.0
+                    # 是平法标注，自动计算as'
+                    asc = calc_as_from_flat(asc_str, rebar_pos="top")
                 else:
                     # 不是平法标注，直接转换
                     try:
@@ -1201,15 +1160,8 @@ class BeamCalculationGUI(QMainWindow):
                 asc_is_flat = True
             
             if asc_is_flat:
-                # 是平法标注，需要计算面积
-                r = parse_flat(asc_str)
-                if len(r) > 0:
-                    # 受压钢筋在梁顶，需要反转顺序
-                    r_calc = r[::-1]
-                    res = calc_core(r_calc, c=20, dv=10, sn=25)
-                    asc = res['At_fmt']
-                else:
-                    asc = 0.0
+                # 是平法标注，自动计算as'
+                asc = calc_as_from_flat(asc_str, rebar_pos="top")
             else:
                 try:
                     asc = float(asc_str)

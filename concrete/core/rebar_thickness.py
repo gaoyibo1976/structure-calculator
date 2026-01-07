@@ -114,6 +114,33 @@ def calc_core(r, c=20, dv=10, sn=25, isbottom=True):
     }
 
 
+# ---------------------- as值计算模块 ----------------------
+def calc_as_from_flat(r_str, rebar_pos="bottom"):
+    """
+    从平法标注计算as值
+    :param r_str: 平法标注字符串
+    :param rebar_pos: 钢筋位置，"top"表示梁顶，"bottom"表示梁底
+    :return: as值
+    """
+    # 解析平法标注
+    r = parse_flat(r_str)
+    
+    if len(r) == 0:
+        return 42.5
+    
+    # 根据钢筋位置决定是否反转顺序
+    isbottom = (rebar_pos == "bottom")
+    
+    # 计算as（保护层厚度）
+    res = calc_core(r, c=20, dv=10, sn=25, isbottom=isbottom)
+    
+    # 获取第一排钢筋的中心高度（最靠近梁边的排）
+    # 注意：rc_list是原始标注顺序（左远右近），所以最后一排是最靠近梁边的
+    as_value = round(res['rc_list'][-1], 1)
+    
+    return as_value
+
+
 # ---------------------- 主程序入口 ----------------------
 if __name__ == "__main__":
     # ---------------------- 计算书生成模块（统一无判断） ----------------------
