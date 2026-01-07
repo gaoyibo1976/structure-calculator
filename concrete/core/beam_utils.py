@@ -141,7 +141,7 @@ def prepare_calculation_data(df_input):
             if len(r) > 0:
                 # 根据钢筋位置决定是否反转顺序
                 if rebar_t_pos_param == "top":
-                    r_calc = reverse_top_rebar(r)
+                    r_calc = r[::-1]
                 else:
                     r_calc = r
                 res = calc_core(r_calc, c=20, dv=10, sn=25)
@@ -169,7 +169,7 @@ def prepare_calculation_data(df_input):
             r = parse_flat(str(asc_value))
             if len(r) > 0:
                 # 受压钢筋在梁顶，需要反转顺序
-                r_calc = reverse_top_rebar(r)
+                r_calc = r[::-1]
                 res = calc_core(r_calc, c=20, dv=10, sn=25)
                 asc_calc = res['At_fmt']
             else:

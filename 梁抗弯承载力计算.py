@@ -14,7 +14,7 @@ import pandas as pd
 # 导入计算模块
 from concrete.main.梁抗弯承载力计算_控制台版本 import calculate_single_item
 from concrete.core.beam_utils import prepare_calculation_data
-from concrete.core.rebar_thickness import parse_flat, reverse_top_rebar, calc_core
+from concrete.core.rebar_thickness import parse_flat, calc_core
 from concrete.config import GAMMA_RE
 
 # 添加项目根目录到sys.path
@@ -22,7 +22,7 @@ sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号硬编码为类变量，与日志版本号一致
-    VERSION = "1.7.32"
+    VERSION = "1.7.33"
     
     def __init__(self):
         super().__init__()
@@ -454,7 +454,7 @@ class BeamCalculationGUI(QMainWindow):
                 return
             
             # 受压钢筋在梁顶，需要反转顺序
-            r_calc = reverse_top_rebar(r)
+            r_calc = r[::-1]
             
             # 计算as（保护层厚度）
             res = calc_core(r_calc, c=20, dv=10, sn=25)
@@ -504,7 +504,7 @@ class BeamCalculationGUI(QMainWindow):
             
             # 根据钢筋位置决定是否反转顺序
             if rebar_pos_param == "top":
-                r_calc = reverse_top_rebar(r)
+                r_calc = r[::-1]
             else:
                 r_calc = r
             
@@ -826,7 +826,7 @@ class BeamCalculationGUI(QMainWindow):
                         # 根据钢筋位置决定是否反转顺序
                         rebar_pos_param = "top" if as_t_pos == "梁顶" else "bottom"
                         if rebar_pos_param == "top":
-                            r_calc = reverse_top_rebar(r)
+                            r_calc = r[::-1]
                         else:
                             r_calc = r
                         res = calc_core(r_calc, c=20, dv=10, sn=25)
@@ -855,7 +855,7 @@ class BeamCalculationGUI(QMainWindow):
                     r = parse_flat(asc_str)
                     if len(r) > 0:
                         # 受压钢筋在梁顶，需要反转顺序
-                        r_calc = reverse_top_rebar(r)
+                        r_calc = r[::-1]
                         res = calc_core(r_calc, c=20, dv=10, sn=25)
                         asc = res['At_fmt']
                     else:
@@ -1184,7 +1184,7 @@ class BeamCalculationGUI(QMainWindow):
                 if len(r) > 0:
                     # 根据钢筋位置决定是否反转顺序
                     if rebar_pos_param == "top":
-                        r_calc = reverse_top_rebar(r)
+                        r_calc = r[::-1]
                     else:
                         r_calc = r
                     res = calc_core(r_calc, c=20, dv=10, sn=25)
@@ -1217,7 +1217,7 @@ class BeamCalculationGUI(QMainWindow):
                 r = parse_flat(asc_str)
                 if len(r) > 0:
                     # 受压钢筋在梁顶，需要反转顺序
-                    r_calc = reverse_top_rebar(r)
+                    r_calc = r[::-1]
                     res = calc_core(r_calc, c=20, dv=10, sn=25)
                     asc = res['At_fmt']
                 else:

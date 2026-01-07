@@ -6,16 +6,6 @@ import math
 π = math.pi
 
 
-# ---------------------- 梁顶钢筋顺序反转模块 ----------------------
-def reverse_top_rebar(r):
-    """
-    梁顶钢筋顺序反转函数（梁顶标注左近右远→反转为左远右近，匹配梁底计算逻辑）
-    :param r: 原平法标注排配置列表（parse_flat输出）
-    :return: 反转后的排配置列表
-    """
-    return r[::-1]
-
-
 # ---------------------- 平法标注解析模块 ----------------------
 def parse_flat(r_str):
     """解析平法标注，返回排配置列表（平法原始顺序，最多四排）"""
@@ -177,7 +167,7 @@ def user_interact():
     # 解析标注并处理梁顶反序
     r = parse_flat(r_str)
     if rebar_pos == "top":
-        r_calc = reverse_top_rebar(r)
+        r_calc = r[::-1]
     else:
         r_calc = r
 
