@@ -18,7 +18,7 @@ EXCEL_OUTPUT_PATH = os.path.join(OUTPUT_DIR, EXCEL_OUTPUT_NAME)
 # 抗震承载力调整系数
 GAMMA_RE = 0.75
 
-# Excel列定义（输出文件包含20列：17列输入数据+3列计算结果）
+# Excel列定义（输出文件包含23列：18列输入数据+2列计算钢筋面积+3列计算结果）
 OUTPUT_COLS = {
     "sec_num_col": "截面编号",
     "gamma0_col": "结构重要性系数γ0",
@@ -34,10 +34,13 @@ OUTPUT_COLS = {
     "concrete_col": "混凝土强度等级C",
     "fy_grade_col": "受拉钢筋强度等级",
     "fyc_grade_col": "受压钢筋强度等级",
-    "Ast_col": "受拉钢筋面积As",
+    "Ast_col": "受拉钢筋面积As（原始）",
+    "Ast_calc_col": "受拉钢筋面积As（计算）",
     "ast_col": "受拉钢筋as",
-    "Asc_col": "受压钢筋面积As",
-    "asc_col": "受压钢筋as",
+    "Asc_col": "受压钢筋面积As'（原始）",
+    "Asc_calc_col": "受压钢筋面积As'（计算）",
+    "asc_col": "受压钢筋as'",
+    "rebar_pos_col": "受拉钢筋位置",
     "x_col": "受压区高度x",  # Q列
     "mu_col": "抗弯承载力Mu",  # R列
     "mue_col": "抗震承载力MuE",  # S列
@@ -61,11 +64,14 @@ COL_MAPPING = {
     "fy_grade_col": 13,
     "fyc_grade_col": 14,
     "Ast_col": 15,
-    "ast_col": 16,
-    "Asc_col": 17,
-    "asc_col": 18,
-    "x_col": 19,  # Q列
-    "mu_col": 20,  # R列
-    "mue_col": 21,  # S列
-    "rs_col": 22  # T列
+    "Ast_calc_col": 16,
+    "ast_col": 17,
+    "Asc_col": 18,
+    "Asc_calc_col": 19,
+    "asc_col": 20,
+    "rebar_pos_col": 21,
+    "x_col": 22,  # Q列
+    "mu_col": 23,  # R列
+    "mue_col": 24,  # S列
+    "rs_col": 25  # T列
 }

@@ -74,10 +74,10 @@ if __name__ == "__main__":
     
     # 示例5：使用设计值输入（通过get_params_by_fy函数）
     design_value_params = get_params_by_fy(360)
-    print("输入设计值360时的钢筋指标：", design_value_params)
+    print("设计值360的指标：", design_value_params)
     
     # 示例6：错误示例 - 不在规范中的设计值
     try:
-        error_params = get_params_by_fy(320)
+        error_params = get_params_by_fy(999)
     except ValueError as e:
         print("错误：", e)

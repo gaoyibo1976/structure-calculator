@@ -83,7 +83,7 @@ class BeamReportBase:
 """
 
 class RectBeamReport(BeamReportBase):
-    def __init__(self, num, param, result, is_seismic=0):
+    def __init__(self, num, param, result, is_seismic=0, rebar_pos='梁底'):
         self.b, self.h, self.fcuk, self.fy_grade, self.fyc_grade, \
         self.Ast, self.ast, self.Asc, self.asc, self.γ0 = param
         
@@ -98,6 +98,8 @@ class RectBeamReport(BeamReportBase):
         
         # 新增：是否地震作用组合
         self.is_seismic = is_seismic
+        # 新增：受拉钢筋位置
+        self.rebar_pos = rebar_pos
         
         super().__init__(num, param, result)
     
@@ -140,7 +142,7 @@ class RectBeamReport(BeamReportBase):
 1.4 受拉钢筋：强度设计值fy={self.fy:.1f}N/mm²，弹性模量Es={self.Es:.1f}N/mm²
 1.5 受压钢筋：强度设计值fy'={self.fyc:.1f}N/mm²
 1.6 受拉钢筋面积As：{self.Ast}mm²
-1.7 受拉钢筋面积As'：{self.Asc}mm²
+1.7 受压钢筋面积As'：{self.Asc}mm²
 1.8 受拉钢筋保护计算厚度as：{self.ast}mm
 1.9 受压钢筋保护计算厚度as'：{self.asc}mm
 1.10 弯矩设计值M：{self.M:.1f}kN·m
@@ -159,7 +161,7 @@ class RectBeamReport(BeamReportBase):
 2.9 抗力效应比R/S={self.rs_ratio:.2f}"""
 
 class TBeamReport(BeamReportBase):
-    def __init__(self, num, param, result, is_seismic=0):
+    def __init__(self, num, param, result, is_seismic=0, rebar_pos='梁底'):
         self.b, self.h, self.bf, self.hf, self.fcuk, self.fy_grade, \
         self.fyc_grade, self.Ast, self.ast, self.Asc, self.asc, self.γ0 = param
         
@@ -175,6 +177,8 @@ class TBeamReport(BeamReportBase):
         
         # 新增：是否地震作用组合
         self.is_seismic = is_seismic
+        # 新增：受拉钢筋位置
+        self.rebar_pos = rebar_pos
         
         super().__init__(num, param, result)
     
@@ -219,7 +223,7 @@ class TBeamReport(BeamReportBase):
 1.6 受拉钢筋：强度设计值fy={self.fy:.1f}N/mm²，弹性模量Es={self.Es:.1f}N/mm²
 1.7 受压钢筋：强度设计值fy'={self.fyc:.1f}N/mm²
 1.8 受拉钢筋面积As：{self.Ast}mm²
-1.9 受拉钢筋面积As'：{self.Asc}mm²
+1.9 受压钢筋面积As'：{self.Asc}mm²
 1.10 受拉钢筋保护计算厚度as：{self.ast}mm
 1.11 受压钢筋保护计算厚度as'：{self.asc}mm
 1.12 弯矩设计值M：{self.M:.1f}kN·m
@@ -238,11 +242,11 @@ class TBeamReport(BeamReportBase):
 2.9 受拉钢筋应力σs ={self.σs:.1f}N/mm²
 2.10 抗力效应比R/S={self.rs_ratio:.2f}"""
 
-# 保持原有函数接口兼容，同时支持is_seismic参数
-def report_beam_rect_fc(num, param, result, is_seismic=0):
-    report = RectBeamReport(num, param, result, is_seismic)
+# 保持原有函数接口兼容，同时支持is_seismic和rebar_pos参数
+def report_beam_rect_fc(num, param, result, is_seismic=0, rebar_pos='梁底'):
+    report = RectBeamReport(num, param, result, is_seismic, rebar_pos)
     return report.generate_report()
 
-def report_beam_t_fc(num, param, result, is_seismic=0):
-    report = TBeamReport(num, param, result, is_seismic)
+def report_beam_t_fc(num, param, result, is_seismic=0, rebar_pos='梁底'):
+    report = TBeamReport(num, param, result, is_seismic, rebar_pos)
     return report.generate_report()
