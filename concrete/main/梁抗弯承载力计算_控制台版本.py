@@ -44,7 +44,8 @@ def calculate_single_item(item, index, total_count):
         sec_num = str(sec_num)
     gamma_0 = item["γ0"]
     M = item["M"]  # 弯矩设计值
-    sec_num_display = f"序号：{index + 1}      编号：{sec_num}      截面类型：{item['sec_type']}"
+    rebar_pos = item.get('rebar_pos', '梁底')
+    sec_num_display = f"序号：{index + 1}  编号：{sec_num}  截面类型：{item['sec_type']}  受拉钢筋位置：{rebar_pos}"
     calc_p = item["calc_params"]
 
     try:
@@ -72,8 +73,8 @@ def calculate_single_item(item, index, total_count):
             rs_ratio = (MuE / M if is_seismic == 1 else Mu / M) if M > 0 else 0
             # 创建包含M和rs_ratio的扩展结果
             extended_result = result + (M, rs_ratio)
-            # 将is_seismic参数传递给报告生成函数
-            report = report_beam_rect_fc(sec_num_display, rect_calc_p, extended_result, is_seismic)
+            # 将is_seismic和rebar_pos参数传递给报告生成函数
+            report = report_beam_rect_fc(sec_num_display, rect_calc_p, extended_result, is_seismic, rebar_pos=item.get('rebar_pos', '梁底'))
             return x, xb, ξ, ξb, Mu, M, rs_ratio, report, None
 
         elif is_t:
@@ -89,19 +90,19 @@ def calculate_single_item(item, index, total_count):
             rs_ratio = (MuE / M if is_seismic == 1 else Mu / M) if M > 0 else 0
             # 创建包含M和rs_ratio的扩展结果
             extended_result = result + (M, rs_ratio)
-            # 将is_seismic参数传递给报告生成函数
-            report = report_beam_t_fc(sec_num_display, calc_p, extended_result, is_seismic)
+            # 将is_seismic和rebar_pos参数传递给报告生成函数
+            report = report_beam_t_fc(sec_num_display, calc_p, extended_result, is_seismic, rebar_pos=item.get('rebar_pos', '梁底'))
             return x, xb, ξ, ξb, Mu, M, rs_ratio, report, None
 
         else:
             error_msg = f"第{index + 1}行：截面类型'{sec_type}'不支持"
             report = f"【错误】{error_msg}"
-            return 0, 0, 0, 0, 0, 0, report, error_msg
+            return 0, 0, 0, 0, 0, 0, 0, report, error_msg
 
     except Exception as e:
         error_msg = f"第{index + 1}行：{str(e)}"
         report = f"【错误】{error_msg}"
-        return 0, 0, 0, 0, 0, report, error_msg
+        return 0, 0, 0, 0, 0, 0, 0, report, error_msg
 
 
 def main():

@@ -10,6 +10,11 @@
     <height>600</height>
    </rect>
   </property>
+  <property name="font">
+   <font>
+    <pointsize>10</pointsize>
+   </font>
+  </property>
   <property name="windowTitle">
    <string>结构计算程序</string>
   </property>
@@ -43,6 +48,11 @@
        <string>抗弯承载力</string>
       </property>
      </item>
+     <item>
+      <property name="text">
+       <string>抗剪承载力</string>
+      </property>
+     </item>
     </item>
     <item>
      <property name="text">
@@ -62,7 +72,7 @@
      <x>0</x>
      <y>0</y>
      <width>800</width>
-     <height>22</height>
+     <height>23</height>
     </rect>
    </property>
    <widget class="QMenu" name="menu">
