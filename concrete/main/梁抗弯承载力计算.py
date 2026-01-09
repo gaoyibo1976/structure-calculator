@@ -46,6 +46,24 @@ class BeamCalculationGUI(QMainWindow):
         """获取最新版本号（基于时间生成）"""
         return generate_version()
     
+    def on_update_version_button_clicked(self):
+        """更新版本号按钮点击事件"""
+        # 生成新的时间戳版本号
+        new_version = self.get_latest_version()
+        
+        # 更新实例的版本号
+        self.version = new_version
+        
+        # 更新窗口标题
+        self.setWindowTitle(f"梁抗弯承载力计算程序 v{self.version}")
+        
+        # 在状态栏显示版本号更新信息
+        self.status_bar.showMessage(f"版本号已更新：{new_version}")
+        
+        # 显示消息框确认
+        from PySide6.QtWidgets import QMessageBox
+        QMessageBox.information(self, "版本号更新", f"版本号已更新为：{new_version}")
+    
     def init_ui(self):
         """初始化用户界面"""
         # 设置窗口属性，包含版本号
@@ -1682,7 +1700,26 @@ class BeamCalculationGUI(QMainWindow):
         self.batch_button.setFixedHeight(40)
         self.batch_button.setMinimumHeight(40)
         self.batch_button.clicked.connect(self.calculate_batch)
-        button_layout.addWidget(self.batch_button)
+        
+        # 只有在开发模式下显示版本号更新按钮
+        import os
+        if os.environ.get("DEV_MODE") == "1":
+            # 添加分隔线
+            separator = QFrame()
+            separator.setFrameShape(QFrame.VLine)
+            separator.setFrameShadow(QFrame.Sunken)
+            separator.setFixedHeight(30)
+            button_layout.addWidget(separator)
+            
+            # 添加版本号更新按钮
+            self.update_version_button = QPushButton("更新版本号")
+            self.update_version_button.setFixedHeight(40)
+            self.update_version_button.setFixedWidth(120)  # 固定宽度
+            self.update_version_button.clicked.connect(self.on_update_version_button_clicked)
+            button_layout.addWidget(self.update_version_button)
+        
+        # 设置批量计算按钮占据剩余空间
+        button_layout.addWidget(self.batch_button, 1)  # 添加伸展因子1
         
         parent_layout.addWidget(button_frame)
     
