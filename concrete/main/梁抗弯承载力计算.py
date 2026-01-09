@@ -150,13 +150,13 @@ class BeamCalculationGUI(QMainWindow):
         # 添加到状态栏右侧
         self.status_bar.addPermanentWidget(self.result_status_label)
         
-        # 为控件添加悬停提示信息
+        # 为控件添加悬停提示信息（必须在create_left_panel之后调用）
         self.setup_tooltips()
         
         # 安装事件过滤器
         self.installEventFilters()
         
-        # 为参数输入框添加回车键响应
+        # 为参数输入框添加回车键响应（必须在create_left_panel之后调用）
         self.setup_enter_key_response()
         
         # 状态栏创建完成后，再加载数据文件
@@ -187,10 +187,12 @@ class BeamCalculationGUI(QMainWindow):
             self.m_input: "弯矩设计值，单位：kN·m",
             self.seismic_no_radio: "不考虑地震作用组合",
             self.seismic_yes_radio: "考虑地震作用组合",
-            self.section_position_combo: "截面位置，影响抗震设计参数",
+            self.section_position_combo: "截面属性，影响抗震设计参数",
             self.support_section_no_radio: "非支座截面",
             self.support_section_yes_radio: "支座截面",
             self.gamma0_input: "结构重要性系数，一级1.1，二级1.0，三级0.9",
+            self.c_input: "混凝土保护层厚度，单位：mm",
+            self.dv_input: "箍筋直径，单位：mm",
             
             # 右侧批量计算面板
             self.file_input: "数据文件路径",
@@ -257,7 +259,9 @@ class BeamCalculationGUI(QMainWindow):
             self.support_section_no_radio,
             self.support_section_yes_radio,
             self.as_t_pos_bottom_radio,
-            self.as_t_pos_top_radio
+            self.as_t_pos_top_radio,
+            self.c_input,
+            self.dv_input
         ]
         
         # 为每个控件添加回车键响应
@@ -422,37 +426,6 @@ class BeamCalculationGUI(QMainWindow):
         ast_layout.addWidget(self.ast_input)
         left_layout.addLayout(ast_layout)
         
-        # 受拉钢筋as
-        as_t_layout = QHBoxLayout()
-        as_t_label = QLabel("受拉钢筋 as (mm):")
-        self.as_t_input = QLineEdit("42.5")
-        self.as_t_input.setFixedWidth(120)
-        # 重新启用自动保存
-        self.as_t_input.textChanged.connect(self.save_current_params_to_data)
-        as_t_layout.addWidget(as_t_label)
-        as_t_layout.addWidget(self.as_t_input)
-        left_layout.addLayout(as_t_layout)
-        
-        # 保护层厚度
-        c_layout = QHBoxLayout()
-        c_label = QLabel("保护层厚度 c (mm):")
-        self.c_input = QLineEdit("20")
-        self.c_input.setFixedWidth(120)
-        self.c_input.textChanged.connect(self.on_c_or_dv_changed)
-        c_layout.addWidget(c_label)
-        c_layout.addWidget(self.c_input)
-        left_layout.addLayout(c_layout)
-        
-        # 箍筋直径
-        dv_layout = QHBoxLayout()
-        dv_label = QLabel("箍筋直径 dv (mm):")
-        self.dv_input = QLineEdit("10")
-        self.dv_input.setFixedWidth(120)
-        self.dv_input.textChanged.connect(self.on_c_or_dv_changed)
-        dv_layout.addWidget(dv_label)
-        dv_layout.addWidget(self.dv_input)
-        left_layout.addLayout(dv_layout)
-        
         # 受拉钢筋位置（梁顶或梁底）
         as_t_pos_layout = QHBoxLayout()
         as_t_pos_label = QLabel("受拉钢筋位置:")
@@ -492,18 +465,6 @@ class BeamCalculationGUI(QMainWindow):
         asc_layout.addWidget(self.asc_input)
         left_layout.addLayout(asc_layout)
         
-        # 受压钢筋as'
-        as_c_layout = QHBoxLayout()
-        as_c_label = QLabel("受压钢筋 as' (mm):")
-        self.as_c_input = QLineEdit("42.5")
-        self.as_c_input.setFixedWidth(120)
-        self.as_c_input.textChanged.connect(self.on_asc_input_changed)
-        # 重新启用自动保存
-        self.as_c_input.textChanged.connect(self.save_current_params_to_data)
-        as_c_layout.addWidget(as_c_label)
-        as_c_layout.addWidget(self.as_c_input)
-        left_layout.addLayout(as_c_layout)
-        
         # 弯矩设计值 M
         m_layout = QHBoxLayout()
         m_label = QLabel("弯矩设计值 M (kN·m):")
@@ -537,9 +498,9 @@ class BeamCalculationGUI(QMainWindow):
         seismic_layout.addWidget(self.seismic_yes_radio)
         left_layout.addLayout(seismic_layout)
         
-        # 截面位置
+        # 截面属性
         section_position_layout = QHBoxLayout()
-        section_position_label = QLabel("截面位置:")
+        section_position_label = QLabel("截面属性:")
         self.section_position_combo = QComboBox()
         self.section_position_combo.addItems(["一级框架梁", "二级框架梁", "三级框架梁", "四级框架梁", "一般位置"])
         self.section_position_combo.setFixedWidth(120)
@@ -582,6 +543,49 @@ class BeamCalculationGUI(QMainWindow):
         gamma0_layout.addWidget(gamma0_label)
         gamma0_layout.addWidget(self.gamma0_input)
         left_layout.addLayout(gamma0_layout)
+        
+        # 保护层厚度
+        c_layout = QHBoxLayout()
+        c_label = QLabel("保护层厚度 c (mm):")
+        self.c_input = QLineEdit("20")
+        self.c_input.setFixedWidth(120)
+        self.c_input.textChanged.connect(self.on_c_or_dv_changed)
+        c_layout.addWidget(c_label)
+        c_layout.addWidget(self.c_input)
+        left_layout.addLayout(c_layout)
+        
+        # 箍筋直径
+        dv_layout = QHBoxLayout()
+        dv_label = QLabel("箍筋直径 dv (mm):")
+        self.dv_input = QLineEdit("10")
+        self.dv_input.setFixedWidth(120)
+        self.dv_input.textChanged.connect(self.on_c_or_dv_changed)
+        dv_layout.addWidget(dv_label)
+        dv_layout.addWidget(self.dv_input)
+        left_layout.addLayout(dv_layout)
+        
+        # 受拉钢筋as
+        as_t_layout = QHBoxLayout()
+        as_t_label = QLabel("受拉钢筋 as (mm):")
+        self.as_t_input = QLineEdit("42.5")
+        self.as_t_input.setFixedWidth(120)
+        # 重新启用自动保存
+        self.as_t_input.textChanged.connect(self.save_current_params_to_data)
+        as_t_layout.addWidget(as_t_label)
+        as_t_layout.addWidget(self.as_t_input)
+        left_layout.addLayout(as_t_layout)
+        
+        # 受压钢筋as'
+        as_c_layout = QHBoxLayout()
+        as_c_label = QLabel("受压钢筋 as' (mm):")
+        self.as_c_input = QLineEdit("42.5")
+        self.as_c_input.setFixedWidth(120)
+        self.as_c_input.textChanged.connect(self.on_asc_input_changed)
+        # 重新启用自动保存
+        self.as_c_input.textChanged.connect(self.save_current_params_to_data)
+        as_c_layout.addWidget(as_c_label)
+        as_c_layout.addWidget(self.as_c_input)
+        left_layout.addLayout(as_c_layout)
         
         # 初始设置
         self.on_section_type_changed()
