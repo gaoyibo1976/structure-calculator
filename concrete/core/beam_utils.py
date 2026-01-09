@@ -32,7 +32,7 @@ def read_excel_data(file_path):
             file_path,
             sheet_name="Sheet1",
             usecols=["截面编号", "截面类型", "b", "h", "bf", "hf",
-                     "混凝土强度等级C", "受拉钢筋强度等级", "受压钢筋强度等级",
+                     "混凝土强度等级C", "受拉钢筋强度设计值", "受压钢筋强度设计值",
                      "受拉钢筋面积As", "受拉钢筋as", "受压钢筋面积As", "受压钢筋as",
                      "弯矩设计值M", "是否地震作用组合", "结构重要性系数γ0"],
             engine="openpyxl",
@@ -65,13 +65,13 @@ def prepare_calculation_data(df_input):
         result_item["seismic_level_col"] = row.get("抗震等级", 2)
         result_item["is_frame_col"] = row.get("是否框架梁端", 0)
         result_item["sec_type_col"] = row["截面类型"]
-        result_item["b_col"] = row["截面宽度b"]
-        result_item["h_col"] = row["梁高h"]
-        result_item["bf_col"] = row["受压翼缘宽度bf"]
-        result_item["hf_col"] = row["受压翼缘厚度hf"]
+        result_item["b_col"] = row.get("b", row.get("截面宽度b", 0))
+        result_item["h_col"] = row.get("h", row.get("梁高h", 0))
+        result_item["bf_col"] = row.get("bf", row.get("受压翼缘宽度bf", 0))
+        result_item["hf_col"] = row.get("hf", row.get("受压翼缘厚度hf", 0))
         result_item["concrete_col"] = row["混凝土强度等级C"]
-        result_item["fy_grade_col"] = row.get("受拉钢筋强度等级", row.get("受拉钢筋设计值fy", ""))
-        result_item["fyc_grade_col"] = row.get("受压钢筋强度等级", row.get("受压钢筋设计值fyc", ""))
+        result_item["fy_grade_col"] = row.get("受拉钢筋强度设计值", row.get("受拉钢筋设计值fy", ""))
+        result_item["fyc_grade_col"] = row.get("受压钢筋强度设计值", row.get("受压钢筋设计值fyc", ""))
         result_item["ast_col"] = row["受拉钢筋as"]
         result_item["asc_col"] = row["受压钢筋as"]
         
@@ -82,9 +82,9 @@ def prepare_calculation_data(df_input):
         result_item["rs_col"] = None
         
         # 获取钢筋强度等级或设计值
-        # 优先使用"受拉钢筋强度等级"字段，如不存在则使用"受拉钢筋设计值fy"
-        fy_value = row.get("受拉钢筋强度等级", row.get("受拉钢筋设计值fy", 360))
-        fyc_value = row.get("受压钢筋强度等级", row.get("受压钢筋设计值fyc", fy_value))
+        # 优先使用"受拉钢筋强度设计值"字段，如不存在则使用"受拉钢筋设计值fy"
+        fy_value = row.get("受拉钢筋强度设计值", row.get("受拉钢筋设计值fy", 360))
+        fyc_value = row.get("受压钢筋强度设计值", row.get("受压钢筋设计值fyc", fy_value))
         
         # 如果是字符串形式的数值，转换为数值类型
         if isinstance(fy_value, str):
@@ -187,7 +187,8 @@ def prepare_calculation_data(df_input):
             "γ0": row["结构重要性系数γ0"],
             "rebar_pos": rebar_t_pos,
             "calc_params": [
-                row["截面宽度b"], row["梁高h"], row["受压翼缘宽度bf"], row["受压翼缘厚度hf"],
+                row.get("b", row.get("截面宽度b", 0)), row.get("h", row.get("梁高h", 0)), 
+                row.get("bf", row.get("受压翼缘宽度bf", 0)), row.get("hf", row.get("受压翼缘厚度hf", 0)),
                 fcuk, fy_value, fyc_value,
                 ast_calc, row["受拉钢筋as"],
                 asc_calc, row["受压钢筋as"], row["结构重要性系数γ0"]

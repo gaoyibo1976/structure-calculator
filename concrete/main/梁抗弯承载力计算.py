@@ -16,8 +16,7 @@ from datetime import datetime
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 
 # 导入计算模块
-from concrete.main.梁抗弯承载力计算_控制台版本 import calculate_single_item
-from concrete.core.beam_utils import prepare_calculation_data
+from concrete.core import calculate_single_item, prepare_calculation_data
 from concrete.core.rebar_thickness import parse_flat, calc_core
 from concrete.config import GAMMA_RE
 

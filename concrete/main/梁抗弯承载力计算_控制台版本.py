@@ -7,19 +7,8 @@ from datetime import datetime
 # 添加项目根目录到sys.path，确保能找到concrete模块
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 
-# 导入核心计算/报告模块
-from concrete.core.beam_rect_fc import beam_rect_fc
-from concrete.core.beam_t_fc import beam_t_fc
-from concrete.core.report_beam import report_beam_rect_fc, report_beam_t_fc
-
-# 导入配置和工具函数
-from concrete.config import (
-    EXCEL_INPUT_PATH,
-    EXCEL_OUTPUT_PATH,
-    OUTPUT_DIR,
-    GAMMA_RE,
-    OUTPUT_COLS
-)
+# 导入核心计算模块
+from concrete.core import calculate_single_item
 from concrete.core.beam_utils import (
     validate_file_exists,
     read_excel_data,
@@ -27,82 +16,14 @@ from concrete.core.beam_utils import (
     save_excel_result_with_style
 )
 
-
-def calculate_single_item(item, index, total_count):
-    """
-    计算单个数据项
-    :param item: 计算参数项
-    :param index: 索引
-    :param total_count: 总数量
-    :return: tuple - (x, xb, Mu, M, rs_ratio, report, error_msg)
-    """
-    sec_num = item["sec_num"]
-    # 处理sec_num，避免对非字符串类型调用strip方法
-    if pd.isna(sec_num):
-        sec_num = ""
-    elif not isinstance(sec_num, str):
-        sec_num = str(sec_num)
-    gamma_0 = item["γ0"]
-    M = item["M"]  # 弯矩设计值
-    rebar_pos = item.get('rebar_pos', '梁底')
-    sec_num_display = f"序号：{index + 1}  编号：{sec_num}  截面类型：{item['sec_type']}  受拉钢筋位置：{rebar_pos}"
-    calc_p = item["calc_params"]
-
-    try:
-        # 处理截面类型：支持数字和文本两种形式
-        sec_type = item["sec_type"]
-        is_rect = False
-        is_t = False
-        
-        if sec_type in [1, "1", "矩形"]:
-            is_rect = True
-        elif sec_type in [2, "2", "T形"]:
-            is_t = True
-        
-        if is_rect:
-            rect_calc_p = calc_p[0:2] + calc_p[4:]  # 跳过bf和hf
-            result = beam_rect_fc(*rect_calc_p)
-            x = result[0]
-            xb = result[1]  # 界限受压区高度
-            ξ = result[2]  # 相对受压区高度
-            ξb = result[3]  # 界限相对受压区高度
-            Mu = result[4]
-            # 计算抗力效应比R/S：地震作用组合时使用MuE/M，否则使用Mu/M
-            is_seismic = item["is_seismic"]
-            MuE = Mu / GAMMA_RE
-            rs_ratio = (MuE / M if is_seismic == 1 else Mu / M) if M > 0 else 0
-            # 创建包含M和rs_ratio的扩展结果
-            extended_result = result + (M, rs_ratio)
-            # 将is_seismic和rebar_pos参数传递给报告生成函数
-            report = report_beam_rect_fc(sec_num_display, rect_calc_p, extended_result, is_seismic, rebar_pos=item.get('rebar_pos', '梁底'))
-            return x, xb, ξ, ξb, Mu, M, rs_ratio, report, None
-
-        elif is_t:
-            result = beam_t_fc(*calc_p)
-            x = result[1]
-            xb = result[2]  # 界限受压区高度
-            ξ = result[3]  # 相对受压区高度
-            ξb = result[4]  # 界限相对受压区高度
-            Mu = result[5]
-            # 计算抗力效应比R/S：地震作用组合时使用MuE/M，否则使用Mu/M
-            is_seismic = item["is_seismic"]
-            MuE = Mu / GAMMA_RE
-            rs_ratio = (MuE / M if is_seismic == 1 else Mu / M) if M > 0 else 0
-            # 创建包含M和rs_ratio的扩展结果
-            extended_result = result + (M, rs_ratio)
-            # 将is_seismic和rebar_pos参数传递给报告生成函数
-            report = report_beam_t_fc(sec_num_display, calc_p, extended_result, is_seismic, rebar_pos=item.get('rebar_pos', '梁底'))
-            return x, xb, ξ, ξb, Mu, M, rs_ratio, report, None
-
-        else:
-            error_msg = f"第{index + 1}行：截面类型'{sec_type}'不支持"
-            report = f"【错误】{error_msg}"
-            return 0, 0, 0, 0, 0, 0, 0, report, error_msg
-
-    except Exception as e:
-        error_msg = f"第{index + 1}行：{str(e)}"
-        report = f"【错误】{error_msg}"
-        return 0, 0, 0, 0, 0, 0, 0, report, error_msg
+# 导入配置
+from concrete.config import (
+    EXCEL_INPUT_PATH,
+    EXCEL_OUTPUT_PATH,
+    OUTPUT_DIR,
+    GAMMA_RE,
+    OUTPUT_COLS
+)
 
 
 def main():
@@ -146,7 +67,7 @@ def main():
         # 计算每行数据
         for idx, item in enumerate(param):
             # 计算单个数据项
-            x, Mu, M, rs_ratio, report, error_msg = calculate_single_item(item, idx, len(param))
+            x, xb, xi, xib, Mu, M, rs_ratio, report, error_msg = calculate_single_item(item, idx, len(param))
 
             # 记录错误
             if error_msg:
