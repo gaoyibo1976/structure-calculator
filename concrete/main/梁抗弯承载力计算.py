@@ -18,7 +18,8 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '.
 # 导入计算模块
 from concrete.core import calculate_single_item, prepare_calculation_data
 from concrete.core.rebar_thickness import parse_flat, calc_core
-from concrete.config import GAMMA_RE
+# 抗震承载力调整系数
+GAMMA_RE = 0.75
 
 def generate_version():
     """生成基于时间的版本号"""
