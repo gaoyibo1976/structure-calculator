@@ -1,0 +1,87 @@
+import re
+import math
+
+# 极简变量名：n(根数), d(直径), c(保护层), dv(箍筋直径), sn(排间净距)
+# At(总面积), xc(合力中心), rc(各排中心高度), π(圆周率)
+π = math.pi
+
+
+# ---------------------- 平法标注解析模块 ----------------------
+def parse_flat(r_str):
+    """解析平法标注，返回排配置列表（平法原始顺序，最多四排）"""
+    r = []
+    if "/" in r_str and " " not in r_str:
+        for s in r_str.split("/")[:4]:
+            g = re.findall(r"(\d+)d(\d+)", s)
+            if g:
+                n, d = int(g[0][0]), int(g[0][1])
+                r.append((n, d))
+    elif " " in r_str:
+        s1, s2 = r_str.strip().split(maxsplit=1)
+        g = re.findall(r"(\d+)d(\d+)", s1)
+        if g:
+            tn, d = int(g[0][0]), int(g[0][1])
+            for n in list(map(int, s2.split("/")))[:4]:
+                r.append((n, d))
+    else:
+        g = re.findall(r"(\d+)d(\d+)", r_str)
+        if g:
+            tn = sum(int(n) for n, d in g)
+            md = max(int(d) for n, d in g)
+            r.append((tn, md))
+    return r[:4]
+
+
+# ---------------------- 核心计算模块（左远右近逻辑） ----------------------
+def calc_core(r_str, c, dv, sn, isbottom):
+    """
+    核心计算模块（梁底标注左远右近；梁顶反序后也为左远右近）
+    :param r_str: 平法标注字符串
+    :param c: 保护层厚度
+    :param dv: 箍筋直径
+    :param sn: 排间净距
+    :param isbottom: 是否为梁底（True=梁底，False=梁顶）
+    :return: as值
+    """
+    # 解析平法标注
+    r = parse_flat(r_str)[::-1] #钢筋和面积列表，从梁边起算，距离梁边最近的为第1排，所以需要先把平法标注的钢筋列表倒序
+
+    k = len(r)
+    area_list = []
+
+    for i in range(k):
+        n, d = r[i]
+        area = n * π * (d / 2) ** 2
+        area_list.append(area)
+    At = sum([n * π * (d / 2) ** 2 for n, d in r])
+
+    # 根据isbottom参数决定是否反转排序列表
+    if isbottom:
+        r_calc = r #是梁底截面，不用反序
+    else:
+        r_calc = r[::-1] #是梁顶截面，需要把钢筋和面积列表都反序
+        area_list.reverse()
+
+    n1, d1 = r_calc[0] if k >= 1 else (0, 0)
+    n2, d2 = r_calc[1] if k >= 2 else (0, 0)
+    n3, d3 = r_calc[2] if k >= 3 else (0, 0)
+    n4, d4 = r_calc[3] if k >= 4 else (0, 0)
+
+    # 逐排计算中心高度：从靠近梁边（第1排）到最远（第k排）
+    rc_list = [0.0] * k
+    height_calc = []
+    if k >= 1:
+        rc_list[0] = c + dv + d1 / 2
+    if k >= 2:
+        rc_list[1] = rc_list[0] + d1 / 2 + sn + d2 / 2
+    if k >= 3:
+        rc_list[2] = rc_list[1] + d2 / 2 + sn + d3 / 2
+    if k >= 4:
+        rc_list[3] = rc_list[2] + d3 / 2 + sn + d4 / 2
+
+    # 计算面积：按原始标注顺序（左远右近）
+
+    xc = sum(area_list[i] * rc_list[i] for i in range(k)) / At
+    
+    # 返回as值：第一排钢筋的中心高度（最靠近梁边的排）
+    return (At,xc,rc_list)
