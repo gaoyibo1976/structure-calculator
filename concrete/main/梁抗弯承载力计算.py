@@ -10,6 +10,7 @@ from PySide6.QtCore import Qt, QEvent
 import sys
 import os
 import pandas as pd
+from datetime import datetime
 
 # 添加项目根目录到sys.path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
@@ -20,15 +21,20 @@ from concrete.core.beam_utils import prepare_calculation_data
 from concrete.core.rebar_thickness import parse_flat, calc_core
 from concrete.config import GAMMA_RE
 
+def generate_version():
+    """生成基于时间的版本号"""
+    return datetime.now().strftime("%Y.%m.%d.%H%M")
+
 class BeamCalculationGUI(QMainWindow):
-    # 版本号硬编码为类变量，与日志版本号一致
-    VERSION = "2.0.2"
+    # 基于时间的版本号生成
+    # 格式：年.月.日.时分（例如：2026.01.09.1037）
+    VERSION = generate_version()
     
     def __init__(self):
         super().__init__()
         # 保存当前选中的截面索引
         self.current_section_index = -1
-        # 使用硬编码的版本号
+        # 使用基于时间的版本号
         self.version = self.VERSION
         # 初始化截面数据存储
         self.section_data = []
@@ -37,8 +43,8 @@ class BeamCalculationGUI(QMainWindow):
         self.init_ui()
     
     def get_latest_version(self):
-        """获取最新版本号（使用硬编码的类变量）"""
-        return self.VERSION
+        """获取最新版本号（基于时间生成）"""
+        return generate_version()
     
     def init_ui(self):
         """初始化用户界面"""
