@@ -21,20 +21,52 @@ from concrete.core.rebar_thickness import parse_flat, calc_core
 # 抗震承载力调整系数
 GAMMA_RE = 0.75
 
+def load_version():
+    """从配置文件加载版本号，如果不存在则使用基础版本"""
+    version_file = os.path.join(os.path.dirname(__file__), 'version.txt')
+    if os.path.exists(version_file):
+        try:
+            with open(version_file, 'r', encoding='utf-8') as f:
+                version = f.read().strip()
+                if version:
+                    return version
+        except Exception:
+            pass
+    # 如果配置文件不存在或读取失败，使用硬编码的基础版本
+    return "Ver.2.0 - 01091730"
+
+def save_version(version):
+    """保存版本号到配置文件"""
+    version_file = os.path.join(os.path.dirname(__file__), 'version.txt')
+    try:
+        with open(version_file, 'w', encoding='utf-8') as f:
+            f.write(version)
+        return True
+    except Exception:
+        return False
+
 def generate_version():
-    """生成基于时间的版本号"""
-    return datetime.now().strftime("%Y.%m.%d.%H%M")
+    """生成基于时间的版本号，格式：Ver.2.0 - 01091730"""
+    return f"Ver.2.0 - {datetime.now().strftime('%m%d%H%M')}"
+
+def is_development_mode():
+    """检查是否为开发模式"""
+    # 默认为开发模式，可通过环境变量切换到发布模式
+    return os.environ.get('RELEASE_MODE') != '1'
 
 class BeamCalculationGUI(QMainWindow):
-    # 基于时间的版本号生成
-    # 格式：年.月.日.时分（例如：2026.01.09.1037）
-    VERSION = generate_version()
+    # 版本号定义
+    # 格式：Ver.2.0 - 01091730
+    # 使用硬编码的基础版本
+    BASE_VERSION = "Ver.2.0 - 01091730"
+    # 从配置文件加载版本号，如果不存在则使用基础版本
+    VERSION = load_version()
     
     def __init__(self):
         super().__init__()
         # 保存当前选中的截面索引
         self.current_section_index = -1
-        # 使用基于时间的版本号
+        # 使用加载的版本号
         self.version = self.VERSION
         # 初始化截面数据存储
         self.section_data = []
@@ -43,7 +75,7 @@ class BeamCalculationGUI(QMainWindow):
         self.init_ui()
     
     def get_latest_version(self):
-        """获取最新版本号（基于时间生成）"""
+        """获取最新版本号（基于当前时间生成）"""
         return generate_version()
     
     def on_update_version_button_clicked(self):
@@ -54,20 +86,29 @@ class BeamCalculationGUI(QMainWindow):
         # 更新实例的版本号
         self.version = new_version
         
+        # 保存版本号到配置文件
+        save_success = save_version(new_version)
+        
         # 更新窗口标题
-        self.setWindowTitle(f"梁抗弯承载力计算程序 v{self.version}")
+        self.setWindowTitle(f"梁抗弯承载力计算程序 {self.version}")
         
         # 在状态栏显示版本号更新信息
-        self.status_bar.showMessage(f"版本号已更新：{new_version}")
+        if save_success:
+            self.status_bar.showMessage(f"版本号已更新并保存：{new_version}")
+        else:
+            self.status_bar.showMessage(f"版本号已更新但保存失败：{new_version}")
         
         # 显示消息框确认
         from PySide6.QtWidgets import QMessageBox
-        QMessageBox.information(self, "版本号更新", f"版本号已更新为：{new_version}")
+        if save_success:
+            QMessageBox.information(self, "版本号更新", f"版本号已更新为：{new_version}\n\n版本号已保存，重启程序后将保持此版本号。")
+        else:
+            QMessageBox.information(self, "版本号更新", f"版本号已更新为：{new_version}\n\n版本号保存失败，重启程序后将恢复为初始版本号。")
     
     def init_ui(self):
         """初始化用户界面"""
         # 设置窗口属性，包含版本号
-        self.setWindowTitle(f"梁抗弯承载力计算程序 v{self.version}")
+        self.setWindowTitle(f"梁抗弯承载力计算程序 {self.version}")
         self.setGeometry(100, 100, 1000, 700)  # 默认宽度设为最小宽度
         self.setMinimumSize(1000, 600)
         
@@ -746,9 +787,9 @@ class BeamCalculationGUI(QMainWindow):
         if not os.path.exists(self.default_work_dir):
             os.makedirs(self.default_work_dir, exist_ok=True)
         
-        # 工作目录选择
+        # 数据文件名选择
         file_layout = QHBoxLayout()
-        file_label = QLabel("工作目录:")
+        file_label = QLabel("数据文件名:")
         self.file_input = QLineEdit(default_data_file)
         browse_button = QPushButton("浏览...")
         browse_button.setFixedWidth(80)
@@ -1538,9 +1579,42 @@ class BeamCalculationGUI(QMainWindow):
             # 添加到section_data列表
             self.section_data.append(default_data)
             
+            # 计算Mu值，与其他截面显示一致
+            mu_value = 0.0
+            mu_label = "Mu"
+            rebar_pos = default_data.get("受拉钢筋位置", "梁底")
+            try:
+                # 准备计算参数
+                from concrete.core.beam_utils import prepare_calculation_data
+                # 创建临时DataFrame进行计算
+                temp_df = pd.DataFrame([default_data])
+                param, _ = prepare_calculation_data(temp_df)
+                if param:
+                    item = param[0]
+                    # 调用计算函数
+                    x, xb, ξ, ξb, Mu, M_out, rs_ratio, report, error_msg = calculate_single_item(item, new_idx, 1)
+                    if not error_msg:
+                        # 确定抗弯承载力的显示名称
+                        is_seismic = default_data.get("是否地震作用组合", 0)
+                        mu_label = "MuE" if is_seismic == 1 else "Mu"
+                        mu_value = M_out if is_seismic == 1 else Mu
+            except Exception:
+                # 计算失败时使用默认值
+                pass
+            
             # 更新截面列表
-            list_text = f"{new_idx+1} {new_sec_num}（梁底）"
+            list_text = f"{new_idx+1} {new_sec_num}（{rebar_pos}）{mu_label}={mu_value:.1f}"
             self.section_list.addItem(list_text)
+            
+            # 保存列表项数据
+            self.list_items_data.append({
+                "index": new_idx,
+                "sec_num": new_sec_num,
+                "rebar_pos": rebar_pos,
+                "mu_value": mu_value,
+                "mu_label": mu_label,
+                "list_text": list_text
+            })
             
             # 自动选择新添加的数据
             self.section_list.setCurrentRow(new_idx)
@@ -1576,12 +1650,51 @@ class BeamCalculationGUI(QMainWindow):
                 del self.section_data[index]
                 self.section_list.takeItem(index)
                 
-                # 更新列表项的显示文本（重新编号，保持钢筋位置提示）
+                # 同步更新list_items_data
+                if index < len(self.list_items_data):
+                    del self.list_items_data[index]
+                
+                # 更新列表项的显示文本（重新编号，保持钢筋位置提示和Mu值）
                 for i in range(self.section_list.count()):
                     item = self.section_list.item(i)
                     new_sec_num = self.section_data[i].get("sec_num", self.section_data[i].get("截面编号", f"截面{i+1}"))
                     rebar_pos = self.section_data[i].get("受拉钢筋位置", "梁底")
-                    item.setText(f"{i+1} {new_sec_num}（{rebar_pos}）")
+                    
+                    # 重新计算Mu值
+                    mu_value = 0.0
+                    mu_label = "Mu"
+                    try:
+                        # 准备计算参数
+                        from concrete.core.beam_utils import prepare_calculation_data
+                        # 创建临时DataFrame进行计算
+                        temp_df = pd.DataFrame([self.section_data[i]])
+                        param, _ = prepare_calculation_data(temp_df)
+                        if param:
+                            item_data = param[0]
+                            # 调用计算函数
+                            x, xb, ξ, ξb, Mu, M_out, rs_ratio, report, error_msg = calculate_single_item(item_data, i, 1)
+                            if not error_msg:
+                                # 确定抗弯承载力的显示名称
+                                is_seismic = self.section_data[i].get("是否地震作用组合", 0)
+                                mu_label = "MuE" if is_seismic == 1 else "Mu"
+                                mu_value = M_out if is_seismic == 1 else Mu
+                    except Exception:
+                        # 计算失败时使用默认值
+                        pass
+                    
+                    # 更新列表项文本
+                    item.setText(f"{i+1} {new_sec_num}（{rebar_pos}）{mu_label}={mu_value:.1f}")
+                    
+                    # 更新列表项数据
+                    if i < len(self.list_items_data):
+                        self.list_items_data[i].update({
+                            "index": i,
+                            "sec_num": new_sec_num,
+                            "rebar_pos": rebar_pos,
+                            "mu_value": mu_value,
+                            "mu_label": mu_label,
+                            "list_text": f"{i+1} {new_sec_num}（{rebar_pos}）{mu_label}={mu_value:.1f}"
+                        })
                 
                 # 如果还有数据，自动选中被删除截面上面的截面
                 if self.section_data:
@@ -1631,10 +1744,42 @@ class BeamCalculationGUI(QMainWindow):
                 # 添加到section_data列表
                 self.section_data.append(copied_data)
                 
-                # 更新截面列表
+                # 计算Mu值，与其他截面显示一致
+                mu_value = 0.0
+                mu_label = "Mu"
                 rebar_pos = copied_data.get("受拉钢筋位置", "梁底")
-                list_text = f"{new_idx+1} {original_sec_num}（{rebar_pos}）"
+                try:
+                    # 准备计算参数
+                    from concrete.core.beam_utils import prepare_calculation_data
+                    # 创建临时DataFrame进行计算
+                    temp_df = pd.DataFrame([copied_data])
+                    param, _ = prepare_calculation_data(temp_df)
+                    if param:
+                        item = param[0]
+                        # 调用计算函数
+                        x, xb, ξ, ξb, Mu, M_out, rs_ratio, report, error_msg = calculate_single_item(item, new_idx, 1)
+                        if not error_msg:
+                            # 确定抗弯承载力的显示名称
+                            is_seismic = copied_data.get("是否地震作用组合", 0)
+                            mu_label = "MuE" if is_seismic == 1 else "Mu"
+                            mu_value = M_out if is_seismic == 1 else Mu
+                except Exception:
+                    # 计算失败时使用默认值
+                    pass
+                
+                # 更新截面列表
+                list_text = f"{new_idx+1} {original_sec_num}（{rebar_pos}）{mu_label}={mu_value:.1f}"
                 self.section_list.addItem(list_text)
+                
+                # 保存列表项数据
+                self.list_items_data.append({
+                    "index": new_idx,
+                    "sec_num": original_sec_num,
+                    "rebar_pos": rebar_pos,
+                    "mu_value": mu_value,
+                    "mu_label": mu_label,
+                    "list_text": list_text
+                })
                 
                 # 自动选择新添加的数据
                 self.section_list.setCurrentRow(new_idx)
@@ -1702,8 +1847,7 @@ class BeamCalculationGUI(QMainWindow):
         self.batch_button.clicked.connect(self.calculate_batch)
         
         # 只有在开发模式下显示版本号更新按钮
-        import os
-        if os.environ.get("DEV_MODE") == "1":
+        if is_development_mode():
             # 添加分隔线
             separator = QFrame()
             separator.setFrameShape(QFrame.VLine)
