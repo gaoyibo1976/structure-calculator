@@ -133,6 +133,8 @@ def prepare_calculation_data(df_input):
         result_item["fyc_grade_col"] = row.get("受压钢筋强度设计值", row.get("受压钢筋设计值fyc", ""))
         result_item["ast_col"] = row["受拉钢筋as"]
         result_item["asc_col"] = row["受压钢筋as"]
+        result_item["c_col"] = row.get("保护层厚度c", 20)
+        result_item["dv_col"] = row.get("箍筋直径dv", 10)
         
         # 初始化计算结果列为None
         result_item["x_col"] = None
@@ -187,7 +189,9 @@ def prepare_calculation_data(df_input):
             # 是平法标注，需要计算面积
             try:
                 from concrete.core.rebar_thickness import calc_core
-                res = calc_core(str(ast_value), c=20, dv=10, sn=25, isbottom=(rebar_t_pos_param == "bottom"))
+                c_value = row.get("保护层厚度c", 20)
+                dv_value = row.get("箍筋直径dv", 10)
+                res = calc_core(str(ast_value), c=c_value, dv=dv_value, sn=25, isbottom=(rebar_t_pos_param == "bottom"))
                 ast_calc = res[0]
             except Exception:
                 # 如果平法标注解析失败，使用原始值
@@ -213,7 +217,9 @@ def prepare_calculation_data(df_input):
             # 是平法标注，需要计算面积
             try:
                 from concrete.core.rebar_thickness import calc_core
-                res = calc_core(str(asc_value), c=20, dv=10, sn=25, isbottom=False)
+                c_value = row.get("保护层厚度c", 20)
+                dv_value = row.get("箍筋直径dv", 10)
+                res = calc_core(str(asc_value), c=c_value, dv=dv_value, sn=25, isbottom=False)
                 asc_calc = res[0]
             except Exception:
                 # 如果平法标注解析失败，使用原始值
@@ -249,8 +255,7 @@ def prepare_calculation_data(df_input):
                 row.get("b", row.get("截面宽度b", 0)), row.get("h", row.get("梁高h", 0)), 
                 row.get("bf", row.get("受压翼缘宽度bf", 0)), row.get("hf", row.get("受压翼缘厚度hf", 0)),
                 fcuk, fy_value, fyc_value,
-                ast_calc, row["受拉钢筋as"],
-                asc_calc, row["受压钢筋as"], row["结构重要性系数γ0"]
+                ast_calc, row["受拉钢筋as"], row["保护层厚度c"], row["箍筋直径dv"], row["结构重要性系数γ0"]
             ]
         }
         param.append(param_item)

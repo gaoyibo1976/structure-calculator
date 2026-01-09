@@ -426,6 +426,26 @@ class BeamCalculationGUI(QMainWindow):
         as_t_layout.addWidget(self.as_t_input)
         left_layout.addLayout(as_t_layout)
         
+        # 保护层厚度
+        c_layout = QHBoxLayout()
+        c_label = QLabel("保护层厚度 c (mm):")
+        self.c_input = QLineEdit("20")
+        self.c_input.setFixedWidth(120)
+        self.c_input.textChanged.connect(self.save_current_params_to_data)
+        c_layout.addWidget(c_label)
+        c_layout.addWidget(self.c_input)
+        left_layout.addLayout(c_layout)
+        
+        # 箍筋直径
+        dv_layout = QHBoxLayout()
+        dv_label = QLabel("箍筋直径 dv (mm):")
+        self.dv_input = QLineEdit("10")
+        self.dv_input.setFixedWidth(120)
+        self.dv_input.textChanged.connect(self.save_current_params_to_data)
+        dv_layout.addWidget(dv_label)
+        dv_layout.addWidget(self.dv_input)
+        left_layout.addLayout(dv_layout)
+        
         # 受拉钢筋位置（梁顶或梁底）
         as_t_pos_layout = QHBoxLayout()
         as_t_pos_label = QLabel("受拉钢筋位置:")
@@ -601,7 +621,9 @@ class BeamCalculationGUI(QMainWindow):
         
         if is_flat:
             # 是平法标注，自动计算as'
-            area_value, as_value = calc_core(area_str, c=20, dv=10, sn=25, isbottom=(rebar_pos_param == "bottom"))
+            c_value = float(self.c_input.text())
+            dv_value = float(self.dv_input.text())
+            area_value, as_value = calc_core(area_str, c=c_value, dv=dv_value, sn=25, isbottom=(rebar_pos_param == "bottom"))
             
             # 自动计算as'，禁用as'输入框
             self.as_c_input.setText(str(as_value))
@@ -690,7 +712,9 @@ class BeamCalculationGUI(QMainWindow):
         
         if is_flat:
             # 是平法标注，自动计算as
-            area_value, as_value = calc_core(area_str, c=20, dv=10, sn=25, isbottom=(rebar_pos_param == "bottom"))
+            c_value = float(self.c_input.text())
+            dv_value = float(self.dv_input.text())
+            area_value, as_value = calc_core(area_str, c=c_value, dv=dv_value, sn=25, isbottom=(rebar_pos_param == "bottom"))
             self.as_t_input.setText(str(as_value))
             self.as_t_input.setEnabled(False)
         else:
@@ -1261,6 +1285,10 @@ class BeamCalculationGUI(QMainWindow):
         # 更新结构重要性系数
         self.gamma0_input.setText(str(data.get("结构重要性系数γ0", data.get("γ0", data.get("gamma0", data.get("结构重要性系数", 1.0))))))
         
+        # 更新保护层厚度和箍筋直径
+        self.c_input.setText(str(data.get("保护层厚度c", data.get("c", 20))))
+        self.dv_input.setText(str(data.get("箍筋直径dv", data.get("dv", 10))))
+        
         # 确保所有控件都更新完成
         self.status_bar.showMessage(f"已更新截面参数: {sec_num}")    
     
@@ -1286,6 +1314,10 @@ class BeamCalculationGUI(QMainWindow):
                 bf = float(self.bf_input.text())
                 hf = float(self.hf_input.text())
                 fcuk = float(self.fcuk_input.text())
+                
+                # 保护层厚度和箍筋直径
+                c = float(self.c_input.text())
+                dv = float(self.dv_input.text())
                 
                 # 受拉钢筋强度等级或设计值，使用currentText()而不是text()
                 fy_input = self.fy_input.currentText().strip()
@@ -1323,7 +1355,9 @@ class BeamCalculationGUI(QMainWindow):
                     if len(ast_str) > 0:
                         # 根据钢筋位置决定是否反转顺序
                         rebar_pos_param = "top" if as_t_pos == "梁顶" else "bottom"
-                        ast, ast_as = calc_core(ast_str, c=20, dv=10, sn=25, isbottom=(rebar_pos_param == "bottom"))
+                        c_value = float(self.c_input.text())
+                        dv_value = float(self.dv_input.text())
+                        ast, ast_as = calc_core(ast_str, c=c_value, dv=dv_value, sn=25, isbottom=(rebar_pos_param == "bottom"))
                     else:
                         ast = 0.0
                 else:
@@ -1396,7 +1430,9 @@ class BeamCalculationGUI(QMainWindow):
                     "受拉钢筋面积As_原始": ast_str,
                     "受压钢筋面积As": asc,
                     "受压钢筋as": as_c,
-                    "受压钢筋面积As_原始": asc_str
+                    "受压钢筋面积As_原始": asc_str,
+                    "保护层厚度c": c,
+                    "箍筋直径dv": dv
                 })
             
                 # 更新section_data
@@ -1924,7 +1960,9 @@ class BeamCalculationGUI(QMainWindow):
             if ast_is_flat:
                 # 是平法标注，需要计算面积
                 if len(ast_str) > 0:
-                    ast, ast_as = calc_core(ast_str, c=20, dv=10, sn=25, isbottom=(rebar_pos_param == "bottom"))
+                    c_value = float(self.c_input.text())
+                    dv_value = float(self.dv_input.text())
+                    ast, ast_as = calc_core(ast_str, c=c_value, dv=dv_value, sn=25, isbottom=(rebar_pos_param == "bottom"))
                 else:
                     ast = 0.0
             else:
