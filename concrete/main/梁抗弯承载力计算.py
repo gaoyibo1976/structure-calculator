@@ -274,8 +274,15 @@ class BeamCalculationGUI(QMainWindow):
         # 保存当前参数到section_data
         # 暂时注释掉自动保存
         # self.save_current_params_to_data()
-        # 执行单截面计算
-        self.calculate_single()
+    
+    def on_c_or_dv_changed(self):
+        """保护层厚度或箍筋直径变化时的处理"""
+        # 触发受拉钢筋as重新计算
+        self.on_ast_input_changed()
+        # 触发受压钢筋as'重新计算
+        self.on_asc_input_changed()
+        # 保存当前参数到section_data
+        self.save_current_params_to_data()
     
     def create_left_panel(self, parent_layout):
         """创建左侧参数面板"""
@@ -431,7 +438,7 @@ class BeamCalculationGUI(QMainWindow):
         c_label = QLabel("保护层厚度 c (mm):")
         self.c_input = QLineEdit("20")
         self.c_input.setFixedWidth(120)
-        self.c_input.textChanged.connect(self.save_current_params_to_data)
+        self.c_input.textChanged.connect(self.on_c_or_dv_changed)
         c_layout.addWidget(c_label)
         c_layout.addWidget(self.c_input)
         left_layout.addLayout(c_layout)
@@ -441,7 +448,7 @@ class BeamCalculationGUI(QMainWindow):
         dv_label = QLabel("箍筋直径 dv (mm):")
         self.dv_input = QLineEdit("10")
         self.dv_input.setFixedWidth(120)
-        self.dv_input.textChanged.connect(self.save_current_params_to_data)
+        self.dv_input.textChanged.connect(self.on_c_or_dv_changed)
         dv_layout.addWidget(dv_label)
         dv_layout.addWidget(self.dv_input)
         left_layout.addLayout(dv_layout)
@@ -1856,7 +1863,8 @@ class BeamCalculationGUI(QMainWindow):
             
             # 显示保存成功信息
             self.status_bar.showMessage(f"数据已成功保存到文件: {file_path}")
-            self.result_text.append(f"数据已成功保存到文件: {file_path}\n")
+            # 不在结果文本框中显示保存信息
+            # self.result_text.append(f"数据已成功保存到文件: {file_path}\n")
             
         except Exception as e:
             error_msg = f"保存数据到文件失败: {str(e)}"
