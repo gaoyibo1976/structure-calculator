@@ -1,9 +1,8 @@
 """材料参数模块"""
-from typing import Dict, Union
 import numpy as np
 
 # 规范等级fc/ft/Ec字典
-CONC_PARAMS: Dict[int, Dict[str, float]] = {
+CONC_PARAMS = {
     15: {"fc": 7.2, "ft": 0.91, "Ec": 22000},
     20: {"fc": 9.6, "ft": 1.10, "Ec": 25500},
     25: {"fc": 11.9, "ft": 1.27, "Ec": 28000},
@@ -21,17 +20,17 @@ CONC_PARAMS: Dict[int, Dict[str, float]] = {
 }
 
 # 规范等级变异系数δ字典
-CONC_DELTA: Dict[int, float] = {
+CONC_DELTA = {
     15: 0.21, 20: 0.18, 25: 0.16, 30: 0.14, 35: 0.13, 40: 0.12,
     45: 0.11, 50: 0.10, 55: 0.09, 60: 0.08, 65: 0.07, 70: 0.07,
     75: 0.07, 80: 0.07
 }
 
 # 混凝土分项系数
-γc: float = 1.4
+γc = 1.4
 
 # 钢筋基础参数（根据GB 50010-2010规范）
-REBAR_PARAMS: Dict[str, Dict[str, float]] = {
+REBAR_PARAMS = {
     "HPB300": {"fy": 270, "fyc": 270, "Es": 2.1e5, "fyk": 300, "fstk": 420},
     "HRB335": {"fy": 300, "fyc": 300, "Es": 2.0e5, "fyk": 335, "fstk": 455},
     "HRB400": {"fy": 360, "fyc": 360, "Es": 2.0e5, "fyk": 400, "fstk": 540},
@@ -42,7 +41,7 @@ REBAR_PARAMS: Dict[str, Dict[str, float]] = {
 }
 
 
-def get_conc_params(grade: Union[int, float]) -> Dict[str, float]:
+def get_conc_params(grade):
     """
     获取混凝土设计参数
     
@@ -104,7 +103,7 @@ def get_conc_params(grade: Union[int, float]) -> Dict[str, float]:
     return {"fc": fc, "ft": ft, "Ec": Ec, "α1": α1, "β1": β1}
 
 
-def get_rebar_params(grade) -> Dict[str, float]:
+def get_rebar_params(grade):
     """
     获取钢筋的指标字典（根据钢筋牌号）
     :param grade: 钢筋牌号（如"HRB400"，兼容小写）
@@ -123,7 +122,7 @@ def get_rebar_params(grade) -> Dict[str, float]:
     return REBAR_PARAMS[grade_str].copy()
 
 
-def get_rebar_params_by_fy(fy: float) -> Dict[str, float]:
+def get_rebar_params_by_fy(fy):
     """
     根据强度设计值获取钢筋参数
     :param fy: 钢筋强度设计值
@@ -138,7 +137,7 @@ def get_rebar_params_by_fy(fy: float) -> Dict[str, float]:
     raise ValueError(f"钢筋强度设计值{fy}不在规范中！规范支持的设计值：{valid_fy_values}")
 
 
-def get_params(conc_grade: Union[int, float], rebar_grade) -> Dict[str, float]:
+def get_material_params(conc_grade, rebar_grade):
     """
     获取材料参数（混凝土和钢筋）并计算相对界限受压区高度ξb
     
@@ -151,6 +150,7 @@ def get_params(conc_grade: Union[int, float], rebar_grade) -> Dict[str, float]:
             - 混凝土参数：fc, ft, Ec, α1, β1
             - 钢筋参数：fy, fyc, Es, fyk, fstk
             - 相对界限受压区高度：ξb
+            - 混凝土极限压应变：εcu
             
     Raises:
         TypeError: 当输入类型不正确时抛出异常
@@ -167,12 +167,12 @@ def get_params(conc_grade: Union[int, float], rebar_grade) -> Dict[str, float]:
     else:
         raise TypeError("钢筋等级应为字符串牌号（如'HRB400'）或数值设计值（如360）")
     
+    # 计算混凝土极限压应变εcu
+    # εcu = 0.0033 - (fc - 50) * 0.0001
+    εcu = 0.0033 - (conc_params["fc"] - 50) * 0.0001
+    
     # 计算相对界限受压区高度ξb
     # ξb = β1 / (1 + fy / (Es * εcu))
-    # 其中εcu = 0.0033 - (fc - 50) * 0.0001
-    # 根据GB 50010-2010规范，简化计算公式
-    εcu = 0.0033 - (conc_params["fc"] - 50) * 0.0001
-    εcu = max(εcu, 0.0033)  # 限制最小值
     ξb = conc_params["β1"] / (1 + rebar_params["fy"] / (rebar_params["Es"] * εcu))
     ξb = round(ξb, 3)
     
@@ -181,6 +181,7 @@ def get_params(conc_grade: Union[int, float], rebar_grade) -> Dict[str, float]:
     all_params.update(conc_params)
     all_params.update(rebar_params)
     all_params["ξb"] = ξb
+    all_params["εcu"] = εcu
     
     return all_params
 
@@ -195,5 +196,5 @@ if __name__ == "__main__":
     print("HRBF500指标：", get_rebar_params("HRBF500"))
     print("设计值360的指标：", get_rebar_params_by_fy(360))
     print()
-    print("C30 + HRB400完整参数：", get_params(30, "HRB400"))
-    print("C40 + 360完整参数：", get_params(40, 360))
+    print("C30 + HRB400完整参数：", get_material_params(30, "HRB400"))
+    print("C40 + 360完整参数：", get_material_params(40, 360))

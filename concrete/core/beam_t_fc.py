@@ -1,21 +1,16 @@
 """T形截面梁抗弯承载力计算模块
 依据：GB 50010-2010
 """
-from typing import Tuple
-from common.utils import solve_quadratic_equation
+import numpy as np
 from common.exceptions import CalculationError, ParameterError, MaterialError, GeometryError
 from .beam_rect_fc import (
     beam_rect_fc,
-    get_material_params,
     calculate_axial_balance_check
 )
-
-# 混凝土极限压应变（规范定值）
-εcu: float = 0.0033
+from . import material_params
 
 
-def beam_t_fc(b: float, h: float, bf: float, hf: float, fcuk: float, fy: float, 
-              fyc: float, Ast: float, ast: float, Asc: float, asc: float, γ0: float) -> Tuple[str, float, float, float, float, float, float, float, str]:
+def beam_t_fc(b, h, bf, hf, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0):
     """
     T形截面梁抗弯承载力计算
     :param b: 腹板宽度(mm)
@@ -59,7 +54,21 @@ def beam_t_fc(b: float, h: float, bf: float, hf: float, fcuk: float, fy: float,
 
     # ========== 2. 获取材料参数 ==========
     try:
-        (fc, ft, Ec, α1, β1), (fy, Es, ξb), fyc = get_material_params(fcuk, fy, fyc)
+        params = material_params.get_material_params(fcuk, fy)
+        fc = params["fc"]
+        ft = params["ft"]
+        Ec = params["Ec"]
+        α1 = params["α1"]
+        β1 = params["β1"]
+        fy = params["fy"]
+        Es = params["Es"]
+        ξb = params["ξb"]
+        εcu = params["εcu"]
+        
+        if isinstance(fyc, str):
+            fyc = material_params.get_rebar_params(fyc)["fy"]
+        else:
+            fyc = material_params.get_rebar_params_by_fy(fyc)["fy"]
     except Exception as e:
         raise MaterialError(f"获取材料参数失败: {str(e)}", parameter=f"fcuk={fcuk}, fy={fy}, fyc={fyc}")
 
@@ -96,8 +105,10 @@ def beam_t_fc(b: float, h: float, bf: float, hf: float, fcuk: float, fy: float,
                 b1 = α1 * fc * (bf - b) * hf + fyc * Asc + Es * εcu * Ast
                 c1 = -Es * εcu * β1 * h0 * Ast
                 
-                # 使用公共函数解二次方程
-                x = solve_quadratic_equation(a1, b1, c1)
+                # 使用np.roots解二次方程
+                roots = np.roots([a1, b1, c1])
+                # 选择正实根
+                x = max(r.real for r in roots if abs(r.imag) < 1e-10 and r.real > 0)
                 
                 if x <= 0:
                     raise CalculationError("超筋截面计算失败，受压区高度无效", parameter=f"x={x}")

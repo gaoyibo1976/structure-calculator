@@ -1,57 +1,12 @@
 """矩形截面梁抗弯承载力计算模块
 依据：GB 50010-2010
 """
-from typing import Tuple, Dict
-from common.utils import solve_quadratic_equation
+import numpy as np
 from common.exceptions import CalculationError, ParameterError, MaterialError, GeometryError
 from . import material_params
 
-# 混凝土极限压应变（规范定值）
-εcu: float = 0.0033
 
-
-def get_material_params(fcuk: float, fy: float, fyc: float) -> Tuple[Tuple[float, float, float, float, float], Tuple[float, float, float], float]:
-    """
-    获取混凝土和钢筋的材料参数
-    :param fcuk: 混凝土立方体抗压强度等级值（如30,40）
-    :param fy: 受拉钢筋强度等级（如"HRB400"）或设计值（如360）
-    :param fyc: 受压钢筋强度等级（如"HRB400"）或设计值（如360）
-    :return: tuple - (混凝土参数, 受拉钢筋参数, 受压钢筋参数)
-             混凝土参数: (fc, ft, Ec, α1, β1)
-             受拉钢筋参数: (fy, Es, ξb)
-             受压钢筋参数: fyc
-    """
-    # 获取混凝土参数
-    conc: Dict[str, float] = material_params.get_conc_params(fcuk)
-    fc: float = conc["fc"]
-    ft: float = conc["ft"]
-    Ec: float = conc["Ec"]
-    α1: float = conc["α1"]
-    β1: float = conc["β1"]
-    
-    # 处理钢筋参数
-    # 判断fy和fyc的类型，选择合适的函数
-    if isinstance(fy, str):
-        rt = material_params.get_rebar_params(fy)
-    else:
-        rt = material_params.get_rebar_params_by_fy(fy)
-    fy = rt["fy"]
-    Es = rt["Es"]
-    
-    if isinstance(fyc, str):
-        rc = material_params.get_rebar_params(fyc)
-    else:
-        rc = material_params.get_rebar_params_by_fy(fyc)
-    fyc = rc["fy"]
-    
-    # 计算ξb（界限相对受压区高度）
-    # 公式：ξb = β1 / (1 + fy/(Es*εcu))
-    ξb: float = β1 / (1 + fy / (Es * εcu))
-    
-    return (fc, ft, Ec, α1, β1), (fy, Es, ξb), fyc
-
-
-def calculate_axial_balance_check(σs: float, Ast: float, α1: float, fc: float, b: float, x: float, σsc: float, Asc: float, additional_force: float = 0) -> str:
+def calculate_axial_balance_check(σs, Ast, α1, fc, b, x, σsc, Asc, additional_force=0):
     """
     轴力平衡校验
     :param σs: 受拉钢筋应力(N/mm²)
@@ -65,15 +20,15 @@ def calculate_axial_balance_check(σs: float, Ast: float, α1: float, fc: float,
     :param additional_force: 附加力（用于T形截面的翼缘部分）
     :return: str - 校验结果
     """
-    balance: float = σs * Ast - α1 * fc * b * x - σsc * Asc - additional_force
+    balance = σs * Ast - α1 * fc * b * x - σsc * Asc - additional_force
     if abs(balance) < 0.001:
         return "✓轴力平衡校验通过!"
     else:
         return "×轴力平衡校验未通过!"
 
 
-def beam_rect_fc(b: float, h: float, fcuk: float, fy: float, fyc: float, 
-                 Ast: float, ast: float, Asc: float, asc: float, γ0: float) -> Tuple[float, float, float, float, float, float, float, str]:
+def beam_rect_fc(b, h, fcuk, fy, fyc, 
+                 Ast, ast, Asc, asc, γ0):
     """
     矩形截面梁抗弯承载力计算
     :param b: 腹板宽度(mm)
@@ -112,7 +67,21 @@ def beam_rect_fc(b: float, h: float, fcuk: float, fy: float, fyc: float,
 
     # ========== 2. 获取材料参数 ==========
     try:
-        (fc, ft, Ec, α1, β1), (fy, Es, ξb), fyc = get_material_params(fcuk, fy, fyc)
+        params = material_params.get_material_params(fcuk, fy)
+        fc = params["fc"]
+        ft = params["ft"]
+        Ec = params["Ec"]
+        α1 = params["α1"]
+        β1 = params["β1"]
+        fy = params["fy"]
+        Es = params["Es"]
+        ξb = params["ξb"]
+        εcu = params["εcu"]
+        
+        if isinstance(fyc, str):
+            fyc = material_params.get_rebar_params(fyc)["fy"]
+        else:
+            fyc = material_params.get_rebar_params_by_fy(fyc)["fy"]
     except Exception as e:
         raise MaterialError(f"获取材料参数失败: {str(e)}", parameter=f"fcuk={fcuk}, fy={fy}, fyc={fyc}")
 
@@ -143,11 +112,10 @@ def beam_rect_fc(b: float, h: float, fcuk: float, fy: float, fyc: float,
                 σsc = (fy * Ast - α1 * fc * b * x) / Asc if Asc > 0 else 0
                 Mu = α1 * fc * b * 2 * asc * (h0 - asc) / 1e6 + σsc * Asc * (h0 - asc) / 1e6
         elif x > xb:
-            a1 = α1 * fc * b
-            b1 = fyc * Asc + Es * εcu * Ast
-            c1 = -Es * εcu * β1 * h0 * Ast
-            # 使用公共函数解二次方程
-            x = solve_quadratic_equation(a1, b1, c1)
+            # 使用np.roots解二次方程
+            roots = np.roots([a1, b1, c1])
+            # 选择正实根
+            x = max(r.real for r in roots if abs(r.imag) < 1e-10 and r.real > 0)
             
             if x <= 0:
                 raise CalculationError("超筋截面计算失败，受压区高度无效", parameter=f"x={x}")
