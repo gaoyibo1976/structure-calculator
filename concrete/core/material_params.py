@@ -78,10 +78,10 @@ def get_conc_params(grade):
         params["α1"] = α1
         params["β1"] = β1
         # 计算混凝土极限压应变εcu和εc0
-        εc0 = min(0.002, 0.0002 + 0.5 * (grade - 50) * 1e-5)
+        ε0 = min(0.002, 0.0002 + 0.5 * (grade - 50) * 1e-5)
         εcu = min(0.0033, 0.0033 - (grade - 50) * 1e-5)
         params["εcu"] = εcu
-        params["εc0"] = εc0
+        params["ε0"] = ε0
         return params
     
     # 非标等级：全公式算
@@ -108,9 +108,9 @@ def get_conc_params(grade):
     # 计算混凝土极限压应变εcu（根据GB 50010-2010表6.2.1）
     # εcu = 0.0033 - (fcuk - 50) × 0.0001
     # 其中 fcuk 为混凝土立方体抗压强度标准值（如C30为30）
-    εc0 = min(0.002, 0.0002 + 0.5 * (fcuk - 50) * 1e-5)
-    εcu = min(0.0033, 0.0033 - (fcuk - 50) * 1e-5)
-    return {"fc": fc, "ft": ft, "Ec": Ec, "α1": α1, "β1": β1, "εcu": εcu, "εc0": εc0}
+    ε0 = min(0.002, 0.0002 + 0.5 * (grade - 50) * 1e-5)
+    εcu = min(0.0033, 0.0033 - (grade - 50) * 1e-5)
+    return {"fc": fc, "ft": ft, "Ec": Ec, "α1": α1, "β1": β1, "εcu": εcu, "ε0": ε0}
 
 
 
@@ -171,7 +171,7 @@ def get_material_params(conc_grade, rebar_grade):
     conc_params = get_conc_params(conc_grade)
     β1 = conc_params["β1"]
     εcu = conc_params["εcu"]
-    εc0 = conc_params["εc0"]
+    ε0 = conc_params["ε0"]
    
        
     # 获取钢筋参数（支持牌号和设计值）
@@ -201,6 +201,7 @@ def get_material_params(conc_grade, rebar_grade):
     all_params.update(rebar_params)
     all_params["ξb"] = ξb
     all_params["εcu"] = εcu
+    all_params["ε0"] = ε0
     
     return all_params
 
