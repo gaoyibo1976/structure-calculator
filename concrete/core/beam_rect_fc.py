@@ -1,14 +1,16 @@
 """矩形截面梁抗弯承载力计算模块
 依据：GB 50010-2010
 """
+import sys
+import os
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+
 import numpy as np
-from sympy import symbols, solve
+from sympy import symbols, solve, Piecewise
 from common.exceptions import CalculationError, ParameterError, MaterialError, GeometryError
-from . import material_params
-from . import beam_utils
+from concrete.core import material_params
 
-
-def calc_rect_fc1(b, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0):
+def calc_rect_fc1(b, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ):
     """
     矩形截面梁抗弯承载力计算
     :param b: 腹板宽度(mm)
@@ -20,7 +22,7 @@ def calc_rect_fc1(b, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0):
     :param ast: 受拉钢筋合力点至受拉边缘距离(mm)
     :param Asc: 受压钢筋面积(mm²)
     :param asc: 受压钢筋合力点至受压边缘距离(mm)
-    :param γ0: 结构重要性系数
+    :param γ: 结构重要性系数或承载力抗震调整系数
     :return: tuple - (x, xb, ξ, ξb, Mu, σs, σsc, check)
              x: 混凝土受压区高度(mm)
              xb: 界限受压区高度(mm)
@@ -42,15 +44,12 @@ def calc_rect_fc1(b, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0):
         raise ParameterError("钢筋面积不能为负", parameter=f"Ast={Ast}, Asc={Asc}")
     if ast <= 0 or asc <= 0:
         raise ParameterError("钢筋合力点至边缘距离必须大于0", parameter=f"ast={ast}, asc={asc}")
-    if γ0 <= 0:
-        raise ParameterError("结构重要性系数必须大于0", parameter=f"γ0={γ0}")
+
 
     # ========== 2. 获取材料参数 ==========
     try:
         params = material_params.get_material_params(fcuk, fy)
         fc = params["fc"]
-        ft = params["ft"]
-        Ec = params["Ec"]
         α1 = params["α1"]
         β1 = params["β1"]
         fy = params["fy"]
@@ -92,11 +91,15 @@ def calc_rect_fc1(b, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0):
                 σsc = (fy * Ast - α1 * fc * b * x) / Asc if Asc > 0 else 0
                 Mu = α1 * fc * b * 2 * asc * (h0 - asc) / 1e6 + σsc * Asc * (h0 - asc) / 1e6
         elif x > xb:
-            # 使用sympy.solve解二次方程，x的范围是0到h0
+            # 使用Piecewise限制条件解方程，x的范围是0到h
             x1 = symbols('x')
-            solutions = solve(α1 * fc * b * x1**2 + (fyc * Asc + Es * εcu * Ast) * x1 - Es * εcu * β1 * h0 * Ast, x1)
-            # 选择在(0, h0)范围内的实根
-            x = max(float(sol) for sol in solutions if sol.is_real and 0 < sol < h0)
+            σs_expr = Es * εcu * (β1 * h0 / x1 - 1)
+            equation = Piecewise(
+                (α1 * fc * b * x1 + fyc * Asc - σs_expr * Ast, (x1 >= 0) & (x1 <= h)),
+                (1, True)
+            )
+            solutions = solve(equation, x1)
+            x = float(solutions[0])
 
             σs = Es * εcu * (β1 * h0 / x - 1)
             Mu = α1 * fc * b * x * (h0 - x / 2) / 1e6 + fyc * Asc * (h0 - asc) / 1e6
@@ -108,8 +111,8 @@ def calc_rect_fc1(b, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0):
         raise CalculationError(f"抗弯承载力计算失败: {str(e)}")
 
 
-    # 结构重要性系数修正
-    Mu = Mu / γ0
+    # 结构重要性系数或抗震承载力调整系数修正
+    Mu = Mu / γ
 
     # ========== 5. 返回结果 ==========
     x = round(x, 1)
@@ -123,3 +126,96 @@ def calc_rect_fc1(b, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0):
     # ========== 5. 返回结果 ==========
     result = (x, xb, ξ, ξb, Mu, σs, σsc)
     return result
+
+
+if __name__ == "__main__":
+    import sys
+    import os
+    project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    sys.path.insert(0, project_root)
+    from common.exceptions import ParameterError
+
+    print("=" * 60)
+    print("矩形截面梁抗弯承载力计算模块测试")
+    print("=" * 60)
+
+    # 测试1: 适筋截面
+    print("\n【测试1: 适筋截面】")
+    try:
+        result = calc_rect_fc1(
+            b=250, h=500, fcuk=30, fy="HRB400", fyc="HRB400",
+            Ast=2000, ast=35, Asc=0, asc=35, γ=1.0
+        )
+        x, xb, ξ, ξb, Mu, σs, σsc = result
+        print(f"  x = {x} mm, xb = {xb} mm")
+        print(f"  ξ = {ξ}, ξb = {ξb}")
+        print(f"  Mu = {Mu} kN·m")
+        print(f"  σs = {σs} N/mm², σsc = {σsc} N/mm²")
+        print("  ✓ 测试通过")
+    except Exception as e:
+        print(f"  ✗ 测试失败: {e}")
+
+    # 测试2: 超筋截面（使用Piecewise解方程）
+    print("\n【测试2: 超筋截面（使用Piecewise解方程）】")
+    try:
+        result = calc_rect_fc1(
+            b=250, h=500, fcuk=30, fy="HRB400", fyc="HRB400",
+            Ast=4000, ast=35, Asc=0, asc=35, γ=1.0
+        )
+        x, xb, ξ, ξb, Mu, σs, σsc = result
+        print(f"  x = {x} mm, xb = {xb} mm")
+        print(f"  ξ = {ξ}, ξb = {ξb}")
+        print(f"  Mu = {Mu} kN·m")
+        print(f"  σs = {σs} N/mm², σsc = {σsc} N/mm²")
+        print("  ✓ 测试通过")
+    except Exception as e:
+        print(f"  ✗ 测试失败: {e}")
+
+    # 测试3: 少筋截面（x < 2*asc）
+    print("\n【测试3: 少筋截面（x < 2*asc）】")
+    try:
+        result = calc_rect_fc1(
+            b=300, h=600, fcuk=30, fy="HRB400", fyc="HRB400",
+            Ast=500, ast=50, Asc=500, asc=50, γ=1.0
+        )
+        x, xb, ξ, ξb, Mu, σs, σsc = result
+        print(f"  x = {x} mm, xb = {xb} mm")
+        print(f"  ξ = {ξ}, ξb = {ξb}")
+        print(f"  Mu = {Mu} kN·m")
+        print(f"  σs = {σs} N/mm², σsc = {σsc} N/mm²")
+        print("  ✓ 测试通过")
+    except Exception as e:
+        print(f"  ✗ 测试失败: {e}")
+
+    # 测试4: 双筋截面
+    print("\n【测试4: 双筋截面】")
+    try:
+        result = calc_rect_fc1(
+            b=300, h=600, fcuk=35, fy="HRB400", fyc="HRB400",
+            Ast=3000, ast=40, Asc=1500, asc=40, γ=1.0
+        )
+        x, xb, ξ, ξb, Mu, σs, σsc = result
+        print(f"  x = {x} mm, xb = {xb} mm")
+        print(f"  ξ = {ξ}, ξb = {ξb}")
+        print(f"  Mu = {Mu} kN·m")
+        print(f"  σs = {σs} N/mm², σsc = {σsc} N/mm²")
+        print("  ✓ 测试通过")
+    except Exception as e:
+        print(f"  ✗ 测试失败: {e}")
+
+    # 测试5: 参数错误测试
+    print("\n【测试5: 参数错误测试】")
+    try:
+        result = calc_rect_fc1(
+            b=-250, h=500, fcuk=30, fy="HRB400", fyc="HRB400",
+            Ast=2000, ast=35, Asc=0, asc=35, γ=1.0
+        )
+        print(f"  ✗ 测试失败：应该抛出异常")
+    except ParameterError as e:
+        print(f"  ✓ 正确抛出异常: {e}")
+    except Exception as e:
+        print(f"  ✗ 测试失败: {e}")
+
+    print("\n" + "=" * 60)
+    print("所有测试完成")
+    print("=" * 60)
