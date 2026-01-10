@@ -5,7 +5,6 @@ import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-import numpy as np
 from sympy import symbols, solve, Piecewise
 from common.exceptions import CalculationError, ParameterError, MaterialError, GeometryError
 from concrete.core import material_params
@@ -76,7 +75,7 @@ def calc_rect_fc1(b, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ):
     x = (fy * Ast - fy * Asc) / denominator
     xb = ξb * h0
     σs = fy
-    σsc = fyc
+    σsc = fyc if Asc > 0 else 0
 
     # ========== 3. 抗弯承载力计算==========
     try:
@@ -102,9 +101,11 @@ def calc_rect_fc1(b, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ):
             x = float(solutions[0])
 
             σs = Es * εcu * (β1 * h0 / x - 1)
-            Mu = α1 * fc * b * x * (h0 - x / 2) / 1e6 + fyc * Asc * (h0 - asc) / 1e6
+            σsc = fyc if Asc > 0 else 0
+            Mu = α1 * fc * b * x * (h0 - x / 2) / 1e6 + σsc * Asc * (h0 - asc) / 1e6
         else:
-            Mu = α1 * fc * b * x * (h0 - x / 2) / 1e6 + fy * Asc * (h0 - asc) / 1e6
+            σsc = fyc if Asc > 0 else 0
+            Mu = α1 * fc * b * x * (h0 - x / 2) / 1e6 + σsc * Asc * (h0 - asc) / 1e6
     except ZeroDivisionError as e:
         raise CalculationError(f"计算过程中出现除零错误: {str(e)}")
     except Exception as e:
