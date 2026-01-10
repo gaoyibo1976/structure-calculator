@@ -21,7 +21,7 @@ REBAR_PARAMS: Dict[str, Dict[str, float]] = {
 }
 
 
-def get_params(grade) -> Dict[str, float]:
+def get_rebar_params(grade) -> Dict[str, float]:
     """
     获取钢筋的指标字典（根据钢筋牌号）
     :param grade: 钢筋牌号（如"HRB400"，兼容小写）
@@ -40,7 +40,7 @@ def get_params(grade) -> Dict[str, float]:
     return REBAR_PARAMS[grade_str].copy()
 
 
-def get_params_by_fy(fy: float) -> Dict[str, float]:
+def get_rebar_params_by_fy(fy: float) -> Dict[str, float]:
     """
     根据强度设计值获取钢筋参数
     :param fy: 钢筋强度设计值
@@ -57,27 +57,27 @@ def get_params_by_fy(fy: float) -> Dict[str, float]:
 
 if __name__ == "__main__":
     # 示例1：获取HRB400参数
-    hrb400_params = get_params("HRB400")
+    hrb400_params = get_rebar_params("HRB400")
     print("HRB400指标：", hrb400_params)
     
     # 示例2：获取HRBF500参数
-    hrbf500_params = get_params("HRBF500")
+    hrbf500_params = get_rebar_params("HRBF500")
     print("HRBF500指标：", hrbf500_params)
     
     # 示例3：获取预应力螺纹钢筋参数
-    psb930_params = get_params("PSB930")
+    psb930_params = get_rebar_params("PSB930")
     print("PSB930指标：", psb930_params)
     
     # 示例4：获取钢绞线参数
-    strand_params = get_params("STRAND1860")
+    strand_params = get_rebar_params("STRAND1860")
     print("STRAND1860指标：", strand_params)
     
-    # 示例5：使用设计值输入（通过get_params_by_fy函数）
-    design_value_params = get_params_by_fy(360)
+    # 示例5：使用设计值输入（通过get_rebar_params_by_fy函数）
+    design_value_params = get_rebar_params_by_fy(360)
     print("设计值360的指标：", design_value_params)
     
     # 示例6：错误示例 - 不在规范中的设计值
     try:
-        error_params = get_params_by_fy(999)
+        error_params = get_rebar_params_by_fy(999)
     except ValueError as e:
         print("错误：", e)
