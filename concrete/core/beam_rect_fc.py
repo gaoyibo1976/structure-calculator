@@ -22,7 +22,7 @@ def get_material_params(fcuk: float, fy: float, fyc: float) -> Tuple[Tuple[float
              受压钢筋参数: fyc
     """
     # 获取混凝土参数
-    conc: Dict[str, float] = concrete.get_params(fcuk)
+    conc: Dict[str, float] = concrete.get_conc_params(fcuk)
     fc: float = conc["fc"]
     ft: float = conc["ft"]
     Ec: float = conc["Ec"]

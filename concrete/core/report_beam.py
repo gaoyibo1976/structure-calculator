@@ -11,7 +11,7 @@ class BeamReportBase:
         """解析公共参数"""
         # 解析混凝土参数
         self.fcuk = self._get_param('fcuk')
-        conc = concrete.get_params(self.fcuk)
+        conc = concrete.get_conc_params(self.fcuk)
         self.fc = conc["fc"]
         self.ft = conc["ft"]
         self.Ec = conc["Ec"]
