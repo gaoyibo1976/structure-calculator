@@ -1,4 +1,4 @@
-from . import rebar, concrete
+from . import material_params
 
 class BeamReportBase:
     def __init__(self, num, param, result):
@@ -11,7 +11,7 @@ class BeamReportBase:
         """解析公共参数"""
         # 解析混凝土参数
         self.fcuk = self._get_param('fcuk')
-        conc = concrete.get_conc_params(self.fcuk)
+        conc = material_params.get_conc_params(self.fcuk)
         self.fc = conc["fc"]
         self.ft = conc["ft"]
         self.Ec = conc["Ec"]
@@ -22,17 +22,17 @@ class BeamReportBase:
         # 解析钢筋参数
         self.fy_grade = self._get_param('fy_grade')
         if isinstance(self.fy_grade, str):
-            rt = rebar.get_rebar_params(self.fy_grade)
+            rt = material_params.get_rebar_params(self.fy_grade)
         else:
-            rt = rebar.get_rebar_params_by_fy(float(self.fy_grade))
+            rt = material_params.get_rebar_params_by_fy(float(self.fy_grade))
         self.fy = rt["fy"]
         self.Es = rt["Es"]
         
         self.fyc_grade = self._get_param('fyc_grade')
         if isinstance(self.fyc_grade, str):
-            rc = rebar.get_rebar_params(self.fyc_grade)
+            rc = material_params.get_rebar_params(self.fyc_grade)
         else:
-            rc = rebar.get_rebar_params_by_fy(float(self.fyc_grade))
+            rc = material_params.get_rebar_params_by_fy(float(self.fyc_grade))
         self.fyc = rc["fy"]
         
         self.Ast = self._get_param('Ast')

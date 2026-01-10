@@ -4,7 +4,7 @@
 from typing import Tuple, Dict
 from common.utils import solve_quadratic_equation
 from common.exceptions import CalculationError, ParameterError, MaterialError, GeometryError
-from . import concrete, rebar
+from . import material_params
 
 # 混凝土极限压应变（规范定值）
 εcu: float = 0.0033
@@ -22,7 +22,7 @@ def get_material_params(fcuk: float, fy: float, fyc: float) -> Tuple[Tuple[float
              受压钢筋参数: fyc
     """
     # 获取混凝土参数
-    conc: Dict[str, float] = concrete.get_conc_params(fcuk)
+    conc: Dict[str, float] = material_params.get_conc_params(fcuk)
     fc: float = conc["fc"]
     ft: float = conc["ft"]
     Ec: float = conc["Ec"]
@@ -30,19 +30,18 @@ def get_material_params(fcuk: float, fy: float, fyc: float) -> Tuple[Tuple[float
     β1: float = conc["β1"]
     
     # 处理钢筋参数
-    from . import rebar
     # 判断fy和fyc的类型，选择合适的函数
     if isinstance(fy, str):
-        rt = rebar.get_rebar_params(fy)
+        rt = material_params.get_rebar_params(fy)
     else:
-        rt = rebar.get_rebar_params_by_fy(fy)
+        rt = material_params.get_rebar_params_by_fy(fy)
     fy = rt["fy"]
     Es = rt["Es"]
     
     if isinstance(fyc, str):
-        rc = rebar.get_rebar_params(fyc)
+        rc = material_params.get_rebar_params(fyc)
     else:
-        rc = rebar.get_rebar_params_by_fy(fyc)
+        rc = material_params.get_rebar_params_by_fy(fyc)
     fyc = rc["fy"]
     
     # 计算ξb（界限相对受压区高度）
