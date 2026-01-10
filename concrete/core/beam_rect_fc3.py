@@ -113,7 +113,7 @@ def calc_rect_fc3(b, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ):
     # σsc_expr * Asc: 受压钢筋压力
     # (x >= 0) & (x <= h): 物理约束，受压区高度必须在0到截面高度之间
     equation = sp.Piecewise(
-        (α1 * fc * b * x + σsc_expr * Asc - σs_expr * Ast, (x >= 0) & (x <= h)),
+        (α1 * σc_expr * b * x + σsc_expr * Asc - σs_expr * Ast, (x >= 0) & (x <= h)),
         (1, True)  # x超出范围时，方程值为1（无解）
     )
     

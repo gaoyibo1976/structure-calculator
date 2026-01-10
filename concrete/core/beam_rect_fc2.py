@@ -6,7 +6,7 @@ import sympy as sp
 from common.exceptions import MaterialError, GeometryError, CalculationError
 from concrete.core import material_params
 
-def calc_rect_fc2(b, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0):
+def calc_rect_fc2(b, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ):
     """
     求解双筋矩形截面梁的受压区高度和抗弯承载力
     
@@ -48,9 +48,9 @@ def calc_rect_fc2(b, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0):
         εcu = params["εcu"]
         
         if isinstance(fyc, str):
-            fyc = material_params.get_rebar_params(fyc)["fy"]
+            fyc = material_params.get_rebar_params(fyc)["fyc"]
         else:
-            fyc = material_params.get_rebar_params_by_fy(fyc)["fy"]
+            fyc = material_params.get_rebar_params_by_fy(fyc)["fyc"]
     except Exception as e:
         raise MaterialError(f"获取材料参数失败: {str(e)}", parameter=f"fcuk={fcuk}, fy={fy}, fyc={fyc}")
 
@@ -147,6 +147,9 @@ def calc_rect_fc2(b, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0):
     # 除以1e6将单位从N·mm转换为kN·m
     Mu = (α1 * fc * b * x * (h0 - 0.5 * x) + σsc * Asc * (h0 - asc)) / 1e6
 
+    # 结构重要性系数或抗震承载力调整系数修正
+    Mu = Mu / γ
+    
      # ========== 5. 返回结果 ==========
     x = round(x, 1)
     xb = round(xb, 1)

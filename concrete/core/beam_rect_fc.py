@@ -57,9 +57,9 @@ def calc_rect_fc1(b, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ):
         εcu = params["εcu"]
         
         if isinstance(fyc, str):
-            fyc = material_params.get_rebar_params(fyc)["fy"]
+            fyc = material_params.get_rebar_params(fyc)["fyc"]
         else:
-            fyc = material_params.get_rebar_params_by_fy(fyc)["fy"]
+            fyc = material_params.get_rebar_params_by_fy(fyc)["fyc"]
     except Exception as e:
         raise MaterialError(f"获取材料参数失败: {str(e)}", parameter=f"fcuk={fcuk}, fy={fy}, fyc={fyc}")
 
