@@ -4,7 +4,7 @@ from datetime import datetime
 import pandas as pd
 
 # 导入核心计算/报告模块
-from concrete.core.beam_rect_fc import beam_rect_fc
+from concrete.core.beam_rect_fc import calc_rect_fc1
 from concrete.core.report_beam_rect import report_beam_rect_fc
 from concrete.core.beam_t_fc import beam_t_fc
 from concrete.core.report_beam_t import report_beam_t_fc
@@ -104,7 +104,7 @@ with open(file_path, "w", encoding="utf-8") as f:
         # 按截面类型调用计算函数
         if item["sec_type"] == "矩形":
             rect_calc_p = calc_p[0:2] + calc_p[4:]
-            result = beam_rect_fc(*rect_calc_p)
+            result = calc_rect_fc1(*rect_calc_p)
             x = result[0]
             Mu = result[4]
             report = report_beam_rect_fc(sec_num, rect_calc_p, result)

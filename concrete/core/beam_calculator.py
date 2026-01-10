@@ -7,7 +7,7 @@
 import pandas as pd
 
 # 导入核心计算/报告模块
-from concrete.core.beam_rect_fc import beam_rect_fc
+from concrete.core.beam_rect_fc import calc_rect_fc1
 from concrete.core.beam_t_fc import beam_t_fc
 from concrete.core.report_beam import report_beam_rect_fc, report_beam_t_fc
 
@@ -80,7 +80,7 @@ def calculate_single_item(item, index, total_count):
             rect_calc_p = calc_p[0:2] + calc_p[4:]  # 跳过bf和hf
             
             # 调用矩形截面计算函数
-            result = beam_rect_fc(*rect_calc_p)
+            result = calc_rect_fc1(*rect_calc_p)
             
             # 解析计算结果
             x = result[0]       # 受压区高度

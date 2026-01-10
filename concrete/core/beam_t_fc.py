@@ -4,7 +4,7 @@
 import numpy as np
 from sympy import symbols, solve
 from common.exceptions import CalculationError, ParameterError, MaterialError, GeometryError
-from .beam_rect_fc import beam_rect_fc
+from .beam_rect_fc import calc_rect_fc1
 from . import material_params
 from . import beam_utils
 
@@ -82,7 +82,7 @@ def beam_t_fc(b, h, bf, hf, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0):
     try:
         if x <= hf:
             # 第一类T型截面，按宽度为bf的矩形截面计算
-            x, xb, ξ, ξb, Mu, σs, σsc = beam_rect_fc(bf, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0)
+            x, xb, ξ, ξb, Mu, σs, σsc = calc_rect_fc1(bf, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0)
             flag = "第一类T型截面"
         else:
             # 第二类T型截面

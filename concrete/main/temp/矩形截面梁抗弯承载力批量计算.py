@@ -5,7 +5,7 @@ import os
 
 
 # 导入计算函数
-from concrete.core.beam_rect_fc import beam_rect_fc
+from concrete.core.beam_rect_fc import calc_rect_fc1
 
 
 def batch_calculate_beam():
@@ -56,7 +56,7 @@ def batch_calculate_beam():
                     as_prime = params[8]  # 受压钢筋重心距as'
 
                     # 调用函数，获取返回的元组
-                    result_tuple = beam_rect_fc(*params)
+                    result_tuple = calc_rect_fc1(*params)
 
                     # 调试：打印元组结构（确认后可删除）
                     print(f"第{idx}条（编号{id_num}）返回的元组内容：{result_tuple}")

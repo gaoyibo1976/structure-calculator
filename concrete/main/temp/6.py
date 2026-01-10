@@ -6,7 +6,7 @@ from openpyxl import load_workbook
 from openpyxl.styles import Alignment
 
 # 导入核心计算/报告模块
-from concrete.core.beam_rect_fc import beam_rect_fc
+from concrete.core.beam_rect_fc import calc_rect_fc1
 from concrete.core.report_beam_rect import report_beam_rect_fc
 from concrete.core.beam_t_fc import beam_t_fc
 from concrete.core.report_beam_t import report_beam_t_fc
@@ -104,10 +104,10 @@ def calculate_single_item(item, index, total_count):
     try:
         if item["sec_type"] == "矩形":
             rect_calc_p = calc_p[0:2] + calc_p[4:]  # 跳过bf和hf
-            result = beam_rect_fc(*rect_calc_p)
+            result = calc_rect_fc1(*rect_calc_p)
             x = result[0]
             Mu = result[4]
-            report = report_beam_rect_fc(sec_num_display, rect_calc_p, result)
+            report = report_calc_rect_fc1(sec_num_display, rect_calc_p, result)
             return x, Mu, report, None  # 最后一个参数是错误信息
 
         elif item["sec_type"] == "T形":

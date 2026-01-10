@@ -110,13 +110,13 @@ with open(file_path, "w", encoding="utf-8") as f:
 
             # 导入模块（这里会测量导入时间）
             try:
-                from concrete.core.beam_rect_fc import beam_rect_fc
+                from concrete.core.beam_rect_fc import calc_rect_fc1
                 from concrete.core.report_beam_rect import report_beam_rect_fc
 
-                result = beam_rect_fc(*rect_calc_p)
+                result = calc_rect_fc1(*rect_calc_p)
                 x = result[0]
                 Mu = result[4]
-                report = report_beam_rect_fc(sec_num, rect_calc_p, result)
+                report = report_calc_rect_fc1(sec_num, rect_calc_p, result)
             except Exception as e:
                 print(f"❌ 计算第{num}行矩形截面时出错: {e}")
                 x = 0

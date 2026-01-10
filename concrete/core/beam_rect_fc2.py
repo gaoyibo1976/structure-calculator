@@ -1,6 +1,6 @@
 import sympy as sp
 
-def calc_rect_fc(b, h, ast, asc, fc, fy, fyc, Ast, Asc, α1, β1, ξb, Es):
+def calc_rect_fc2(b, h, ast, asc, fc, fy, fyc, Ast, Asc, α1, β1, ξb, Es):
     """
     求解双筋矩形截面梁的受压区高度和抗弯承载力
     

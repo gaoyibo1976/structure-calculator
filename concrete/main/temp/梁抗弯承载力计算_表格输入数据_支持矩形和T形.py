@@ -4,7 +4,7 @@ from datetime import datetime
 import pandas as pd  # 新增：导入读取Excel的库
 
 # 导入模块（新增T形截面计算/报告函数）
-from concrete.core.beam_rect_fc import beam_rect_fc
+from concrete.core.beam_rect_fc import calc_rect_fc1
 from concrete.core.report_beam_rect import report_beam_rect_fc
 # 新增：导入T形截面计算函数和报告生成函数（请确认实际模块路径/函数名）
 from concrete.core.beam_t_fc import beam_t_fc
@@ -93,8 +93,8 @@ with open(file_path, "w", encoding="utf-8") as f:
         if item["sec_type"] == "矩形":
             # 矩形截面：仅取前2个核心参数（b/h），跳过T形的bf/hf
             rect_calc_p = calc_p[0:2] + calc_p[4:]  # 截取[b,h,混凝土等级,...]
-            result = beam_rect_fc(*rect_calc_p)
-            report = report_beam_rect_fc(sec_id, rect_calc_p, result)
+            result = calc_rect_fc1(*rect_calc_p)
+            report = report_calc_rect_fc1(sec_id, rect_calc_p, result)
 
         elif item["sec_type"] == "T形":
             # T形截面：使用完整参数（b/h/bf/hf/混凝土等级...）

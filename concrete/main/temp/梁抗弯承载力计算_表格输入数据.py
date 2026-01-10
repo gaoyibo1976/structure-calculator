@@ -4,7 +4,7 @@ from datetime import datetime
 import pandas as pd  # 新增：导入读取Excel的库
 
 # 导入模块（保持不变）
-from concrete.core.beam_rect_fc import beam_rect_fc
+from concrete.core.beam_rect_fc import calc_rect_fc1
 from concrete.core.report_beam_rect import report_beam_rect_fc
 
 # -------------------------- 核心修改：从Excel读取参数 --------------------------
@@ -87,8 +87,8 @@ with open(file_path, "w", encoding="utf-8") as f:
         calc_p = item["calc_params"]
 
         # 调用计算函数（保持不变）
-        result = beam_rect_fc(*calc_p)
-        report = report_beam_rect_fc(sec_id, calc_p, result)
+        result = calc_rect_fc1(*calc_p)
+        report = report_calc_rect_fc1(sec_id, calc_p, result)
 
         # 打印到控制台并写入文件（保持不变）
         print(report)

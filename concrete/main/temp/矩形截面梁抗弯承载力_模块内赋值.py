@@ -3,7 +3,7 @@ import os
 from datetime import datetime
 
 #导入模块
-from concrete.core.beam_rect_fc import beam_rect_fc
+from concrete.core.beam_rect_fc import calc_rect_fc1
 from concrete.core.report_beam_rect import report_beam_rect_fc
 
 # 矩形截面梁测试数据
@@ -39,8 +39,8 @@ with open(file_path, "w", encoding="utf-8") as f:
         # 保留你原有sec_id拼接格式
         sec_id = f"序号{count_rect}.{num}      编号：{item['sec_id']}"
         calc_p = item["calc_params"]
-        result = beam_rect_fc(*calc_p)  # 仅传计算参数，数量匹配
-        report = report_beam_rect_fc(sec_id, calc_p, result)
+        result = calc_rect_fc1(*calc_p)  # 仅传计算参数，数量匹配
+        report = report_calc_rect_fc1(sec_id, calc_p, result)
 
         # 1. 控制台打印（保留原有）
         print(report)

@@ -8,7 +8,7 @@ from . import material_params
 from . import beam_utils
 
 
-def beam_rect_fc(b, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0):
+def calc_rect_fc1(b, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0):
     """
     矩形截面梁抗弯承载力计算
     :param b: 腹板宽度(mm)
