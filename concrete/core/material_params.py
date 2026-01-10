@@ -77,6 +77,11 @@ def get_conc_params(grade):
         params = CONC_PARAMS[int(grade)].copy()
         params["α1"] = α1
         params["β1"] = β1
+        # 计算混凝土极限压应变εcu和εc0
+        εc0 = min(0.002, 0.0002 + 0.5 * (grade - 50) * 1e-5)
+        εcu = min(0.0033, 0.0033 - (grade - 50) * 1e-5)
+        params["εcu"] = εcu
+        params["εc0"] = εc0
         return params
     
     # 非标等级：全公式算
@@ -99,8 +104,14 @@ def get_conc_params(grade):
     
     # 计算弹性模量
     Ec = round(10 ** 5 / (2.2 + 34.7 / grade), 0)
-    
-    return {"fc": fc, "ft": ft, "Ec": Ec, "α1": α1, "β1": β1}
+
+    # 计算混凝土极限压应变εcu（根据GB 50010-2010表6.2.1）
+    # εcu = 0.0033 - (fcuk - 50) × 0.0001
+    # 其中 fcuk 为混凝土立方体抗压强度标准值（如C30为30）
+    εc0 = min(0.002, 0.0002 + 0.5 * (fcuk - 50) * 1e-5)
+    εcu = min(0.0033, 0.0033 - (fcuk - 50) * 1e-5)
+    return {"fc": fc, "ft": ft, "Ec": Ec, "α1": α1, "β1": β1, "εcu": εcu, "εc0": εc0}
+
 
 
 def get_rebar_params(grade):
@@ -158,7 +169,11 @@ def get_material_params(conc_grade, rebar_grade):
     """
     # 获取混凝土参数
     conc_params = get_conc_params(conc_grade)
-    
+    β1 = conc_params["β1"]
+    εcu = conc_params["εcu"]
+    εc0 = conc_params["εc0"]
+   
+       
     # 获取钢筋参数（支持牌号和设计值）
     if isinstance(rebar_grade, str):
         rebar_params = get_rebar_params(rebar_grade)
@@ -167,14 +182,18 @@ def get_material_params(conc_grade, rebar_grade):
     else:
         raise TypeError("钢筋等级应为字符串牌号（如'HRB400'）或数值设计值（如360）")
     
-    # 计算混凝土极限压应变εcu
-    # εcu = 0.0033 - (fc - 50) * 0.0001
-    εcu = 0.0033 - (conc_params["fc"] - 50) * 0.0001
+    fy = rebar_params["fy"]
+    Es = rebar_params["Es"]
     
-    # 计算相对界限受压区高度ξb
+    
+    # 计算相对界限受压区高度ξb（根据GB 50010-2010式6.2.7-1）
     # ξb = β1 / (1 + fy / (Es * εcu))
-    ξb = conc_params["β1"] / (1 + rebar_params["fy"] / (rebar_params["Es"] * εcu))
-    ξb = round(ξb, 3)
+    # 其中：
+    #   β1：等效矩形受压区高度系数
+    #   fy：钢筋抗拉强度设计值（N/mm²）
+    #   Es：钢筋弹性模量（N/mm²）
+    #   εcu：混凝土极限压应变
+    ξb = β1 / (1 + fy / (Es * εcu))
     
     # 合并所有参数
     all_params = {}
@@ -187,14 +206,9 @@ def get_material_params(conc_grade, rebar_grade):
 
 
 if __name__ == "__main__":
+
     # 测试示例
-    print("规范等级C30：", get_conc_params(30))
-    print("非标等级C37：", get_conc_params(37))
-    print("非标等级C52：", get_conc_params(52))
-    print()
-    print("HRB400指标：", get_rebar_params("HRB400"))
-    print("HRBF500指标：", get_rebar_params("HRBF500"))
-    print("设计值360的指标：", get_rebar_params_by_fy(360))
-    print()
-    print("C30 + HRB400完整参数：", get_material_params(30, "HRB400"))
-    print("C40 + 360完整参数：", get_material_params(40, 360))
+    print("=== 材料参数测试 ===")
+    
+    # 混凝土等级30，钢筋HRB400
+    print("C30 + HRB400：", get_material_params(30, "HRB400"))
