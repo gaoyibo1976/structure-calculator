@@ -4,11 +4,9 @@
 import numpy as np
 from sympy import symbols, solve
 from common.exceptions import CalculationError, ParameterError, MaterialError, GeometryError
-from .beam_rect_fc import (
-    beam_rect_fc,
-    calculate_axial_balance_check
-)
+from .beam_rect_fc import beam_rect_fc
 from . import material_params
+from . import beam_utils
 
 
 def beam_t_fc(b, h, bf, hf, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0):
@@ -84,7 +82,7 @@ def beam_t_fc(b, h, bf, hf, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0):
     try:
         if x <= hf:
             # 第一类T型截面，按宽度为bf的矩形截面计算
-            x, xb, ξ, ξb, Mu, σs, σsc, check = beam_rect_fc(bf, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0)
+            x, xb, ξ, ξb, Mu, σs, σsc = beam_rect_fc(bf, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0)
             flag = "第一类T型截面"
         else:
             # 第二类T型截面
@@ -112,9 +110,6 @@ def beam_t_fc(b, h, bf, hf, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0):
                 σsc = fyc
                 Mu = α1 * fc * (b * x * (h0 - 0.5 * x) + (bf - b) * hf * (h0 - 0.5 * hf)) / 1e6 + fyc * Asc * (h0 - asc) / 1e6
             
-            # 轴力平衡校验，考虑翼缘部分的附加力
-            additional_force = α1 * fc * (bf - b) * hf
-            check = calculate_axial_balance_check(σs, Ast, α1, fc, b, x, σsc, Asc, additional_force)
     except ZeroDivisionError as e:
         raise CalculationError(f"计算过程中出现除零错误: {str(e)}")
     except Exception as e:
@@ -134,5 +129,5 @@ def beam_t_fc(b, h, bf, hf, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0):
     σsc = round(float(σsc), 2)
 
     # ========== 5. 返回结果 ==========
-    result = (flag, x, xb, ξ, ξb, Mu, σs, σsc, check)
+    result = (flag, x, xb, ξ, ξb, Mu, σs, σsc)
     return result

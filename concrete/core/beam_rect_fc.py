@@ -5,31 +5,10 @@ import numpy as np
 from sympy import symbols, solve
 from common.exceptions import CalculationError, ParameterError, MaterialError, GeometryError
 from . import material_params
+from . import beam_utils
 
 
-def calculate_axial_balance_check(σs, Ast, α1, fc, b, x, σsc, Asc, additional_force=0):
-    """
-    轴力平衡校验
-    :param σs: 受拉钢筋应力(N/mm²)
-    :param Ast: 受拉钢筋面积(mm²)
-    :param α1: 混凝土等效矩形应力图形系数
-    :param fc: 混凝土轴心抗压强度设计值(N/mm²)
-    :param b: 截面宽度(mm)
-    :param x: 混凝土受压区高度(mm)
-    :param σsc: 受压钢筋应力(N/mm²)
-    :param Asc: 受压钢筋面积(mm²)
-    :param additional_force: 附加力（用于T形截面的翼缘部分）
-    :return: str - 校验结果
-    """
-    balance = σs * Ast - α1 * fc * b * x - σsc * Asc - additional_force
-    if abs(balance) < 0.001:
-        return "✓轴力平衡校验通过!"
-    else:
-        return "×轴力平衡校验未通过!"
-
-
-def beam_rect_fc(b, h, fcuk, fy, fyc, 
-                 Ast, ast, Asc, asc, γ0):
+def beam_rect_fc(b, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0):
     """
     矩形截面梁抗弯承载力计算
     :param b: 腹板宽度(mm)
@@ -128,13 +107,11 @@ def beam_rect_fc(b, h, fcuk, fy, fyc,
     except Exception as e:
         raise CalculationError(f"抗弯承载力计算失败: {str(e)}")
 
-    # 轴力平衡校验
-    check = calculate_axial_balance_check(σs, Ast, α1, fc, b, x, σsc, Asc)
 
     # 结构重要性系数修正
     Mu = Mu / γ0
 
-    # ========== 4. 整理计算结果 ==========
+    # ========== 5. 返回结果 ==========
     x = round(x, 1)
     xb = round(xb, 1)
     ξ = round(x / h0, 4)
@@ -144,5 +121,5 @@ def beam_rect_fc(b, h, fcuk, fy, fyc,
     σsc = round(σsc, 1)
 
     # ========== 5. 返回结果 ==========
-    result = (x, xb, ξ, ξb, Mu, σs, σsc, check)
+    result = (x, xb, ξ, ξb, Mu, σs, σsc)
     return result

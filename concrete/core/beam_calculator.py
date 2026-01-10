@@ -88,6 +88,8 @@ def calculate_single_item(item, index, total_count):
             ξ = result[2]       # 相对受压区高度
             ξb = result[3]      # 界限相对受压区高度
             Mu = result[4]      # 抗弯承载力设计值
+            σs = result[5]      # 受拉钢筋应力
+            σsc = result[6]     # 受压钢筋应力
             
             # 计算抗力效应比R/S
             is_seismic = item["is_seismic"]  # 是否考虑地震作用
@@ -110,11 +112,14 @@ def calculate_single_item(item, index, total_count):
             result = beam_t_fc(*calc_p)
             
             # 解析计算结果
+            flag = result[0]     # T形截面类型判别
             x = result[1]       # 受压区高度
             xb = result[2]      # 界限受压区高度
             ξ = result[3]       # 相对受压区高度
             ξb = result[4]      # 界限相对受压区高度
             Mu = result[5]      # 抗弯承载力设计值
+            σs = result[6]      # 受拉钢筋应力
+            σsc = result[7]     # 受压钢筋应力
             
             # 计算抗力效应比R/S
             is_seismic = item["is_seismic"]  # 是否考虑地震作用

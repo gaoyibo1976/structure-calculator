@@ -49,7 +49,6 @@ class BeamReportBase:
         self.Mu = self._get_result('Mu')
         self.σs = self._get_result('σs')
         self.σsc = self._get_result('σsc')
-        self.check = self._get_result('check')
     
     def _get_param(self, param_name):
         """根据参数名获取参数值，子类需要实现"""
@@ -79,7 +78,6 @@ class BeamReportBase:
 {self._get_input_params_section()}
 二.计算结果
 {self._get_calculation_results_section()}
-{self.check}
 """
 
 class RectBeamReport(BeamReportBase):
@@ -88,11 +86,12 @@ class RectBeamReport(BeamReportBase):
         self.Ast, self.ast, self.Asc, self.asc, self.γ0 = param
         
         # 从扩展结果中获取M和rs_ratio
-        if len(result) > 8:
-            self.x, self.xb, self.ξ, self.ξb_val, self.Mu, self.σs, self.σsc, self.check, \
-            self.M, self.rs_ratio = result
+        if len(result) > 7:
+            self.x, self.xb, self.ξ, self.ξb_val, self.Mu, \
+            self.σs, self.σsc, self.M, self.rs_ratio = result
         else:
-            self.x, self.xb, self.ξ, self.ξb_val, self.Mu, self.σs, self.σsc, self.check = result
+            self.x, self.xb, self.ξ, self.ξb_val, self.Mu, \
+            self.σs, self.σsc = result
             self.M = 0
             self.rs_ratio = 0
         
@@ -125,8 +124,7 @@ class RectBeamReport(BeamReportBase):
             'ξ': self.ξ,
             'Mu': self.Mu,
             'σs': self.σs,
-            'σsc': self.σsc,
-            'check': self.check
+            'σsc': self.σsc
         }
         return result_map[result_name]
     
@@ -166,12 +164,12 @@ class TBeamReport(BeamReportBase):
         self.fyc_grade, self.Ast, self.ast, self.Asc, self.asc, self.γ0 = param
         
         # 从扩展结果中获取M和rs_ratio
-        if len(result) > 9:
+        if len(result) > 8:
             self.flag, self.x, self.xb, self.ξ, self.ξb_val, self.Mu, \
-            self.σs, self.σsc, self.check, self.M, self.rs_ratio = result
+            self.σs, self.σsc, self.M, self.rs_ratio = result
         else:
             self.flag, self.x, self.xb, self.ξ, self.ξb_val, self.Mu, \
-            self.σs, self.σsc, self.check = result
+            self.σs, self.σsc = result
             self.M = 0
             self.rs_ratio = 0
         
@@ -204,8 +202,7 @@ class TBeamReport(BeamReportBase):
             'ξ': self.ξ,
             'Mu': self.Mu,
             'σs': self.σs,
-            'σsc': self.σsc,
-            'check': self.check
+            'σsc': self.σsc
         }
         return result_map[result_name]
     
