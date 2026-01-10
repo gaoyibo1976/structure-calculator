@@ -101,12 +101,8 @@ def beam_t_fc(b, h, bf, hf, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0):
                 σsc = fyc
             else:
                 # 超筋截面，需迭代计算
-                a1 = α1 * fc * b
-                b1 = α1 * fc * (bf - b) * hf + fyc * Asc + Es * εcu * Ast
-                c1 = -Es * εcu * β1 * h0 * Ast
-                
                 # 使用np.roots解二次方程
-                roots = np.roots([a1, b1, c1])
+                roots = np.roots([α1 * fc * b, α1 * fc * (bf - b) * hf + fyc * Asc + Es * εcu * Ast, -Es * εcu * β1 * h0 * Ast])
                 # 选择正实根
                 x = max(r.real for r in roots if abs(r.imag) < 1e-10 and r.real > 0)
                 

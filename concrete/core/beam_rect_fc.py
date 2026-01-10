@@ -113,7 +113,7 @@ def beam_rect_fc(b, h, fcuk, fy, fyc,
                 Mu = α1 * fc * b * 2 * asc * (h0 - asc) / 1e6 + σsc * Asc * (h0 - asc) / 1e6
         elif x > xb:
             # 使用np.roots解二次方程
-            roots = np.roots([a1, b1, c1])
+            roots = np.roots([α1 * fc * b, fyc * Asc + Es * εcu * Ast, -Es * εcu * β1 * h0 * Ast])
             # 选择正实根
             x = max(r.real for r in roots if abs(r.imag) < 1e-10 and r.real > 0)
             
