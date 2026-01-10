@@ -2,6 +2,7 @@
 依据：GB 50010-2010
 """
 import numpy as np
+from sympy import symbols, solve
 from common.exceptions import CalculationError, ParameterError, MaterialError, GeometryError
 from .beam_rect_fc import (
     beam_rect_fc,
@@ -101,13 +102,11 @@ def beam_t_fc(b, h, bf, hf, fcuk, fy, fyc, Ast, ast, Asc, asc, γ0):
                 σsc = fyc
             else:
                 # 超筋截面，需迭代计算
-                # 使用np.roots解二次方程
-                roots = np.roots([α1 * fc * b, α1 * fc * (bf - b) * hf + fyc * Asc + Es * εcu * Ast, -Es * εcu * β1 * h0 * Ast])
-                # 选择正实根
-                x = max(r.real for r in roots if abs(r.imag) < 1e-10 and r.real > 0)
-                
-                if x <= 0:
-                    raise CalculationError("超筋截面计算失败，受压区高度无效", parameter=f"x={x}")
+                # 使用sympy.solve解二次方程，x的范围是0到h0
+                x1 = symbols('x')
+                solutions = solve(α1 * fc * b * x1**2 + (α1 * fc * (bf - b) * hf + fyc * Asc + Es * εcu * Ast) * x1 - Es * εcu * β1 * h0 * Ast, x1)
+                # 选择在(0, h0)范围内的实根
+                x = max(float(sol) for sol in solutions if sol.is_real and 0 < sol < h0)
                 
                 σs = Es * εcu * (β1 * h0 / x - 1)
                 σsc = fyc
