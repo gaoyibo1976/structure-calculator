@@ -261,7 +261,7 @@ def prepare_calculation_data(df_input):
                 row.get("b", row.get("截面宽度b", 0)), row.get("h", row.get("梁高h", 0)), 
                 row.get("bf", row.get("受压翼缘宽度bf", 0)), row.get("hf", row.get("受压翼缘厚度hf", 0)),
                 fcuk, fy_value, fyc_value,
-                ast_calc, row["受拉钢筋as"], row.get("保护层厚度c", 20), row.get("箍筋直径dv", 10), row["结构重要性系数γ0"]
+                ast_calc, row["受拉钢筋as"], asc_calc, row["受压钢筋as"], row["结构重要性系数γ0"]
             ]
         }
         param.append(param_item)

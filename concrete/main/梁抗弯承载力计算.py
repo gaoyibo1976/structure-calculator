@@ -19,6 +19,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '.
 from concrete.core import calculate_single_item, prepare_calculation_data
 from concrete.core.rebar_thickness import parse_flat, calc_core
 from concrete.core.reverse_rebar_layers import reverse_rebar_layers
+from concrete.core.report_beam_simple import generate_beam_report
 # 抗震承载力调整系数
 GAMMA_RE = 0.75
 
@@ -2158,7 +2159,10 @@ class BeamCalculationGUI(QMainWindow):
             
             # 调用计算函数，使用当前选中的截面索引作为计算序号
             self.status_bar.showMessage("正在计算...")
-            x, xb, ξ, ξb, Mu, M_out, rs_ratio, report, error_msg = calculate_single_item(item, self.current_section_index, 1)
+            
+            # 先调用原始的计算函数，获取计算结果
+            from concrete.core.beam_calculator import calculate_single_item_raw
+            x, xb, ξ, ξb, Mu, σs, σsc, error_msg = calculate_single_item_raw(item, self.current_section_index, 1)
             
             if error_msg:
                 self.status_bar.showMessage(f"计算错误: {error_msg}")
@@ -2166,6 +2170,11 @@ class BeamCalculationGUI(QMainWindow):
                 # 标记当前截面有错误信息
                 self.current_section_has_error = True
             else:
+                # 使用新的简化报告生成函数
+                is_rect = sec_type in [1, "1", "矩形"]
+                calc_result = (x, xb, ξ, ξb, Mu, σs, σsc)
+                report = generate_beam_report(item, calc_result, is_rect=is_rect)
+                
                 # 显示结果
                 self.result_text.append(report + "\n")
                 
@@ -2174,11 +2183,7 @@ class BeamCalculationGUI(QMainWindow):
                 
                 # 检查平法错误信息
                 if "【平法标注错误】" in report:
-                    # 提取平法错误代码
-                    flat_error_lines = report.split("【平法标注错误】")[1].split("\n\n")[0].strip().split("\n")
-                    flat_error_codes = [line.split(":")[0] for line in flat_error_lines if ":" in line]
-                    flat_error_msg = " ".join(flat_error_codes)
-                    self.status_bar.showMessage(f"平法错误: {flat_error_msg}")
+                    self.status_bar.showMessage(f"平法错误: {report.split('【平法标注错误】')[1].split('\\n\\n')[0].strip()}")
                 else:
                     # 在左侧状态栏显示临时提示
                     self.status_bar.showMessage("计算完成")
@@ -2186,7 +2191,7 @@ class BeamCalculationGUI(QMainWindow):
                 # 在右侧永久状态栏区域显示计算结果
                 # 确定抗弯承载力的显示名称
                 mu_label = "MuE" if is_seismic == 1 else "Mu"
-                mu_value = M_out if is_seismic == 1 else Mu
+                mu_value = Mu / GAMMA_RE if is_seismic == 1 else Mu
                 
                 # 构建计算结果消息，包含截面编号和超限警告
                 if ξ > ξb:
@@ -2250,15 +2255,9 @@ class BeamCalculationGUI(QMainWindow):
                     result_data[idx]["mu_col"] = Mu
                     result_data[idx]["mue_col"] = Mu / GAMMA_RE
                     result_data[idx]["rs_col"] = rs_ratio
-                    
-                    # 检测受压区高度是否超限（使用相对受压区高度比）
-                    if ξ > ξb:
-                        warning_msg = f"【警告】受压区高度超限！ξ={ξ:.4f} > ξb={ξb:.4f}"
-                        report = warning_msg + "\n" + report
-                        all_reports.append(report)
                 
                 # 添加报告到列表
-                if not error_msg and ξ <= ξb:
+                if not error_msg:
                     all_reports.append(report)
                 
                 # 记录错误

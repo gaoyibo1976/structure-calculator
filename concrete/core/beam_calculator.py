@@ -162,8 +162,8 @@ def calculate_single_item(item, index, total_count):
             σsc = result[6]     # 受压钢筋应力
             
             # 获取钢筋面积
-            Ast = calc_p[7]     # 受拉钢筋面积
-            Asc = calc_p[9]     # 受压钢筋面积
+            Ast = rect_calc_p[5]     # 受拉钢筋面积
+            Asc = rect_calc_p[7]     # 受压钢筋面积
             
             # 计算抗力效应比R/S
             is_seismic = item["is_seismic"]  # 是否考虑地震作用
