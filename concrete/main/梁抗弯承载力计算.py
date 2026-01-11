@@ -17,9 +17,10 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '.
 
 # 导入计算模块
 from concrete.core import calculate_single_item, prepare_calculation_data
-from concrete.core.rebar_thickness import parse_flat, calc_core
+from concrete.core.rebar_thickness import calc_core
 from concrete.core.reverse_rebar_layers import reverse_rebar_layers
-from concrete.core.report_beam_simple import generate_beam_report
+from concrete.core.beam_calculator import calculate_single_item as calc_single_item
+from concrete.core.beam_utils import save_excel_result_with_style
 # 抗震承载力调整系数
 GAMMA_RE = 0.75
 
@@ -84,9 +85,43 @@ class BeamCalculationGUI(QMainWindow):
         """获取最新版本号（基于当前时间生成）"""
         return generate_version()
     
+    def calculate_mu_value(self, data_dict, index):
+        """
+        计算Mu值和R/S值的辅助方法
+        
+        :param data_dict: 截面数据字典
+        :param index: 截面索引
+        :return: (mu_value, mu_label, rs_ratio)
+        """
+        mu_value = 0.0
+        mu_label = "Mu"
+        rs_ratio = 0.0
+        try:
+            temp_df = pd.DataFrame([data_dict])
+            param, _ = prepare_calculation_data(temp_df)
+            if param:
+                item = param[0]
+                x, xb, ξ, ξb, Mu, M, rs_ratio, report, error_msg = calc_single_item(item, index, 1)
+                if not error_msg:
+                    is_seismic = data_dict.get("是否地震作用组合", 0)
+                    mu_label = "MuE" if is_seismic == 1 else "Mu"
+                    mu_value = M if is_seismic == 1 else Mu
+        except Exception:
+            pass
+        return mu_value, mu_label, rs_ratio
+    
+    def get_rebar_pos_display(self, rebar_pos):
+        """
+        获取钢筋位置显示文本
+        
+        :param rebar_pos: 钢筋位置（"梁顶"或"梁底"）
+        :return: 显示文本（"(T)"或"(B)"）
+        """
+        return "(T)" if rebar_pos == "梁顶" else "(B)"
+    
     def on_update_version_button_clicked(self):
         """更新版本号按钮点击事件"""
-        from PySide6.QtWidgets import QInputDialog, QMessageBox
+        from PySide6.QtWidgets import QInputDialog
         
         # 解析当前版本号，分离基础版本和时间戳
         current_version = self.version
@@ -1209,30 +1244,10 @@ class BeamCalculationGUI(QMainWindow):
                     rebar_pos = str(row.get("受拉钢筋位置", row.get("as_t_pos", "梁底")))
                     
                     # 计算Mu或MuE值
-                    mu_value = 0.0
-                    mu_label = "Mu"
-                    try:
-                        # 准备计算参数
-                        from concrete.core.beam_utils import prepare_calculation_data
-                        # 创建临时DataFrame进行计算
-                        temp_df = pd.DataFrame([row_dict])
-                        param, _ = prepare_calculation_data(temp_df)
-                        if param:
-                            item = param[0]
-                            # 调用计算函数
-                            from concrete.main.梁抗弯承载力计算_控制台版本 import calculate_single_item
-                            x, xb, ξ, ξb, Mu, M_out, rs_ratio, report, error_msg = calculate_single_item(item, idx, 1)
-                            if not error_msg:
-                                # 确定抗弯承载力的显示名称
-                                is_seismic = row_dict.get("是否地震作用组合", 0)
-                                mu_label = "MuE" if is_seismic == 1 else "Mu"
-                                mu_value = M_out if is_seismic == 1 else Mu
-                    except Exception:
-                        # 计算失败时使用默认值
-                        pass
+                    mu_value, mu_label, rs_ratio = self.calculate_mu_value(row_dict, idx)
                     
                     # 转换钢筋位置显示
-                    rebar_pos_display = "(T)" if rebar_pos == "梁顶" else "(B)"
+                    rebar_pos_display = self.get_rebar_pos_display(rebar_pos)
                     
                     # 构建列表文本
                     list_text = f"{idx+1} {sec_num}{rebar_pos_display} {mu_label}={mu_value:.1f} | R/S={rs_ratio:.1f}"
@@ -1553,30 +1568,10 @@ class BeamCalculationGUI(QMainWindow):
                 # 更新列表项数据和列表框显示
                 if self.current_section_index < len(self.list_items_data):
                     # 重新计算Mu值
-                    mu_value = 0.0
-                    mu_label = "Mu"
-                    try:
-                        # 准备计算参数
-                        from concrete.core.beam_utils import prepare_calculation_data
-                        # 创建临时DataFrame进行计算
-                        temp_df = pd.DataFrame([data_dict])
-                        param, _ = prepare_calculation_data(temp_df)
-                        if param:
-                            item = param[0]
-                            # 调用计算函数
-                            from concrete.main.梁抗弯承载力计算_控制台版本 import calculate_single_item
-                            x, xb, ξ, ξb, Mu, M_out, rs_ratio, report, error_msg = calculate_single_item(item, self.current_section_index, 1)
-                            if not error_msg:
-                                # 确定抗弯承载力的显示名称
-                                is_seismic = data_dict.get("是否地震作用组合", 0)
-                                mu_label = "MuE" if is_seismic == 1 else "Mu"
-                                mu_value = M_out if is_seismic == 1 else Mu
-                    except Exception:
-                        # 计算失败时使用默认值
-                        pass
+                    mu_value, mu_label, rs_ratio = self.calculate_mu_value(data_dict, self.current_section_index)
                     
                     # 更新列表项数据
-                    rebar_pos_display = "(T)" if as_t_pos == "梁顶" else "(B)"
+                    rebar_pos_display = self.get_rebar_pos_display(as_t_pos)
                     self.list_items_data[self.current_section_index].update({
                         "sec_num": sec_num,
                         "rebar_pos": as_t_pos,
@@ -1726,30 +1721,11 @@ class BeamCalculationGUI(QMainWindow):
             self.section_data.append(default_data)
             
             # 计算Mu值，与其他截面显示一致
-            mu_value = 0.0
-            mu_label = "Mu"
+            mu_value, mu_label, rs_ratio = self.calculate_mu_value(default_data, new_idx)
             rebar_pos = default_data.get("受拉钢筋位置", "梁底")
-            try:
-                # 准备计算参数
-                from concrete.core.beam_utils import prepare_calculation_data
-                # 创建临时DataFrame进行计算
-                temp_df = pd.DataFrame([default_data])
-                param, _ = prepare_calculation_data(temp_df)
-                if param:
-                    item = param[0]
-                    # 调用计算函数
-                    x, xb, ξ, ξb, Mu, M_out, rs_ratio, report, error_msg = calculate_single_item(item, new_idx, 1)
-                    if not error_msg:
-                        # 确定抗弯承载力的显示名称
-                        is_seismic = default_data.get("是否地震作用组合", 0)
-                        mu_label = "MuE" if is_seismic == 1 else "Mu"
-                        mu_value = M_out if is_seismic == 1 else Mu
-            except Exception:
-                # 计算失败时使用默认值
-                pass
             
             # 转换钢筋位置显示
-            rebar_pos_display = "(T)" if rebar_pos == "梁顶" else "(B)"
+            rebar_pos_display = self.get_rebar_pos_display(rebar_pos)
             
             # 更新截面列表
             list_text = f"{new_idx+1} {new_sec_num}{rebar_pos_display} {mu_label}={mu_value:.1f} | R/S={rs_ratio:.1f}"
@@ -1808,31 +1784,10 @@ class BeamCalculationGUI(QMainWindow):
                     item = self.section_list.item(i)
                     new_sec_num = self.section_data[i].get("sec_num", self.section_data[i].get("截面编号", f"截面{i+1}"))
                     rebar_pos = self.section_data[i].get("受拉钢筋位置", "梁底")
-                    
-                    # 重新计算Mu值
-                    mu_value = 0.0
-                    mu_label = "Mu"
-                    try:
-                        # 准备计算参数
-                        from concrete.core.beam_utils import prepare_calculation_data
-                        # 创建临时DataFrame进行计算
-                        temp_df = pd.DataFrame([self.section_data[i]])
-                        param, _ = prepare_calculation_data(temp_df)
-                        if param:
-                            item_data = param[0]
-                            # 调用计算函数
-                            x, xb, ξ, ξb, Mu, M_out, rs_ratio, report, error_msg = calculate_single_item(item_data, i, 1)
-                            if not error_msg:
-                                # 确定抗弯承载力的显示名称
-                                is_seismic = self.section_data[i].get("是否地震作用组合", 0)
-                                mu_label = "MuE" if is_seismic == 1 else "Mu"
-                                mu_value = M_out if is_seismic == 1 else Mu
-                    except Exception:
-                        # 计算失败时使用默认值
-                        pass
+                    mu_value, mu_label, rs_ratio = self.calculate_mu_value(self.section_data[i], i)
                     
                     # 转换钢筋位置显示
-                    rebar_pos_display = "(T)" if rebar_pos == "梁顶" else "(B)"
+                    rebar_pos_display = self.get_rebar_pos_display(rebar_pos)
                     
                     # 更新列表项文本
                     item.setText(f"{i+1} {new_sec_num}{rebar_pos_display} {mu_label}={mu_value:.1f} | R/S={rs_ratio:.1f}")
@@ -1897,30 +1852,11 @@ class BeamCalculationGUI(QMainWindow):
                 self.section_data.append(copied_data)
                 
                 # 计算Mu值，与其他截面显示一致
-                mu_value = 0.0
-                mu_label = "Mu"
+                mu_value, mu_label, rs_ratio = self.calculate_mu_value(copied_data, new_idx)
                 rebar_pos = copied_data.get("受拉钢筋位置", "梁底")
-                try:
-                    # 准备计算参数
-                    from concrete.core.beam_utils import prepare_calculation_data
-                    # 创建临时DataFrame进行计算
-                    temp_df = pd.DataFrame([copied_data])
-                    param, _ = prepare_calculation_data(temp_df)
-                    if param:
-                        item = param[0]
-                        # 调用计算函数
-                        x, xb, ξ, ξb, Mu, M_out, rs_ratio, report, error_msg = calculate_single_item(item, new_idx, 1)
-                        if not error_msg:
-                            # 确定抗弯承载力的显示名称
-                            is_seismic = copied_data.get("是否地震作用组合", 0)
-                            mu_label = "MuE" if is_seismic == 1 else "Mu"
-                            mu_value = M_out if is_seismic == 1 else Mu
-                except Exception:
-                    # 计算失败时使用默认值
-                    pass
                 
                 # 转换钢筋位置显示
-                rebar_pos_display = "(T)" if rebar_pos == "梁顶" else "(B)"
+                rebar_pos_display = self.get_rebar_pos_display(rebar_pos)
                 
                 # 更新截面列表
                 list_text = f"{new_idx+1} {original_sec_num}{rebar_pos_display} {mu_label}={mu_value:.1f} | R/S={rs_ratio:.1f}"
@@ -2160,9 +2096,8 @@ class BeamCalculationGUI(QMainWindow):
             # 调用计算函数，使用当前选中的截面索引作为计算序号
             self.status_bar.showMessage("正在计算...")
             
-            # 先调用原始的计算函数，获取计算结果
-            from concrete.core.beam_calculator import calculate_single_item_raw
-            x, xb, ξ, ξb, Mu, σs, σsc, error_msg = calculate_single_item_raw(item, self.current_section_index, 1)
+            # 调用计算函数，获取计算结果
+            x, xb, ξ, ξb, Mu, M, rs_ratio, report, error_msg = calc_single_item(item, self.current_section_index, 1)
             
             if error_msg:
                 self.status_bar.showMessage(f"计算错误: {error_msg}")
@@ -2170,23 +2105,11 @@ class BeamCalculationGUI(QMainWindow):
                 # 标记当前截面有错误信息
                 self.current_section_has_error = True
             else:
-                # 使用新的简化报告生成函数
-                is_rect = sec_type in [1, "1", "矩形"]
-                calc_result = (x, xb, ξ, ξb, Mu, σs, σsc)
-                report = generate_beam_report(item, calc_result, is_rect=is_rect)
-                
-                # 显示结果
-                self.result_text.append(report + "\n")
-                
                 # 标记当前截面没有错误信息
                 self.current_section_has_error = False
                 
-                # 检查平法错误信息
-                if "【平法标注错误】" in report:
-                    self.status_bar.showMessage(f"平法错误: {report.split('【平法标注错误】')[1].split('\\n\\n')[0].strip()}")
-                else:
-                    # 在左侧状态栏显示临时提示
-                    self.status_bar.showMessage("计算完成")
+                # 在左侧状态栏显示临时提示
+                self.status_bar.showMessage("计算完成")
                 
                 # 在右侧永久状态栏区域显示计算结果
                 # 确定抗弯承载力的显示名称
@@ -2235,14 +2158,11 @@ class BeamCalculationGUI(QMainWindow):
             
             # 读取并准备数据
             df = pd.read_csv(data_file, comment='#', skip_blank_lines=True, encoding='utf-8')
-            from concrete.core.beam_utils import prepare_calculation_data
             param, result_data = prepare_calculation_data(df)
             
             total_count = len(param)
             self.status_bar.showMessage(f"正在计算 {total_count} 个截面...")
             
-            # 保存所有报告
-            all_reports = []
             error_count = 0
             
             for idx, item in enumerate(param):
@@ -2256,10 +2176,6 @@ class BeamCalculationGUI(QMainWindow):
                     result_data[idx]["mue_col"] = Mu / GAMMA_RE
                     result_data[idx]["rs_col"] = rs_ratio
                 
-                # 添加报告到列表
-                if not error_msg:
-                    all_reports.append(report)
-                
                 # 记录错误
                 if error_msg:
                     error_count += 1
@@ -2270,14 +2186,6 @@ class BeamCalculationGUI(QMainWindow):
                 # 显示进度
                 QApplication.processEvents()
             
-            # 显示所有报告
-            self.result_text.append("=====批量计算结果=====\n")
-            self.result_text.append(f"数据文件: {data_file}\n")
-            self.result_text.append(f"共 {total_count} 个截面\n\n")
-            
-            for report in all_reports:
-                self.result_text.append(report + "\n")
-            
             # 生成结果文件（xlsx格式）
             result_filename = self.result_file_input.text()
             data_dir = os.path.dirname(data_file)
@@ -2287,15 +2195,9 @@ class BeamCalculationGUI(QMainWindow):
             from concrete.core.beam_utils import save_excel_result_with_style
             save_excel_result_with_style(result_data, excel_result_file, data_file)
             
-            # 生成计算书文件（.out格式）
-            report_result_file = os.path.join(data_dir, f"{result_filename}.out")
-            with open(report_result_file, "w", encoding="utf-8") as f:
-                f.write(self.result_text.toPlainText())
-            
             # 显示保存成功信息
             excel_file_path = os.path.abspath(excel_result_file)
-            out_file_path = os.path.abspath(report_result_file)
-            save_msg = f"批量计算完成！结果已保存到:\nExcel文件: {excel_file_path}\n计算书文件: {out_file_path}"
+            save_msg = f"批量计算完成！结果已保存到:\nExcel文件: {excel_file_path}"
             self.status_bar.showMessage(save_msg)
             
             # 显示总结
@@ -2305,7 +2207,6 @@ class BeamCalculationGUI(QMainWindow):
             summary += f"计算失败: {error_count}\n"
             data_dir = os.path.dirname(data_file)
             summary += f"结果已保存到: {data_dir}\n"
-            summary += f"计算书文件: {result_filename}.out\n"
             summary += f"结果文件: {result_filename}.xlsx\n"
             self.result_text.append(summary)
             

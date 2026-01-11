@@ -6,10 +6,9 @@
 
 import pandas as pd
 
-# 导入核心计算/报告模块
+# 导入核心计算模块
 from concrete.core.beam_rect_fc import calc_rect_fc1
 from concrete.core.beam_t_fc import beam_t_fc
-from concrete.core.report_beam import report_beam_rect_fc, report_beam_t_fc
 
 # 导入配置
 # 抗震承载力调整系数
@@ -174,18 +173,8 @@ def calculate_single_item(item, index, total_count):
             # 创建包含M和rs_ratio的扩展结果
             extended_result = result + (M, rs_ratio)
             
-            # 获取平法错误信息
-            flat_errors = item.get("flat_errors", [])
-            flat_error_msg = "\n".join(flat_errors) if flat_errors else None
-            
-            # 进行抗震验算
-            seismic_check_results = check_seismic_requirements(item, ξ, Ast, Asc, rebar_pos)
-            
-            # 生成矩形截面计算报告
-            report = report_beam_rect_fc(sec_num_display, rect_calc_p, extended_result, is_seismic, rebar_pos=rebar_pos, flat_error_msg=flat_error_msg, seismic_check_results=seismic_check_results)
-            
             # 返回计算结果
-            return x, xb, ξ, ξb, Mu, M, rs_ratio, report, None
+            return x, xb, ξ, ξb, Mu, M, rs_ratio, "", None
 
         # T形截面计算
         elif is_t:
@@ -215,29 +204,17 @@ def calculate_single_item(item, index, total_count):
             # 创建包含M和rs_ratio的扩展结果
             extended_result = result + (M, rs_ratio)
             
-            # 获取平法错误信息
-            flat_errors = item.get("flat_errors", [])
-            flat_error_msg = "\n".join(flat_errors) if flat_errors else None
-            
-            # 进行抗震验算
-            seismic_check_results = check_seismic_requirements(item, ξ, Ast, Asc, rebar_pos)
-            
-            # 生成T形截面计算报告
-            report = report_beam_t_fc(sec_num_display, calc_p, extended_result, is_seismic, rebar_pos=rebar_pos, flat_error_msg=flat_error_msg, seismic_check_results=seismic_check_results)
-            
             # 返回计算结果
-            return x, xb, ξ, ξb, Mu, M, rs_ratio, report, None
+            return x, xb, ξ, ξb, Mu, M, rs_ratio, "", None
 
         # 不支持的截面类型
         else:
             error_msg = f"第{index + 1}行：截面类型'{sec_type}'不支持"
-            report = f"【错误】{error_msg}"
             # 返回错误结果
-            return 0, 0, 0, 0, 0, 0, 0, report, error_msg
+            return 0, 0, 0, 0, 0, 0, 0, "", error_msg
 
     # 捕获计算过程中的异常
     except Exception as e:
         error_msg = f"第{index + 1}行：{str(e)}"
-        report = f"【错误】{error_msg}"
         # 返回错误结果
-        return 0, 0, 0, 0, 0, 0, 0, report, error_msg
+        return 0, 0, 0, 0, 0, 0, 0, "", error_msg
