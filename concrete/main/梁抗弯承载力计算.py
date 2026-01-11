@@ -1956,7 +1956,7 @@ class BeamCalculationGUI(QMainWindow):
                     asc, asc_as, errors = calc_core(asc_str, c=20, dv=10, sn=25, isbottom=False)
             
             as_c = float(self.as_c_input.text())
-            M = float(self.m_input.text())
+            
             # 获取参数
             is_seismic = 1 if self.seismic_yes_radio.isChecked() else 0
             gamma0 = float(self.gamma0_input.text())
@@ -1966,8 +1966,130 @@ class BeamCalculationGUI(QMainWindow):
             if self.current_section_index >= 0 and self.current_section_index < len(self.section_data):
                 section = self.section_data[self.current_section_index]
                 sec_num = section.sec_num
+                # 使用Section对象的参数进行计算
+                b = section.b
+                h = section.h
+                bf = section.bf
+                hf = section.hf
+                fcuk = section.fcuk
+                
+                # 处理钢筋强度等级
+                fy_grade = section.fy
+                fyc_grade = section.fyc
+                if isinstance(fy_grade, str):
+                    try:
+                        fy_grade = float(fy_grade)
+                    except ValueError:
+                        pass
+                if isinstance(fyc_grade, str):
+                    try:
+                        fyc_grade = float(fyc_grade)
+                    except ValueError:
+                        pass
+                
+                # 使用Section对象的钢筋参数
+                ast = section.ast
+                as_t = section.as_t
+                asc = section.asc
+                as_c = section.as_c
+                
+                # 使用Section对象的弯矩设计值
+                M = section.M
+                
+                # 使用Section对象的其他参数
+                is_seismic = section.is_seismic
+                rebar_pos = section.rebar_pos
+                is_support = section.is_support
+                seismic_level = section.seismic_level
+                gamma0 = section.gamma0
             else:
                 sec_num = "单个计算"
+                # 使用界面控件的参数
+                b = float(self.b_input.text())
+                h = float(self.h_input.text())
+                bf = float(self.bf_input.text()) if sec_type == "T形" else 0
+                hf = float(self.hf_input.text()) if sec_type == "T形" else 0
+                fcuk = float(self.fcuk_input.text())
+                
+                # 处理钢筋强度等级
+                fy_input = self.fy_input.currentText().strip()
+                fyc_input = self.fyc_input.currentText().strip()
+                
+                # 如果选择"自动"，则使用与受拉钢筋相同的强度等级
+                if fyc_input == "自动":
+                    fyc_input = fy_input
+                
+                # 尝试转换为float，如果失败则保留为字符串
+                try:
+                    fy_grade = float(fy_input)
+                except ValueError:
+                    fy_grade = fy_input
+                try:
+                    fyc_grade = float(fyc_input)
+                except ValueError:
+                    fyc_grade = fyc_input
+                
+                # 获取受拉钢筋面积，支持平法标注
+                ast_str = self.ast_input.text().strip()
+                # 获取钢筋位置
+                rebar_pos = "梁顶" if self.as_t_pos_top_radio.isChecked() else "梁底"
+                rebar_pos_param = "top" if rebar_pos == "梁顶" else "bottom"
+                
+                # 判断是否为平法标注
+                import re
+                g = re.findall(r"(\d+)[a-zA-Z](\d+)", ast_str)
+                ast_is_flat = False
+                if g and "/" not in ast_str and " " not in ast_str:
+                    ast_is_flat = True
+                elif "/" in ast_str and " " not in ast_str:
+                    ast_is_flat = True
+                elif " " in ast_str:
+                    ast_is_flat = True
+                
+                if ast_is_flat:
+                    # 是平法标注，需要计算面积
+                    if len(ast_str) > 0:
+                        c_value = float(self.c_input.text())
+                        dv_value = float(self.dv_input.text())
+                        ast, ast_as, errors = calc_core(ast_str, c=c_value, dv=dv_value, sn=25, isbottom=(rebar_pos_param == "bottom"))
+                    else:
+                        ast = 0.0
+                else:
+                    try:
+                        ast = float(ast_str)
+                    except ValueError:
+                        ast = 0.0
+                
+                as_t = float(self.as_t_input.text())
+                
+                # 获取受压钢筋面积，支持平法标注
+                asc_str = self.asc_input.text().strip()
+                
+                # 判断受压钢筋是否为平法标注
+                import re
+                g = re.findall(r"(\d+)[a-zA-Z](\d+)", asc_str)
+                asc_is_flat = False
+                if g and "/" not in asc_str and " " not in asc_str:
+                    asc_is_flat = True
+                elif "/" in asc_str and " " not in asc_str:
+                    asc_is_flat = True
+                elif " " in asc_str:
+                    asc_is_flat = True
+                
+                # 初始化asc变量
+                asc = 0.0
+                
+                if asc_is_flat:
+                    # 是平法标注，自动计算as'
+                    if len(asc_str) > 0:
+                        asc, asc_as, errors = calc_core(asc_str, c=20, dv=10, sn=25, isbottom=False)
+                
+                as_c = float(self.as_c_input.text())
+                M = float(self.m_input.text())
+                
+                # 获取参数
+                is_seismic = 1 if self.seismic_yes_radio.isChecked() else 0
+                gamma0 = float(self.gamma0_input.text())
             
             # 获取受拉钢筋位置
             rebar_pos = "梁顶" if self.as_t_pos_top_radio.isChecked() else "梁底"
