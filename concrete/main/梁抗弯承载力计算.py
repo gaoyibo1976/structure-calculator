@@ -34,7 +34,7 @@ def load_version():
         except Exception:
             pass
     # 如果配置文件不存在或读取失败，使用硬编码的基础版本
-    return "Ver.2.0 - 01091730"
+    return "Ver.2.0 - 01.09.17.30"
 
 def save_version(version):
     """保存版本号到配置文件"""
@@ -47,8 +47,8 @@ def save_version(version):
         return False
 
 def generate_version():
-    """生成基于时间的版本号，格式：Ver.2.0 - 01091730"""
-    return f"Ver.2.0 - {datetime.now().strftime('%m%d%H%M')}"
+    """生成基于时间的版本号，格式：Ver.2.0 - 01.09.17.30"""
+    return f"Ver.2.0 - {datetime.now().strftime('%m.%d.%H.%M')}"
 
 def is_development_mode():
     """检查是否为开发模式"""
@@ -57,9 +57,9 @@ def is_development_mode():
 
 class BeamCalculationGUI(QMainWindow):
     # 版本号定义
-    # 格式：Ver.2.0 - 01091730
+    # 格式：Ver.2.0 - 01.09.17.30
     # 使用硬编码的基础版本
-    BASE_VERSION = "Ver.2.0 - 01091730"
+    BASE_VERSION = "Ver.2.0 - 01.09.17.30"
     # 从配置文件加载版本号，如果不存在则使用基础版本
     VERSION = load_version()
     
@@ -106,7 +106,7 @@ class BeamCalculationGUI(QMainWindow):
             new_base_version = input_dialog.textValue().strip()
             
             # 生成新的时间戳版本号
-            timestamp = datetime.now().strftime('%m%d%H%M')
+            timestamp = datetime.now().strftime('%m.%d.%H.%M')
             new_version = f"{new_base_version} - {timestamp}"
             
             # 更新实例的版本号
