@@ -75,32 +75,32 @@ def get_conc_params(grade):
     # 规范等级：查字典
     if grade in CONC_PARAMS:
         params = CONC_PARAMS[int(grade)].copy()
-        params["α1"] = α1
-        params["β1"] = β1
+        params["α1"] = round(α1, 3)
+        params["β1"] = round(β1, 3)
         # 计算混凝土极限压应变εcu和εc0
-        ε0 = min(0.002, 0.0002 + 0.5 * (grade - 50) * 1e-5)
-        εcu = min(0.0033, 0.0033 - (grade - 50) * 1e-5)
+        ε0 = round(min(0.002, 0.0002 + 0.5 * (grade - 50) * 1e-5), 5)
+        εcu = round(min(0.0033, 0.0033 - (grade - 50) * 1e-5), 5)
         params["εcu"] = εcu
         params["ε0"] = ε0
         return params
     
     # 非标等级：全公式算
     # 计算变异系数δ
-    δ = float(np.interp(grade, sorted(CONC_DELTA.keys()), [CONC_DELTA[g] for g in sorted(CONC_DELTA.keys())]))
+    δ = np.interp(grade, list(CONC_DELTA.keys()), list(CONC_DELTA.values()))
     
     # 计算棱柱体系数αc1（使用插值）
-    αc1 = float(np.interp(grade, [50, 80], [0.76, 0.70]))
+    αc1 = np.interp(grade, [50, 80], [0.76, 0.82])
     
-    # 计算脆性折减系数α2（使用插值）
-    a2 = float(np.interp(grade, [40, 80], [1.0, 0.87]))
+    # 计算脆性折减系数αc2（使用插值）
+    αc2 = np.interp(grade, [40, 80], [1.0, 0.87])
     
     # 计算抗压强度
-    fck = 0.88 * αc1 * a2 * grade
+    fck = 0.88 * αc1 * αc2 * grade
     fc = round(fck / γc, 2)
     
     # 计算抗拉强度
-    ftk = 0.395 * (grade ** 0.55) * ((1 - 1.645 * δ) ** 0.45)
-    ft = round(ftk / γc, 3)
+    ftk = 0.88 * 0.395 * (grade ** 0.55) * ((1 - 1.645 * δ) ** 0.45) * αc2
+    ft = round(ftk / γc, 2)
     
     # 计算弹性模量
     Ec = round(10 ** 5 / (2.2 + 34.7 / grade), 0)
@@ -108,8 +108,10 @@ def get_conc_params(grade):
     # 计算混凝土极限压应变εcu（根据GB 50010-2010表6.2.1）
     # εcu = 0.0033 - (fcuk - 50) × 0.0001
     # 其中 fcuk 为混凝土立方体抗压强度标准值（如C30为30）
-    ε0 = min(0.002, 0.0002 + 0.5 * (grade - 50) * 1e-5)
-    εcu = min(0.0033, 0.0033 - (grade - 50) * 1e-5)
+    ε0 = round(min(0.002, 0.0002 + 0.5 * (grade - 50) * 1e-5), 5)
+    εcu = round(min(0.0033, 0.0033 - (grade - 50) * 1e-5), 5)
+    α1 = round(α1, 3)
+    β1 = round(β1, 3)
     return {"fc": fc, "ft": ft, "Ec": Ec, "α1": α1, "β1": β1, "εcu": εcu, "ε0": ε0}
 
 
@@ -193,7 +195,7 @@ def get_material_params(conc_grade, rebar_grade):
     #   fy：钢筋抗拉强度设计值（N/mm²）
     #   Es：钢筋弹性模量（N/mm²）
     #   εcu：混凝土极限压应变
-    ξb = β1 / (1 + fy / (Es * εcu))
+    ξb = round(β1 / (1 + fy / (Es * εcu)), 3)
     
     # 合并所有参数
     all_params = {}
@@ -210,23 +212,22 @@ if __name__ == "__main__":
 
     # 测试示例
     print("=== 材料参数测试 ===")
-    
-    # 混凝土等级30，钢筋HRB400
-    params = get_material_params(30, "HRB400")
-    print("C30 + HRB400:")
-    print("  混凝土参数:")
-    print("    fc = {} N/mm2".format(params['fc']))
-    print("    ft = {} N/mm2".format(params['ft']))
-    print("    Ec = {} N/mm2".format(params['Ec']))
-    print("    α1 = {}".format(params['α1']))
-    print("    β1 = {}".format(params['β1']))
-    print("    εcu = {}".format(params['εcu']))
-    print("    ε0 = {}".format(params['ε0']))
-    print("  钢筋参数:")
-    print("    fy = {} N/mm2".format(params['fy']))
-    print("    fyc = {} N/mm2".format(params['fyc']))
-    print("    Es = {} N/mm2".format(params['Es']))
-    print("    fyk = {} N/mm2".format(params['fyk']))
-    print("    fstk = {} N/mm2".format(params['fstk']))
-    print("  计算参数:")
-    print("    ξb = {:.4f}".format(params['ξb']))
+    fcuk = 16
+    rebar_grade = "HRB400"
+    params = get_material_params(fcuk, rebar_grade)
+    print(f"""  混凝土强度等级C{fcuk}
+    fc = {params['fc']} N/mm2
+    ft = {params['ft']} N/mm2
+    Ec = {params['Ec']} N/mm2
+    α1 = {params['α1']}
+    β1 = {params['β1']}
+    εcu = {params['εcu']}
+    ε0 = {params['ε0']}
+  钢筋参数强度等级:{rebar_grade}
+    fy = {params['fy']} N/mm2
+    fyc = {params['fyc']} N/mm2
+    Es = {params['Es']} N/mm2
+    fyk = {params['fyk']} N/mm2
+    fstk = {params['fstk']} N/mm2
+  计算参数:
+    ξb = {params['ξb']}""")
