@@ -1212,7 +1212,7 @@ class BeamCalculationGUI(QMainWindow):
                             row_dict[key] = 0
                     
                     # 创建Section对象
-                    section = Section.from_dict(row_dict, idx)
+                    section = Section.from_dict(row_dict)
                     
                     # 计算Mu值和R/S值
                     self.calculate_section_mu(section)
@@ -1220,8 +1220,9 @@ class BeamCalculationGUI(QMainWindow):
                     # 存储Section对象
                     self.section_data.append(section)
                     
-                    # 添加到列表框
-                    self.section_list.addItem(section.get_list_text())
+                    # 添加到列表框（主程序拼接序号）
+                    list_text = f"{idx+1} {section.get_list_text()}"
+                    self.section_list.addItem(list_text)
                 
                 self.status_bar.showMessage(f"已读取 {len(self.section_data)} 个截面数据")
                 
@@ -1482,7 +1483,6 @@ class BeamCalculationGUI(QMainWindow):
                 # 更新Section对象的参数
                 section.sec_num = sec_num
                 section.gamma0 = gamma0
-                section.M = M
                 section.is_seismic = is_seismic
                 section.seismic_level = seismic_level
                 section.is_support = is_support_section
@@ -1507,11 +1507,12 @@ class BeamCalculationGUI(QMainWindow):
                 # 重新计算Mu值和R/S值
                 self.calculate_section_mu(section)
             
-                # 更新列表框中的显示文本
+                # 更新列表框中的显示文本（主程序拼接序号）
                 if self.section_list.count() > self.current_section_index:
                     list_item = self.section_list.item(self.current_section_index)
                     if list_item:
-                        list_item.setText(section.get_list_text())
+                        list_text = f"{self.current_section_index+1} {section.get_list_text()}"
+                        list_item.setText(list_text)
             
                 # 状态栏提示
                 self.status_bar.showMessage(f"已更新截面参数: {sec_num}")
@@ -1594,7 +1595,7 @@ class BeamCalculationGUI(QMainWindow):
                 new_sec_num = f"L-{new_idx+1}"
             
             # 创建新的Section对象
-            section = Section(new_idx)
+            section = Section()
             
             # 如果已有数据，使用最后一行数据作为模板
             if self.section_data:
@@ -1648,8 +1649,9 @@ class BeamCalculationGUI(QMainWindow):
             # 添加到section_data列表
             self.section_data.append(section)
             
-            # 更新截面列表
-            self.section_list.addItem(section.get_list_text())
+            # 更新截面列表（主程序拼接序号）
+            list_text = f"{new_idx+1} {section.get_list_text()}"
+            self.section_list.addItem(list_text)
             
             # 自动选择新添加的数据
             self.section_list.setCurrentRow(new_idx)
@@ -1689,8 +1691,8 @@ class BeamCalculationGUI(QMainWindow):
                 for i in range(self.section_list.count()):
                     item = self.section_list.item(i)
                     section = self.section_data[i]
-                    section.index = i
-                    item.setText(section.get_list_text())
+                    list_text = f"{i+1} {section.get_list_text()}"
+                    item.setText(list_text)
                 
                 # 如果还有数据，自动选中被删除截面上面的截面
                 if self.section_data:
@@ -1735,7 +1737,7 @@ class BeamCalculationGUI(QMainWindow):
                 original_section = self.section_data[index]
                 
                 # 复制选中的截面数据
-                copied_section = Section(new_idx)
+                copied_section = Section()
                 copied_section.sec_num = original_section.sec_num
                 copied_section.gamma0 = original_section.gamma0
                 copied_section.M = original_section.M
@@ -1766,8 +1768,9 @@ class BeamCalculationGUI(QMainWindow):
                 # 添加到section_data列表
                 self.section_data.append(copied_section)
                 
-                # 更新截面列表
-                self.section_list.addItem(copied_section.get_list_text())
+                # 更新截面列表（主程序拼接序号）
+                list_text = f"{new_idx+1} {copied_section.get_list_text()}"
+                self.section_list.addItem(list_text)
                 
                 # 自动选择新添加的数据
                 self.section_list.setCurrentRow(new_idx)
@@ -2018,17 +2021,17 @@ class BeamCalculationGUI(QMainWindow):
                     section.xi = ξ
                     section.xib = ξb
                     section.Mu = Mu
-                    section.M = M
                     section.rs_ratio = rs_ratio
                     section.report = report
                     section.error_msg = None
                     section.is_calculated = True
                     
-                    # 更新列表框中的显示文本
+                    # 更新列表框中的显示文本（主程序拼接序号）
                     if self.section_list.count() > self.current_section_index:
                         list_item = self.section_list.item(self.current_section_index)
                         if list_item:
-                            list_item.setText(section.get_list_text())
+                            list_text = f"{self.current_section_index+1} {section.get_list_text()}"
+                            list_item.setText(list_text)
                     
                     # 在右侧永久状态栏区域显示计算结果
                     self.result_status_label.setText(section.get_status_text())

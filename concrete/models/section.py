@@ -18,14 +18,10 @@ class Section:
     封装截面所有参数和计算结果，提供统一的数据管理和计算接口。
     """
     
-    def __init__(self, index: int = 0):
+    def __init__(self):
         """
         初始化截面对象
-        
-        :param index: 截面索引
         """
-        self.index = index
-        
         # ===== 截面参数 =====
         self.sec_num: str = ""  # 截面编号
         self.sec_type: int = 1  # 截面类型：1=矩形，2=T形
@@ -138,13 +134,13 @@ class Section:
         """
         获取列表显示文本
         
-        :return: 格式化的列表文本，如 "1 L-1(B) Mu=100.0 | R/S=1.2"
+        :return: 格式化的列表文本，如 "L-1(B) Mu=100.0 | R/S=1.2"
         """
         mu_value = self.get_mu_value()
         mu_label = self.get_mu_label()
         rebar_pos_display = self.get_rebar_pos_display()
         
-        return f"{self.index+1} {self.sec_num}{rebar_pos_display} {mu_label}={mu_value:.1f} | R/S={self.rs_ratio:.1f}"
+        return f"{self.sec_num}{rebar_pos_display} {mu_label}={mu_value:.1f} | R/S={self.rs_ratio:.1f}"
     
     def get_status_text(self) -> str:
         """
@@ -200,18 +196,17 @@ class Section:
         }
     
     @classmethod
-    def from_dict(cls, data: Dict[str, Any], index: int = 0) -> 'Section':
+    def from_dict(cls, data: Dict[str, Any]) -> 'Section':
         """
         从字典创建截面对象
         
         :param data: 包含截面参数的字典
-        :param index: 截面索引
         :return: Section对象
         """
-        section = cls(index)
+        section = cls()
         
         # 截面参数
-        section.sec_num = str(data.get("截面编号", data.get("sec_num", f"截面{index+1}")))
+        section.sec_num = str(data.get("截面编号", data.get("sec_num", "")))
         section.sec_type = int(data.get("截面类型", data.get("sec_type", 1)))
         section.gamma0 = float(data.get("结构重要性系数γ0", data.get("γ0", 1.0)))
         section.M = float(data.get("弯矩设计值M", data.get("M", 0.0)))
