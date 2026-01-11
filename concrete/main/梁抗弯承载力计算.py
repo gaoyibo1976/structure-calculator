@@ -18,6 +18,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '.
 # 导入计算模块
 from concrete.core import calculate_single_item, prepare_calculation_data
 from concrete.core.rebar_thickness import parse_flat, calc_core
+from concrete.core.reverse_rebar_layers import reverse_rebar_layers
 # 抗震承载力调整系数
 GAMMA_RE = 0.75
 
@@ -681,11 +682,21 @@ class BeamCalculationGUI(QMainWindow):
             asc_text = self.asc_input.text().strip()
             as_c_text = self.as_c_input.text().strip()
             
-            # 交换数据
-            self.ast_input.setText(asc_text)
+            # 对平法标注进行倒序处理
+            ast_reversed = reverse_rebar_layers(ast_text)
+            asc_reversed = reverse_rebar_layers(asc_text)
+            
+            # 交换数据（使用倒序后的平法标注）
+            self.ast_input.setText(asc_reversed)
             self.as_t_input.setText(as_c_text)
-            self.asc_input.setText(ast_text)
+            self.asc_input.setText(ast_reversed)
             self.as_c_input.setText(as_t_text)
+            
+            # 反选梁顶/梁底单选框
+            if self.as_t_pos_bottom_radio.isChecked():
+                self.as_t_pos_top_radio.setChecked(True)
+            else:
+                self.as_t_pos_bottom_radio.setChecked(True)
             
             # 触发重新计算
             self.on_ast_input_changed()
