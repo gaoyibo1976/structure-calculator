@@ -1301,16 +1301,13 @@ class BeamCalculationGUI(QMainWindow):
                 if hasattr(self, '_is_loading_initial_data') and self._is_loading_initial_data:
                     return
                 
-                # 如果已经计算过，显示计算书；否则触发计算
+                # 如果已经计算过，显示计算书；否则不触发计算
                 if section.is_calculated and section.report:
                     # 显示计算书
                     self.result_text.clear()
                     self.result_text.append(section.report + "\n")
                     # 滚动到顶部
                     self.result_text.verticalScrollBar().setValue(0)
-                else:
-                    # 触发计算，将计算结果保存到截面
-                    self.calculate_single()
         
         except Exception as e:
             error_msg = f"加载截面数据失败: {str(e)}"
@@ -1322,6 +1319,33 @@ class BeamCalculationGUI(QMainWindow):
         
         # 设置标志，表示正在更新界面参数，避免触发自动保存
         self._is_updating_panel = True
+        
+        # 先阻塞所有信号，避免触发自动保存和计算
+        self.sec_num_input.blockSignals(True)
+        self.b_input.blockSignals(True)
+        self.h_input.blockSignals(True)
+        self.bf_input.blockSignals(True)
+        self.hf_input.blockSignals(True)
+        self.fcuk_input.blockSignals(True)
+        self.fy_input.blockSignals(True)
+        self.fyc_input.blockSignals(True)
+        self.ast_input.blockSignals(True)
+        self.as_t_input.blockSignals(True)
+        self.asc_input.blockSignals(True)
+        self.as_c_input.blockSignals(True)
+        self.m_input.blockSignals(True)
+        self.seismic_yes_radio.blockSignals(True)
+        self.seismic_no_radio.blockSignals(True)
+        self.section_position_combo.blockSignals(True)
+        self.support_section_yes_radio.blockSignals(True)
+        self.support_section_no_radio.blockSignals(True)
+        self.gamma0_input.blockSignals(True)
+        self.c_input.blockSignals(True)
+        self.dv_input.blockSignals(True)
+        self.sec_type_rect_radio.blockSignals(True)
+        self.sec_type_t_radio.blockSignals(True)
+        self.as_t_pos_top_radio.blockSignals(True)
+        self.as_t_pos_bottom_radio.blockSignals(True)
         
         # 更新截面编号
         self.sec_num_input.setText(section.sec_num)
@@ -1397,6 +1421,33 @@ class BeamCalculationGUI(QMainWindow):
         # 更新保护层厚度和箍筋直径
         self.c_input.setText(str(section.c))
         self.dv_input.setText(str(section.dv))
+        
+        # 恢复所有信号
+        self.sec_num_input.blockSignals(False)
+        self.b_input.blockSignals(False)
+        self.h_input.blockSignals(False)
+        self.bf_input.blockSignals(False)
+        self.hf_input.blockSignals(False)
+        self.fcuk_input.blockSignals(False)
+        self.fy_input.blockSignals(False)
+        self.fyc_input.blockSignals(False)
+        self.ast_input.blockSignals(False)
+        self.as_t_input.blockSignals(False)
+        self.asc_input.blockSignals(False)
+        self.as_c_input.blockSignals(False)
+        self.m_input.blockSignals(False)
+        self.seismic_yes_radio.blockSignals(False)
+        self.seismic_no_radio.blockSignals(False)
+        self.section_position_combo.blockSignals(False)
+        self.support_section_yes_radio.blockSignals(False)
+        self.support_section_no_radio.blockSignals(False)
+        self.gamma0_input.blockSignals(False)
+        self.c_input.blockSignals(False)
+        self.dv_input.blockSignals(False)
+        self.sec_type_rect_radio.blockSignals(False)
+        self.sec_type_t_radio.blockSignals(False)
+        self.as_t_pos_top_radio.blockSignals(False)
+        self.as_t_pos_bottom_radio.blockSignals(False)
         
         # 清除标志，表示界面参数更新完成
         self._is_updating_panel = False
