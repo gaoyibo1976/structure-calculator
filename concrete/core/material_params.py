@@ -22,8 +22,7 @@ CONC_PARAMS = {
 # 规范等级变异系数δ字典
 CONC_DELTA = {
     15: 0.21, 20: 0.18, 25: 0.16, 30: 0.14, 35: 0.13, 40: 0.12,
-    45: 0.11, 50: 0.10, 55: 0.09, 60: 0.08, 65: 0.07, 70: 0.07,
-    75: 0.07, 80: 0.07
+    45: 0.12, 50: 0.11, 55: 0.11, 60: 0.10, 80:0.10
 }
 
 # 混凝土分项系数
@@ -96,23 +95,23 @@ def get_conc_params(grade):
     
     # 计算抗压强度
     fck = 0.88 * αc1 * αc2 * grade
-    fc = round(fck / γc, 2)
+    fc = fck / γc
     
     # 计算抗拉强度
     ftk = 0.88 * 0.395 * (grade ** 0.55) * ((1 - 1.645 * δ) ** 0.45) * αc2
-    ft = round(ftk / γc, 2)
+    ft = ftk / γc
     
     # 计算弹性模量
-    Ec = round(10 ** 5 / (2.2 + 34.7 / grade), 0)
+    Ec = 10 ** 5 / (2.2 + 34.7 / grade)
 
     # 计算混凝土极限压应变εcu（根据GB 50010-2010表6.2.1）
     # εcu = 0.0033 - (fcuk - 50) × 0.0001
     # 其中 fcuk 为混凝土立方体抗压强度标准值（如C30为30）
-    ε0 = round(min(0.002, 0.0002 + 0.5 * (grade - 50) * 1e-5), 5)
-    εcu = round(min(0.0033, 0.0033 - (grade - 50) * 1e-5), 5)
-    α1 = round(α1, 3)
-    β1 = round(β1, 3)
-    return {"fc": fc, "ft": ft, "Ec": Ec, "α1": α1, "β1": β1, "εcu": εcu, "ε0": ε0}
+    ε0 = min(0.002, 0.0002 + 0.5 * (grade - 50) * 1e-5)
+    εcu = min(0.0033, 0.0033 - (grade - 50) * 1e-5)
+    α1 = α1
+    β1 = β1
+    return {"fc": round(fc, 4), "ft": round(ft, 4), "Ec": round(Ec, 1), "α1": round(α1, 3), "β1": round(β1, 3), "εcu": round(εcu, 5), "ε0": round(ε0, 5)}
 
 
 
@@ -212,7 +211,7 @@ if __name__ == "__main__":
 
     # 测试示例
     print("=== 材料参数测试 ===")
-    fcuk = 16
+    fcuk = 35
     rebar_grade = "HRB400"
     params = get_material_params(fcuk, rebar_grade)
     print(f"""  混凝土强度等级C{fcuk}

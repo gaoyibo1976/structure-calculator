@@ -5,7 +5,6 @@ import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-import numpy as np
 from sympy import symbols, solve, Piecewise
 from common.exceptions import CalculationError, ParameterError, MaterialError, GeometryError
 from concrete.core.beam_rect_fc import calc_rect_fc1
