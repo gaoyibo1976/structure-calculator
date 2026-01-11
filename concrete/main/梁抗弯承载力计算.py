@@ -980,6 +980,38 @@ class BeamCalculationGUI(QMainWindow):
     
     def auto_sort_sections(self):
         """自动排序截面列表（按截面编号排序）"""
+        def parse_section_number(sec_num):
+            """解析截面编号，返回用于排序的元组"""
+            import re
+            if pd.isna(sec_num) or sec_num == '':
+                return (0,)
+            
+            sec_str = str(sec_num)
+            # 按空格、-、_等分隔符分割
+            parts = re.split(r'[\s\-_]+', sec_str)
+            
+            sort_keys = []
+            for part in parts:
+                if not part:
+                    continue
+                # 尝试解析为数字
+                if part.isdigit():
+                    sort_keys.append(int(part))
+                else:
+                    # 处理字母数字组合（如"L2"）
+                    match = re.match(r'^([A-Za-z]+)(\d*)$', part)
+                    if match:
+                        letters = match.group(1)
+                        numbers = match.group(2)
+                        sort_keys.append(letters)
+                        if numbers:
+                            sort_keys.append(int(numbers))
+                    else:
+                        # 纯字母或无法解析
+                        sort_keys.append(part)
+            
+            return tuple(sort_keys)
+        
         try:
             if not self.section_data:
                 self.status_bar.showMessage("没有截面数据可排序")
@@ -1000,15 +1032,24 @@ class BeamCalculationGUI(QMainWindow):
                 
                 # 按截面编号排序
                 if '截面编号' in df.columns:
-                    # 确保截面编号列是字符串类型，避免数字排序问题
+                    # 确保截面编号列是字符串类型
                     df['截面编号'] = df['截面编号'].astype(str)
-                    # 按截面编号排序
-                    df = df.sort_values(by='截面编号')
+                    # 添加排序键列
+                    df['_sort_key'] = df['截面编号'].apply(parse_section_number)
+                    # 按排序键排序
+                    df = df.sort_values(by='_sort_key')
+                    # 删除临时列
+                    df = df.drop(columns=['_sort_key'])
                 else:
                     # 按第一列排序
                     first_column = df.columns[0]
                     df[first_column] = df[first_column].astype(str)
-                    df = df.sort_values(by=first_column)
+                    # 添加排序键列
+                    df['_sort_key'] = df[first_column].apply(parse_section_number)
+                    # 按排序键排序
+                    df = df.sort_values(by='_sort_key')
+                    # 删除临时列
+                    df = df.drop(columns=['_sort_key'])
                 
                 # 重置索引，确保索引连续
                 df = df.reset_index(drop=True)
