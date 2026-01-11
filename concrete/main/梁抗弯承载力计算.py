@@ -382,6 +382,7 @@ class BeamCalculationGUI(QMainWindow):
         self.b_input.setFixedWidth(120)
         # 重新启用自动保存
         self.b_input.textChanged.connect(self.save_current_params_to_data)
+        self.b_input.textChanged.connect(self.calculate_single)
         # 回车键触发计算
         self.b_input.returnPressed.connect(self.calculate_single)
         b_layout.addWidget(b_label)
@@ -395,6 +396,7 @@ class BeamCalculationGUI(QMainWindow):
         self.h_input.setFixedWidth(120)
         # 重新启用自动保存
         self.h_input.textChanged.connect(self.save_current_params_to_data)
+        self.h_input.textChanged.connect(self.calculate_single)
         # 回车键触发计算
         self.h_input.returnPressed.connect(self.calculate_single)
         h_layout.addWidget(h_label)
@@ -408,6 +410,7 @@ class BeamCalculationGUI(QMainWindow):
         self.bf_input.setFixedWidth(120)
         # 重新启用自动保存
         self.bf_input.textChanged.connect(self.save_current_params_to_data)
+        self.bf_input.textChanged.connect(self.calculate_single)
         # 回车键触发计算
         self.bf_input.returnPressed.connect(self.calculate_single)
         bf_layout.addWidget(self.bf_label)
@@ -421,6 +424,7 @@ class BeamCalculationGUI(QMainWindow):
         self.hf_input.setFixedWidth(120)
         # 重新启用自动保存
         self.hf_input.textChanged.connect(self.save_current_params_to_data)
+        self.hf_input.textChanged.connect(self.calculate_single)
         # 回车键触发计算
         self.hf_input.returnPressed.connect(self.calculate_single)
         hf_layout.addWidget(self.hf_label)
@@ -434,6 +438,7 @@ class BeamCalculationGUI(QMainWindow):
         self.fcuk_input.setFixedWidth(120)
         # 重新启用自动保存
         self.fcuk_input.textChanged.connect(self.save_current_params_to_data)
+        self.fcuk_input.textChanged.connect(self.calculate_single)
         # 回车键触发计算
         self.fcuk_input.returnPressed.connect(self.calculate_single)
         fcuk_layout.addWidget(fcuk_label)
@@ -450,6 +455,7 @@ class BeamCalculationGUI(QMainWindow):
         self.fy_input.setFixedWidth(120)
         # 重新启用自动保存
         self.fy_input.currentTextChanged.connect(self.save_current_params_to_data)
+        self.fy_input.currentTextChanged.connect(self.calculate_single)
         fy_layout.addWidget(fy_label)
         fy_layout.addWidget(self.fy_input)
         left_layout.addLayout(fy_layout)
@@ -464,6 +470,7 @@ class BeamCalculationGUI(QMainWindow):
         self.fyc_input.setFixedWidth(120)
         # 重新启用自动保存
         self.fyc_input.currentTextChanged.connect(self.save_current_params_to_data)
+        self.fyc_input.currentTextChanged.connect(self.calculate_single)
         fyc_layout.addWidget(fyc_label)
         fyc_layout.addWidget(self.fyc_input)
         left_layout.addLayout(fyc_layout)
@@ -476,6 +483,7 @@ class BeamCalculationGUI(QMainWindow):
         self.ast_input.textChanged.connect(self.on_ast_input_changed)
         # 重新启用自动保存
         self.ast_input.textChanged.connect(self.save_current_params_to_data)
+        self.ast_input.textChanged.connect(self.calculate_single)
         # 回车键触发计算
         self.ast_input.returnPressed.connect(self.calculate_single)
         ast_layout.addWidget(ast_label)
@@ -517,6 +525,7 @@ class BeamCalculationGUI(QMainWindow):
         self.asc_input.textChanged.connect(self.on_asc_input_changed)
         # 重新启用自动保存
         self.asc_input.textChanged.connect(self.save_current_params_to_data)
+        self.asc_input.textChanged.connect(self.calculate_single)
         # 回车键触发计算
         self.asc_input.returnPressed.connect(self.calculate_single)
         asc_layout.addWidget(asc_label)
@@ -530,6 +539,7 @@ class BeamCalculationGUI(QMainWindow):
         self.m_input.setFixedWidth(120)
         # 重新启用自动保存
         self.m_input.textChanged.connect(self.save_current_params_to_data)
+        self.m_input.textChanged.connect(self.calculate_single)
         # 回车键触发计算
         self.m_input.returnPressed.connect(self.calculate_single)
         m_layout.addWidget(m_label)
@@ -566,6 +576,7 @@ class BeamCalculationGUI(QMainWindow):
         self.section_position_combo.setFixedWidth(120)
         # 重新启用自动保存
         self.section_position_combo.currentTextChanged.connect(self.save_current_params_to_data)
+        self.section_position_combo.currentTextChanged.connect(self.calculate_single)
         section_position_layout.addWidget(section_position_label)
         section_position_layout.addWidget(self.section_position_combo)
         left_layout.addLayout(section_position_layout)
@@ -635,6 +646,7 @@ class BeamCalculationGUI(QMainWindow):
         self.as_t_input.setFixedWidth(120)
         # 重新启用自动保存
         self.as_t_input.textChanged.connect(self.save_current_params_to_data)
+        self.as_t_input.textChanged.connect(self.calculate_single)
         # 回车键触发计算
         self.as_t_input.returnPressed.connect(self.calculate_single)
         as_t_layout.addWidget(as_t_label)
@@ -649,6 +661,7 @@ class BeamCalculationGUI(QMainWindow):
         self.as_c_input.textChanged.connect(self.on_asc_input_changed)
         # 重新启用自动保存
         self.as_c_input.textChanged.connect(self.save_current_params_to_data)
+        self.as_c_input.textChanged.connect(self.calculate_single)
         # 回车键触发计算
         self.as_c_input.returnPressed.connect(self.calculate_single)
         as_c_layout.addWidget(as_c_label)
@@ -1261,7 +1274,7 @@ class BeamCalculationGUI(QMainWindow):
             # 获取点击的列表项索引
             index = self.section_list.row(item)
             if 0 <= index < len(self.section_data):
-                # 获取对应的Section对
+                # 获取对应的Section对象
                 section = self.section_data[index]
                 
                 # 保存当前选中的截面索引（使用列表索引）
@@ -1278,6 +1291,9 @@ class BeamCalculationGUI(QMainWindow):
                     self.result_status_label.setText(section.get_status_text())
                 else:
                     self.result_status_label.setText(" ")
+                
+                # 触发计算，将计算结果保存到截面
+                self.calculate_single()
         
         except Exception as e:
             error_msg = f"加载截面数据失败: {str(e)}"
@@ -1747,8 +1763,7 @@ class BeamCalculationGUI(QMainWindow):
             index = self.section_list.row(current_item)
             if 0 <= index < len(self.section_data):
                 # 先保存当前参数到section_data
-                # 暂时注释掉自动保存
-                # self.save_current_params_to_data()
+                self.save_current_params_to_data()
                 
                 self.status_bar.showMessage("正在复制数据...")
                 
