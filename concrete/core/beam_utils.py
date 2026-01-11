@@ -106,166 +106,245 @@ def read_excel_data(file_path):
 def prepare_calculation_data(df_input):
     """
     准备计算数据
-    :param df_input: 输入数据DataFrame
+    :param df_input: 输入数据DataFrame 或 Section对象列表
     :return: tuple - (计算参数列表, 结果数据列表)
     """
     param = []
     result_data = []
 
-    for _, row in df_input.iterrows():
-        # 初始化结果数据，包含所有输入数据的列（使用col_key作为键名）
-        result_item = {}
-        
-        # 添加所有输入数据列（使用col_key作为键名）
-        result_item["sec_num_col"] = row["截面编号"]
-        result_item["gamma0_col"] = row["结构重要性系数γ0"]
-        result_item["M_col"] = row["弯矩设计值M"]
-        result_item["is_seismic_col"] = row["是否地震作用组合"]
-        result_item["seismic_level_col"] = row.get("抗震等级", 2)
-        result_item["is_frame_col"] = row.get("是否框架梁端", 0)
-        result_item["sec_type_col"] = row["截面类型"]
-        result_item["b_col"] = row.get("b", row.get("截面宽度b", 0))
-        result_item["h_col"] = row.get("h", row.get("梁高h", 0))
-        result_item["bf_col"] = row.get("bf", row.get("受压翼缘宽度bf", 0))
-        result_item["hf_col"] = row.get("hf", row.get("受压翼缘厚度hf", 0))
-        result_item["concrete_col"] = row["混凝土强度等级C"]
-        result_item["fy_grade_col"] = row.get("受拉钢筋强度设计值", row.get("受拉钢筋设计值fy", ""))
-        result_item["fyc_grade_col"] = row.get("受压钢筋强度设计值", row.get("受压钢筋设计值fyc", ""))
-        result_item["ast_col"] = row["受拉钢筋as"]
-        result_item["asc_col"] = row["受压钢筋as"]
-        result_item["c_col"] = row.get("保护层厚度c", 20)
-        result_item["dv_col"] = row.get("箍筋直径dv", 10)
-        
-        # 初始化计算结果列为None
-        result_item["x_col"] = None
-        result_item["mu_col"] = None
-        result_item["mue_col"] = None
-        result_item["rs_col"] = None
-        
-        # 获取钢筋强度等级或设计值
-        # 优先使用"受拉钢筋强度设计值"字段，如不存在则使用"受拉钢筋设计值fy"
-        fy_value = row.get("受拉钢筋强度设计值", row.get("受拉钢筋设计值fy", 360))
-        fyc_value = row.get("受压钢筋强度设计值", row.get("受压钢筋设计值fyc", fy_value))
-        
-        # 如果是字符串形式的数值，转换为数值类型
-        if isinstance(fy_value, str):
-            try:
-                fy_value = float(fy_value)
-            except ValueError:
-                pass
-        if isinstance(fyc_value, str):
-            try:
-                fyc_value = float(fyc_value)
-            except ValueError:
-                pass
-        
-        # 获取混凝土强度等级
-        fcuk = row["混凝土强度等级C"]
-        
-        # 获取受拉钢筋位置
-        rebar_t_pos = row.get("受拉钢筋位置", "梁底")
-        rebar_t_pos_param = "top" if rebar_t_pos == "梁顶" else "bottom"
-        # 在结果数据中添加受拉钢筋位置
-        result_item["rebar_pos_col"] = rebar_t_pos
-        
-        # 处理受拉钢筋面积，支持平法标注
-        ast_value = row["受拉钢筋面积As"]
-        
-        # 初始化ast_calc，确保始终有值
-        ast_calc = ast_value
-        
-        # 判断是否为平法标注 - 支持任意英文字母作为分隔符
-        import re
-        g = re.findall(r"(\d+)[a-zA-Z](\d+)", str(ast_value))
-        ast_is_flat = False
-        if g and "/" not in str(ast_value) and " " not in str(ast_value):
-            ast_is_flat = True
-        elif "/" in str(ast_value) and " " not in str(ast_value):
-            ast_is_flat = True
-        elif " " in str(ast_value):
-            ast_is_flat = True
-        
-        if ast_is_flat:
-            # 是平法标注，需要计算面积
-            try:
-                from concrete.core.rebar_thickness import calc_core
-                c_value = row.get("保护层厚度c", 20)
-                dv_value = row.get("箍筋直径dv", 10)
-                ast_calc, ast_as, ast_errors = calc_core(str(ast_value), c=c_value, dv=dv_value, sn=25, isbottom=(rebar_t_pos_param == "bottom"))
-            except Exception:
-                # 如果平法标注解析失败，使用原始值
-                ast_calc = ast_value
+    # 判断输入类型
+    is_section_list = False
+    if hasattr(df_input, '__iter__') and len(df_input) > 0:
+        # 检查是否为Section对象列表
+        first_item = df_input[0]
+        if hasattr(first_item, 'to_dict'):
+            is_section_list = True
+
+    # 处理Section对象列表
+    if is_section_list:
+        for section in df_input:
+            # 初始化结果数据，包含所有输入数据的列（使用col_key作为键名）
+            result_item = {}
+            
+            # 添加所有输入数据列（使用col_key作为键名）
+            result_item["sec_num_col"] = section.sec_num
+            result_item["gamma0_col"] = section.gamma0
+            result_item["M_col"] = section.M
+            result_item["is_seismic_col"] = section.is_seismic
+            result_item["seismic_level_col"] = section.seismic_level
+            result_item["is_frame_col"] = section.is_support
+            result_item["sec_type_col"] = section.sec_type
+            result_item["b_col"] = section.b
+            result_item["h_col"] = section.h
+            result_item["bf_col"] = section.bf
+            result_item["hf_col"] = section.hf
+            result_item["concrete_col"] = section.fcuk
+            result_item["fy_grade_col"] = section.fy
+            result_item["fyc_grade_col"] = section.fyc
+            result_item["ast_col"] = section.as_t
+            result_item["asc_col"] = section.as_c
+            result_item["c_col"] = section.c
+            result_item["dv_col"] = section.dv
+            result_item["rebar_pos_col"] = section.rebar_pos
+            
+            # 初始化计算结果列为None
+            result_item["x_col"] = None
+            result_item["mu_col"] = None
+            result_item["mue_col"] = None
+            result_item["rs_col"] = None
+            
+            # 优先使用原始的平法标注字符串，如果不存在则使用计算后的钢筋面积
+            if section.ast_original:
+                result_item["Ast_col"] = section.ast_original
+            else:
+                result_item["Ast_col"] = section.ast
+            # 添加受拉钢筋面积计算结果列
+            result_item["Ast_calc_col"] = section.ast
+            
+            # 优先使用原始的平法标注字符串，如果不存在则使用计算后的钢筋面积
+            if section.asc_original:
+                result_item["Asc_col"] = section.asc_original
+            else:
+                result_item["Asc_col"] = section.asc
+            # 添加受压钢筋面积计算结果列
+            result_item["Asc_calc_col"] = section.asc
+            
+            # 构造计算参数
+            param_item = {
+                "sec_num": section.sec_num,
+                "sec_type": section.get_sec_type_text(),
+                "M": section.M,
+                "is_seismic": section.is_seismic,
+                "γ0": section.gamma0,
+                "rebar_pos": section.rebar_pos,
+                "is_support": section.is_support,
+                "seismic_level": section.seismic_level,
+                "flat_errors": [],
+                "calc_params": [
+                    section.b, section.h, section.bf, section.hf,
+                    section.fcuk, section.fy, section.fyc,
+                    section.ast, section.as_t,
+                    section.asc, section.as_c, section.gamma0
+                ]
+            }
+            param.append(param_item)
+            result_data.append(result_item)
+    else:
+        # 处理DataFrame（原有逻辑）
+        for _, row in df_input.iterrows():
+            # 初始化结果数据，包含所有输入数据的列（使用col_key作为键名）
+            result_item = {}
+            
+            # 添加所有输入数据列（使用col_key作为键名）
+            result_item["sec_num_col"] = row["截面编号"]
+            result_item["gamma0_col"] = row["结构重要性系数γ0"]
+            result_item["M_col"] = row["弯矩设计值M"]
+            result_item["is_seismic_col"] = row["是否地震作用组合"]
+            result_item["seismic_level_col"] = row.get("抗震等级", 2)
+            result_item["is_frame_col"] = row.get("是否框架梁端", 0)
+            result_item["sec_type_col"] = row["截面类型"]
+            result_item["b_col"] = row.get("b", row.get("截面宽度b", 0))
+            result_item["h_col"] = row.get("h", row.get("梁高h", 0))
+            result_item["bf_col"] = row.get("bf", row.get("受压翼缘宽度bf", 0))
+            result_item["hf_col"] = row.get("hf", row.get("受压翼缘厚度hf", 0))
+            result_item["concrete_col"] = row["混凝土强度等级C"]
+            result_item["fy_grade_col"] = row.get("受拉钢筋强度设计值", row.get("受拉钢筋设计值fy", ""))
+            result_item["fyc_grade_col"] = row.get("受压钢筋强度设计值", row.get("受压钢筋设计值fyc", ""))
+            result_item["ast_col"] = row["受拉钢筋as"]
+            result_item["asc_col"] = row["受压钢筋as"]
+            result_item["c_col"] = row.get("保护层厚度c", 20)
+            result_item["dv_col"] = row.get("箍筋直径dv", 10)
+            
+            # 初始化计算结果列为None
+            result_item["x_col"] = None
+            result_item["mu_col"] = None
+            result_item["mue_col"] = None
+            result_item["rs_col"] = None
+            
+            # 获取钢筋强度等级或设计值
+            # 优先使用"受拉钢筋强度设计值"字段，如不存在则使用"受拉钢筋设计值fy"
+            fy_value = row.get("受拉钢筋强度设计值", row.get("受拉钢筋设计值fy", 360))
+            fyc_value = row.get("受压钢筋强度设计值", row.get("受压钢筋设计值fyc", fy_value))
+            
+            # 如果是字符串形式的数值，转换为数值类型
+            if isinstance(fy_value, str):
+                try:
+                    fy_value = float(fy_value)
+                except ValueError:
+                    pass
+            if isinstance(fyc_value, str):
+                try:
+                    fyc_value = float(fyc_value)
+                except ValueError:
+                    pass
+            
+            # 获取混凝土强度等级
+            fcuk = row["混凝土强度等级C"]
+            
+            # 获取受拉钢筋位置
+            rebar_t_pos = row.get("受拉钢筋位置", "梁底")
+            rebar_t_pos_param = "top" if rebar_t_pos == "梁顶" else "bottom"
+            # 在结果数据中添加受拉钢筋位置
+            result_item["rebar_pos_col"] = rebar_t_pos
+            
+            # 处理受拉钢筋面积，支持平法标注
+            ast_value = row["受拉钢筋面积As"]
+            
+            # 初始化ast_calc，确保始终有值
+            ast_calc = ast_value
+            
+            # 判断是否为平法标注 - 支持任意英文字母作为分隔符
+            import re
+            g = re.findall(r"(\d+)[a-zA-Z](\d+)", str(ast_value))
+            ast_is_flat = False
+            if g and "/" not in str(ast_value) and " " not in str(ast_value):
+                ast_is_flat = True
+            elif "/" in str(ast_value) and " " not in str(ast_value):
+                ast_is_flat = True
+            elif " " in str(ast_value):
+                ast_is_flat = True
+            
+            if ast_is_flat:
+                # 是平法标注，需要计算面积
+                try:
+                    from concrete.core.rebar_thickness import calc_core
+                    c_value = row.get("保护层厚度c", 20)
+                    dv_value = row.get("箍筋直径dv", 10)
+                    ast_calc, ast_as, ast_errors = calc_core(str(ast_value), c=c_value, dv=dv_value, sn=25, isbottom=(rebar_t_pos_param == "bottom"))
+                except Exception:
+                    # 如果平法标注解析失败，使用原始值
+                    ast_calc = ast_value
+                    ast_errors = []
+            else:
                 ast_errors = []
-        else:
-            ast_errors = []
-        
-        # 处理受压钢筋面积，支持平法标注（受压钢筋通常在梁顶）
-        asc_value = row["受压钢筋面积As"]
-        
-        # 初始化asc_calc，确保始终有值
-        asc_calc = asc_value
-        asc_errors = []
-        
-        # 判断受压钢筋是否为平法标注 - 支持任意英文字母作为分隔符
-        g = re.findall(r"(\d+)[a-zA-Z](\d+)", str(asc_value))
-        asc_is_flat = False
-        if g and "/" not in str(asc_value) and " " not in str(asc_value):
-            asc_is_flat = True
-        elif "/" in str(asc_value) and " " not in str(asc_value):
-            asc_is_flat = True
-        elif " " in str(asc_value):
-            asc_is_flat = True
-        
-        if asc_is_flat:
-            # 是平法标注，需要计算面积
-            try:
-                from concrete.core.rebar_thickness import calc_core
-                c_value = row.get("保护层厚度c", 20)
-                dv_value = row.get("箍筋直径dv", 10)
-                asc_calc, asc_as, asc_errors = calc_core(str(asc_value), c=c_value, dv=dv_value, sn=25, isbottom=False)
-            except Exception:
-                # 如果平法标注解析失败，使用原始值
-                asc_calc = asc_value
-                asc_errors = []
-        
-        # 优先使用原始的平法标注字符串，如果不存在则使用计算后的钢筋面积
-        ast_original = row.get("受拉钢筋面积As_原始")
-        if ast_original:
-            result_item["Ast_col"] = ast_original
-        else:
-            result_item["Ast_col"] = row["受拉钢筋面积As"]
-        # 添加受拉钢筋面积计算结果列
-        result_item["Ast_calc_col"] = ast_calc
-        
-        # 优先使用原始的平法标注字符串，如果不存在则使用计算后的钢筋面积
-        asc_original = row.get("受压钢筋面积As_原始")
-        if asc_original:
-            result_item["Asc_col"] = asc_original
-        else:
-            result_item["Asc_col"] = row["受压钢筋面积As"]
-        # 添加受压钢筋面积计算结果列
-        result_item["Asc_calc_col"] = asc_calc
-        
-        # 构造计算参数
-        param_item = {
-            "sec_num": row["截面编号"],
-            "sec_type": row["截面类型"],
-            "M": row["弯矩设计值M"],
-            "is_seismic": row["是否地震作用组合"],
-            "γ0": row["结构重要性系数γ0"],
-            "rebar_pos": rebar_t_pos,
-            "is_support": row.get("是否支座截面", 0),
-            "seismic_level": row.get("抗震等级", 5),
-            "flat_errors": ast_errors + asc_errors,
-            "calc_params": [
-                row.get("b", row.get("截面宽度b", 0)), row.get("h", row.get("梁高h", 0)), 
-                row.get("bf", row.get("受压翼缘宽度bf", 0)), row.get("hf", row.get("受压翼缘厚度hf", 0)),
-                fcuk, fy_value, fyc_value,
-                ast_calc, row["受拉钢筋as"], asc_calc, row["受压钢筋as"], row["结构重要性系数γ0"]
-            ]
-        }
-        param.append(param_item)
-        result_data.append(result_item)
+            
+            # 处理受压钢筋面积，支持平法标注（受压钢筋通常在梁顶）
+            asc_value = row["受压钢筋面积As"]
+            
+            # 初始化asc_calc，确保始终有值
+            asc_calc = asc_value
+            asc_errors = []
+            
+            # 判断受压钢筋是否为平法标注 - 支持任意英文字母作为分隔符
+            g = re.findall(r"(\d+)[a-zA-Z](\d+)", str(asc_value))
+            asc_is_flat = False
+            if g and "/" not in str(asc_value) and " " not in str(asc_value):
+                asc_is_flat = True
+            elif "/" in str(asc_value) and " " not in str(asc_value):
+                asc_is_flat = True
+            elif " " in str(asc_value):
+                asc_is_flat = True
+            
+            if asc_is_flat:
+                # 是平法标注，需要计算面积
+                try:
+                    from concrete.core.rebar_thickness import calc_core
+                    c_value = row.get("保护层厚度c", 20)
+                    dv_value = row.get("箍筋直径dv", 10)
+                    asc_calc, asc_as, asc_errors = calc_core(str(asc_value), c=c_value, dv=dv_value, sn=25, isbottom=False)
+                except Exception:
+                    # 如果平法标注解析失败，使用原始值
+                    asc_calc = asc_value
+                    asc_errors = []
+            
+            # 优先使用原始的平法标注字符串，如果不存在则使用计算后的钢筋面积
+            ast_original = row.get("受拉钢筋面积As_原始")
+            if ast_original:
+                result_item["Ast_col"] = ast_original
+            else:
+                result_item["Ast_col"] = row["受拉钢筋面积As"]
+            # 添加受拉钢筋面积计算结果列
+            result_item["Ast_calc_col"] = ast_calc
+            
+            # 优先使用原始的平法标注字符串，如果不存在则使用计算后的钢筋面积
+            asc_original = row.get("受压钢筋面积As_原始")
+            if asc_original:
+                result_item["Asc_col"] = asc_original
+            else:
+                result_item["Asc_col"] = row["受压钢筋面积As"]
+            # 添加受压钢筋面积计算结果列
+            result_item["Asc_calc_col"] = asc_calc
+            
+            # 构造计算参数
+            param_item = {
+                "sec_num": row["截面编号"],
+                "sec_type": row["截面类型"],
+                "M": row["弯矩设计值M"],
+                "is_seismic": row["是否地震作用组合"],
+                "γ0": row["结构重要性系数γ0"],
+                "rebar_pos": rebar_t_pos,
+                "is_support": row.get("是否支座截面", 0),
+                "seismic_level": row.get("抗震等级", 5),
+                "flat_errors": ast_errors + asc_errors,
+                "calc_params": [
+                    row.get("b", row.get("截面宽度b", 0)), row.get("h", row.get("梁高h", 0)), 
+                    row.get("bf", row.get("受压翼缘宽度bf", 0)), row.get("hf", row.get("受压翼缘厚度hf", 0)),
+                    fcuk, fy_value, fyc_value,
+                    ast_calc, row["受拉钢筋as"], asc_calc, row["受压钢筋as"], row["结构重要性系数γ0"]
+                ]
+            }
+            param.append(param_item)
+            result_data.append(result_item)
 
     return param, result_data
 

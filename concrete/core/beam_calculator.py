@@ -9,6 +9,7 @@ import pandas as pd
 # 导入核心计算模块
 from concrete.core.beam_rect_fc import calc_rect_fc1
 from concrete.core.beam_t_fc import beam_t_fc
+from concrete.core.report_beam_simple import generate_beam_report
 
 # 导入配置
 # 抗震承载力调整系数
@@ -173,8 +174,11 @@ def calculate_single_item(item, index, total_count):
             # 创建包含M和rs_ratio的扩展结果
             extended_result = result + (M, rs_ratio)
             
+            # 生成矩形截面计算报告
+            report = generate_beam_report(item, result, is_rect=True)
+            
             # 返回计算结果
-            return x, xb, ξ, ξb, Mu, M, rs_ratio, "", None
+            return x, xb, ξ, ξb, Mu, M, rs_ratio, report, None
 
         # T形截面计算
         elif is_t:
@@ -204,8 +208,14 @@ def calculate_single_item(item, index, total_count):
             # 创建包含M和rs_ratio的扩展结果
             extended_result = result + (M, rs_ratio)
             
+            # 提取计算结果元组（去掉flag）
+            calc_result = (x, xb, ξ, ξb, Mu, σs, σsc)
+            
+            # 生成T形截面计算报告
+            report = generate_beam_report(item, calc_result, is_rect=False)
+            
             # 返回计算结果
-            return x, xb, ξ, ξb, Mu, M, rs_ratio, "", None
+            return x, xb, ξ, ξb, Mu, M, rs_ratio, report, None
 
         # 不支持的截面类型
         else:

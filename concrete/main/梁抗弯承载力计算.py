@@ -21,6 +21,7 @@ from concrete.core.rebar_thickness import calc_core
 from concrete.core.reverse_rebar_layers import reverse_rebar_layers
 from concrete.core.beam_calculator import calculate_single_item as calc_single_item
 from concrete.core.beam_utils import save_excel_result_with_style
+from concrete.models import Section
 # 抗震承载力调整系数
 GAMMA_RE = 0.75
 
@@ -71,54 +72,28 @@ class BeamCalculationGUI(QMainWindow):
         self.current_section_index = -1
         # 使用加载的版本号
         self.version = self.VERSION
-        # 初始化截面数据存储
+        # 初始化截面数据存储（使用Section对象列表）
         self.section_data = []
-        # 初始化列表项数据存储，保存完整的列表项信息
-        self.list_items_data = []
         # 初始化当前截面是否有错误信息的标志
         self.current_section_has_error = False
-        # 保存每个截面的R/S值
-        self.section_rs_values = {}
         self.init_ui()
     
     def get_latest_version(self):
         """获取最新版本号（基于当前时间生成）"""
         return generate_version()
     
-    def calculate_mu_value(self, data_dict, index):
+    def calculate_section_mu(self, section: Section) -> None:
         """
-        计算Mu值和R/S值的辅助方法
+        计算截面的Mu值和R/S值
         
-        :param data_dict: 截面数据字典
-        :param index: 截面索引
-        :return: (mu_value, mu_label, rs_ratio)
+        :param section: Section对象
         """
-        mu_value = 0.0
-        mu_label = "Mu"
-        rs_ratio = 0.0
         try:
-            temp_df = pd.DataFrame([data_dict])
-            param, _ = prepare_calculation_data(temp_df)
-            if param:
-                item = param[0]
-                x, xb, ξ, ξb, Mu, M, rs_ratio, report, error_msg = calc_single_item(item, index, 1)
-                if not error_msg:
-                    is_seismic = data_dict.get("是否地震作用组合", 0)
-                    mu_label = "MuE" if is_seismic == 1 else "Mu"
-                    mu_value = M if is_seismic == 1 else Mu
+            section.calculate(calc_single_item)
         except Exception:
             pass
-        return mu_value, mu_label, rs_ratio
     
-    def get_rebar_pos_display(self, rebar_pos):
-        """
-        获取钢筋位置显示文本
-        
-        :param rebar_pos: 钢筋位置（"梁顶"或"梁底"）
-        :return: 显示文本（"(T)"或"(B)"）
-        """
-        return "(T)" if rebar_pos == "梁顶" else "(B)"
-    
+
     def on_update_version_button_clicked(self):
         """更新版本号按钮点击事件"""
         from PySide6.QtWidgets import QInputDialog
@@ -1226,9 +1201,8 @@ class BeamCalculationGUI(QMainWindow):
                 # 清空列表和数据存储
                 self.section_list.clear()
                 self.section_data.clear()
-                self.list_items_data.clear()
                 
-                # 遍历数据行，添加到列表框
+                # 遍历数据行，创建Section对象
                 for idx, row in df.iterrows():
                     # 处理数据，将nan值替换为0
                     row_dict = row.to_dict()
@@ -1236,34 +1210,18 @@ class BeamCalculationGUI(QMainWindow):
                     for key, value in row_dict.items():
                         if pd.isna(value):
                             row_dict[key] = 0
-                    # 存储处理后的数据
-                    self.section_data.append(row_dict)
                     
-                    # 构造列表项文本，格式为：序号 编号（梁底/梁顶），使用数据文件中的"截面编号"字段
-                    sec_num = str(row.get("截面编号", row.get("sec_num", f"截面{idx+1}")))
-                    rebar_pos = str(row.get("受拉钢筋位置", row.get("as_t_pos", "梁底")))
+                    # 创建Section对象
+                    section = Section.from_dict(row_dict, idx)
                     
-                    # 计算Mu或MuE值
-                    mu_value, mu_label, rs_ratio = self.calculate_mu_value(row_dict, idx)
+                    # 计算Mu值和R/S值
+                    self.calculate_section_mu(section)
                     
-                    # 转换钢筋位置显示
-                    rebar_pos_display = self.get_rebar_pos_display(rebar_pos)
-                    
-                    # 构建列表文本
-                    list_text = f"{idx+1} {sec_num}{rebar_pos_display} {mu_label}={mu_value:.1f} | R/S={rs_ratio:.1f}"
-                    
-                    # 保存列表项数据
-                    self.list_items_data.append({
-                        "index": idx,
-                        "sec_num": sec_num,
-                        "rebar_pos": rebar_pos,
-                        "mu_value": mu_value,
-                        "mu_label": mu_label,
-                        "list_text": list_text
-                    })
+                    # 存储Section对象
+                    self.section_data.append(section)
                     
                     # 添加到列表框
-                    self.section_list.addItem(list_text)
+                    self.section_list.addItem(section.get_list_text())
                 
                 self.status_bar.showMessage(f"已读取 {len(self.section_data)} 个截面数据")
                 
@@ -1293,7 +1251,6 @@ class BeamCalculationGUI(QMainWindow):
         try:
             # 保存当前截面的数据（如果有选中的截面）
             if self.current_section_index >= 0:
-                # 重新启用自动保存
                 self.save_current_params_to_data()
             
             # 获取点击的列表项索引
@@ -1302,18 +1259,18 @@ class BeamCalculationGUI(QMainWindow):
                 # 保存当前选中的截面索引
                 self.current_section_index = index
                 
-                # 获取对应的数据
-                data = self.section_data[index]
+                # 获取对应的Section对象
+                section = self.section_data[index]
                 
                 # 更新左侧参数面板
-                self.update_parameter_panel(data)
+                self.update_parameter_panel_from_section(section)
                 
                 # 状态栏提示
-                self.status_bar.showMessage(f"已加载截面: {data.get('截面编号', data.get('sec_num', f'截面{index+1}'))}")
+                self.status_bar.showMessage(f"已加载截面: {section.sec_num}")
                 
-                # 恢复之前保存的R/S值
-                if index in self.section_rs_values:
-                    self.result_status_label.setText(self.section_rs_values[index])
+                # 更新状态栏显示计算结果
+                if section.is_calculated:
+                    self.result_status_label.setText(section.get_status_text())
                 else:
                     self.result_status_label.setText(" ")
                 
@@ -1325,19 +1282,14 @@ class BeamCalculationGUI(QMainWindow):
             self.status_bar.showMessage(error_msg)
             self.result_text.append(error_msg + "\n")
     
-    def update_parameter_panel(self, data):
-        """根据数据更新参数面板"""
+    def update_parameter_panel_from_section(self, section: Section):
+        """根据Section对象更新参数面板"""
         
         # 更新截面编号
-        sec_num = data.get("截面编号", data.get("sec_num", ""))
-        self.sec_num_input.setText(str(sec_num))
+        self.sec_num_input.setText(section.sec_num)
         
-        # 更新截面类型（数字转文本）
-        sec_type_num = data.get("截面类型", data.get("sec_type", 1))
-        sec_type_map = {1: "矩形", 2: "T形"}
-        sec_type = sec_type_map.get(int(sec_type_num), "矩形")
         # 根据截面类型设置单选框
-        if sec_type == "矩形":
+        if section.sec_type == 1:
             self.sec_type_rect_radio.setChecked(True)
         else:
             self.sec_type_t_radio.setChecked(True)
@@ -1346,81 +1298,73 @@ class BeamCalculationGUI(QMainWindow):
         self.on_section_type_changed()
         
         # 更新截面尺寸
-        self.b_input.setText(str(data.get("截面宽度b", data.get("b", data.get("截面宽度", 300)))))
-        self.h_input.setText(str(data.get("梁高h", data.get("h", data.get("截面高度", 600)))))
-        self.bf_input.setText(str(data.get("受压翼缘宽度bf", data.get("bf", data.get("受压翼缘宽度", 0)))))
-        self.hf_input.setText(str(data.get("受压翼缘厚度hf", data.get("hf", data.get("受压翼缘厚度", 0)))))
+        self.b_input.setText(str(section.b))
+        self.h_input.setText(str(section.h))
+        self.bf_input.setText(str(section.bf))
+        self.hf_input.setText(str(section.hf))
         
         # 更新混凝土强度等级
-        self.fcuk_input.setText(str(data.get("混凝土强度等级C", data.get("fcuk", data.get("混凝土强度等级", 30)))))
+        self.fcuk_input.setText(str(section.fcuk))
         
         # 更新受拉钢筋强度等级，使用setCurrentText()而不是setText()
-        fy_num = data.get("受拉钢筋设计值fy", data.get("受拉钢筋强度等级", 360))
-        self.fy_input.setCurrentText(str(fy_num))
+        self.fy_input.setCurrentText(str(section.fy))
         
         # 更新受压钢筋强度等级，使用setCurrentText()而不是setText()
-        fyc_num = data.get("受压钢筋设计值fyc", data.get("受压钢筋强度等级", fy_num))
-        self.fyc_input.setCurrentText(str(fyc_num))
+        self.fyc_input.setCurrentText(str(section.fyc))
         
         # 更新钢筋面积和位置
         # 优先使用原始的平法标注字符串，如果不存在则使用计算后的钢筋面积
-        ast_original = data.get("受拉钢筋面积As_原始")
-        if ast_original:
-            self.ast_input.setText(str(ast_original))
+        if section.ast_original:
+            self.ast_input.setText(section.ast_original)
         else:
-            self.ast_input.setText(str(data.get("受拉钢筋面积As", data.get("ast", data.get("As", data.get("受拉钢筋面积", 1500))))))
-        self.as_t_input.setText(str(data.get("受拉钢筋as", data.get("as_t", data.get("as", 42.5)))))
+            self.ast_input.setText(str(section.ast))
+        self.as_t_input.setText(str(section.as_t))
+        
         # 根据受拉钢筋位置设置单选框
-        rebar_pos = data.get("受拉钢筋位置", data.get("as_t_pos", "梁底"))
-        if rebar_pos == "梁顶":
+        if section.rebar_pos == "梁顶":
             self.as_t_pos_top_radio.setChecked(True)
         else:
             self.as_t_pos_bottom_radio.setChecked(True)
         
         # 优先使用原始的平法标注字符串，如果不存在则使用计算后的钢筋面积
-        asc_original = data.get("受压钢筋面积As_原始")
-        if asc_original:
-            self.asc_input.setText(str(asc_original))
+        if section.asc_original:
+            self.asc_input.setText(section.asc_original)
         else:
-            self.asc_input.setText(str(data.get("受压钢筋面积As", data.get("asc", data.get("As'", data.get("受压钢筋面积", 0))))))
-        self.as_c_input.setText(str(data.get("受压钢筋as", data.get("as_c", data.get("as'", 42.5)))))
+            self.asc_input.setText(str(section.asc))
+        self.as_c_input.setText(str(section.as_c))
         
         # 更新弯矩设计值和其他参数
-        self.m_input.setText(str(data.get("弯矩设计值M", data.get("M", data.get("弯矩设计值", 250)))))
+        self.m_input.setText(str(section.M))
         
         # 更新地震作用组合
-        is_seismic = data.get("是否地震作用组合", data.get("is_seismic", data.get("是否地震", 0)))
-        if int(is_seismic) == 1:
+        if section.is_seismic == 1:
             self.seismic_yes_radio.setChecked(True)
         else:
             self.seismic_no_radio.setChecked(True)
         
         # 更新截面位置
-        section_position_num = data.get("截面位置", data.get("seismic_level", data.get("section_position", 2)))
-        # 映射关系：1-一级框架梁, 2-二级框架梁, 3-三级框架梁, 4-四级框架梁, 5-一般位置
         section_position_map = {1: "一级框架梁", 2: "二级框架梁", 3: "三级框架梁", 4: "四级框架梁", 5: "一般位置"}
-        section_position = section_position_map.get(int(section_position_num), "二级框架梁")
+        section_position = section_position_map.get(section.seismic_level, "二级框架梁")
         self.section_position_combo.setCurrentText(section_position)
         
         # 更新是否支座截面
-        is_support_section = data.get("是否支座截面", data.get("is_beam_end", data.get("is_support_section", 0)))
-        if int(is_support_section) == 1:
+        if section.is_support == 1:
             self.support_section_yes_radio.setChecked(True)
         else:
             self.support_section_no_radio.setChecked(True)
         
         # 更新结构重要性系数
-        self.gamma0_input.setText(str(data.get("结构重要性系数γ0", data.get("γ0", data.get("gamma0", data.get("结构重要性系数", 1.0))))))
+        self.gamma0_input.setText(str(section.gamma0))
         
         # 更新保护层厚度和箍筋直径
-        self.c_input.setText(str(data.get("保护层厚度c", data.get("c", 20))))
-        self.dv_input.setText(str(data.get("箍筋直径dv", data.get("dv", 10))))
+        self.c_input.setText(str(section.c))
+        self.dv_input.setText(str(section.dv))
         
         # 确保所有控件都更新完成
-        self.status_bar.showMessage(f"已更新截面参数: {sec_num}")    
+        self.status_bar.showMessage(f"已更新截面参数: {section.sec_num}")    
     
     def save_current_params_to_data(self):
-        """将当前参数面板的数据保存到section_data中"""
+        """将当前参数面板的数据保存到Section对象中"""
         # 检查是否正在排序或加载数据，避免递归调用
         if hasattr(self, '_is_sorting') and self._is_sorting:
             return
@@ -1532,59 +1476,42 @@ class BeamCalculationGUI(QMainWindow):
                 if not sec_num:
                     sec_num = f"截面{self.current_section_index+1}"
             
-                # 获取原始数据的所有列，确保只更新读取的单元格
-                data_dict = self.section_data[self.current_section_index].copy()
+                # 获取当前Section对象
+                section = self.section_data[self.current_section_index]
             
-                # 更新数据字典，只更新已读取的字段
-                data_dict.update({
-                    "截面编号": sec_num,
-                    "结构重要性系数γ0": gamma0,
-                    "弯矩设计值M": M,
-                    "是否地震作用组合": is_seismic,
-                    "截面位置": seismic_level,
-                    "是否支座截面": is_support_section,
-                    "截面类型": sec_type,
-                    "截面宽度b": b,
-                    "梁高h": h,
-                    "受压翼缘宽度bf": bf,
-                    "受压翼缘厚度hf": hf,
-                    "混凝土强度等级C": fcuk,
-                    "受拉钢筋设计值fy": fy_input,
-                    "受压钢筋设计值fyc": fyc_input,
-                    "受拉钢筋面积As": ast,
-                    "受拉钢筋as": as_t,
-                    "受拉钢筋位置": as_t_pos,
-                    "受拉钢筋面积As_原始": ast_str,
-                    "受压钢筋面积As": asc,
-                    "受压钢筋as": as_c,
-                    "受压钢筋面积As_原始": asc_str,
-                    "保护层厚度c": c,
-                    "箍筋直径dv": dv
-                })
+                # 更新Section对象的参数
+                section.sec_num = sec_num
+                section.gamma0 = gamma0
+                section.M = M
+                section.is_seismic = is_seismic
+                section.seismic_level = seismic_level
+                section.is_support = is_support_section
+                section.sec_type = sec_type
+                section.b = b
+                section.h = h
+                section.bf = bf
+                section.hf = hf
+                section.fcuk = fcuk
+                section.fy = fy_input
+                section.fyc = fyc_input
+                section.ast = ast
+                section.as_t = as_t
+                section.rebar_pos = as_t_pos
+                section.ast_original = ast_str
+                section.asc = asc
+                section.as_c = as_c
+                section.asc_original = asc_str
+                section.c = c
+                section.dv = dv
             
-                # 更新section_data
-                self.section_data[self.current_section_index] = data_dict
+                # 重新计算Mu值和R/S值
+                self.calculate_section_mu(section)
             
-                # 更新列表项数据和列表框显示
-                if self.current_section_index < len(self.list_items_data):
-                    # 重新计算Mu值
-                    mu_value, mu_label, rs_ratio = self.calculate_mu_value(data_dict, self.current_section_index)
-                    
-                    # 更新列表项数据
-                    rebar_pos_display = self.get_rebar_pos_display(as_t_pos)
-                    self.list_items_data[self.current_section_index].update({
-                        "sec_num": sec_num,
-                        "rebar_pos": as_t_pos,
-                        "mu_value": mu_value,
-                        "mu_label": mu_label,
-                        "list_text": f"{self.current_section_index+1} {sec_num}{rebar_pos_display} {mu_label}={mu_value:.1f} | R/S={rs_ratio:.1f}"
-                    })
-                    
-                    # 更新列表框中的显示文本
-                    if self.section_list.count() > self.current_section_index:
-                        list_item = self.section_list.item(self.current_section_index)
-                        if list_item:
-                            list_item.setText(self.list_items_data[self.current_section_index]["list_text"])
+                # 更新列表框中的显示文本
+                if self.section_list.count() > self.current_section_index:
+                    list_item = self.section_list.item(self.current_section_index)
+                    if list_item:
+                        list_item.setText(section.get_list_text())
             
                 # 状态栏提示
                 self.status_bar.showMessage(f"已更新截面参数: {sec_num}")
@@ -1662,84 +1589,67 @@ class BeamCalculationGUI(QMainWindow):
             new_idx = len(self.section_data)
             # 如果有选中的截面，使用其编号作为默认值
             if self.current_section_index >= 0 and self.current_section_index < len(self.section_data):
-                new_sec_num = self.section_data[self.current_section_index].get("截面编号", f"L-{new_idx+1}")
+                new_sec_num = self.section_data[self.current_section_index].sec_num
             else:
                 new_sec_num = f"L-{new_idx+1}"
             
-            # 如果已有数据，使用最后一行数据作为模板，确保所有列都存在
+            # 创建新的Section对象
+            section = Section(new_idx)
+            
+            # 如果已有数据，使用最后一行数据作为模板
             if self.section_data:
                 # 复制最后一行数据作为模板
-                default_data = self.section_data[-1].copy()
-                # 更新关键参数
-                default_data.update({
-                    "截面编号": new_sec_num,
-                    "结构重要性系数γ0": 1.0,
-                    "弯矩设计值M": 250,
-                    "是否地震作用组合": 0,
-                    "截面位置": 2,  # 二级框架梁
-                    "是否支座截面": 0,  # 否
-                    "截面类型": 1,  # 矩形
-                    "截面宽度b": 300,
-                    "梁高h": 600,
-                    "受压翼缘宽度bf": 0,
-                    "受压翼缘厚度hf": 0,
-                    "混凝土强度等级C": 30,
-                    "受拉钢筋设计值fy": 360,  # HRB400的设计值
-                    "受压钢筋设计值fyc": 360,  # HRB400的设计值
-                    "受拉钢筋面积As": 1500,
-                    "受拉钢筋as": 42.5,
-                    "受拉钢筋位置": "梁底",  # 梁底
-                    "受拉钢筋面积As_原始": "",
-                    "受压钢筋面积As": 0,
-                    "受压钢筋as": 42.5,
-                    "受压钢筋面积As_原始": ""
-                })
+                template = self.section_data[-1]
+                section.sec_num = new_sec_num
+                section.gamma0 = 1.0
+                section.M = 250
+                section.is_seismic = 0
+                section.seismic_level = 2
+                section.is_support = 0
+                section.sec_type = 1
+                section.b = 300
+                section.h = 600
+                section.bf = 0
+                section.hf = 0
+                section.fcuk = 30
+                section.fy = 360
+                section.fyc = 360
+                section.ast = 1500
+                section.as_t = 42.5
+                section.rebar_pos = "梁底"
+                section.ast_original = ""
+                section.asc = 0
+                section.as_c = 42.5
+                section.asc_original = ""
             else:
                 # 如果没有数据，使用默认参数
-                default_data = {
-                    "截面编号": new_sec_num,
-                    "结构重要性系数γ0": 1.0,
-                    "弯矩设计值M": 250,
-                    "是否地震作用组合": 0,
-                    "截面位置": 2,  # 二级框架梁
-                    "是否支座截面": 0,  # 否
-                    "截面类型": 1,  # 矩形
-                    "截面宽度b": 300,
-                    "梁高h": 600,
-                    "受压翼缘宽度bf": 0,
-                    "受压翼缘厚度hf": 0,
-                    "混凝土强度等级C": 30,
-                    "受拉钢筋设计值fy": 360,  # HRB400的设计值
-                    "受压钢筋设计值fyc": 360,  # HRB400的设计值
-                    "受拉钢筋面积As": 1500,
-                    "受拉钢筋as": 42.5,
-                    "受压钢筋面积As": 0,
-                    "受压钢筋as": 42.5
-                }
+                section.sec_num = new_sec_num
+                section.gamma0 = 1.0
+                section.M = 250
+                section.is_seismic = 0
+                section.seismic_level = 2
+                section.is_support = 0
+                section.sec_type = 1
+                section.b = 300
+                section.h = 600
+                section.bf = 0
+                section.hf = 0
+                section.fcuk = 30
+                section.fy = 360
+                section.fyc = 360
+                section.ast = 1500
+                section.as_t = 42.5
+                section.asc = 0
+                section.as_c = 42.5
+            
+            # 计算Mu值和R/S值
+            self.calculate_section_mu(section)
             
             # 添加到section_data列表
-            self.section_data.append(default_data)
-            
-            # 计算Mu值，与其他截面显示一致
-            mu_value, mu_label, rs_ratio = self.calculate_mu_value(default_data, new_idx)
-            rebar_pos = default_data.get("受拉钢筋位置", "梁底")
-            
-            # 转换钢筋位置显示
-            rebar_pos_display = self.get_rebar_pos_display(rebar_pos)
+            self.section_data.append(section)
             
             # 更新截面列表
-            list_text = f"{new_idx+1} {new_sec_num}{rebar_pos_display} {mu_label}={mu_value:.1f} | R/S={rs_ratio:.1f}"
-            self.section_list.addItem(list_text)
-            
-            # 保存列表项数据
-            self.list_items_data.append({
-                "index": new_idx,
-                "sec_num": new_sec_num,
-                "rebar_pos": rebar_pos,
-                "mu_value": mu_value,
-                "mu_label": mu_label,
-                "list_text": list_text
-            })
+            self.section_list.addItem(section.get_list_text())
             
             # 自动选择新添加的数据
             self.section_list.setCurrentRow(new_idx)
@@ -1769,39 +1679,18 @@ class BeamCalculationGUI(QMainWindow):
             index = self.section_list.row(current_item)
             if 0 <= index < len(self.section_data):
                 # 获取要删除的截面编号
-                sec_num = self.section_data[index].get("sec_num", self.section_data[index].get("截面编号", f"截面{index+1}"))
+                sec_num = self.section_data[index].sec_num
                 
                 # 从数据存储和列表框中删除
                 del self.section_data[index]
                 self.section_list.takeItem(index)
                 
-                # 同步更新list_items_data
-                if index < len(self.list_items_data):
-                    del self.list_items_data[index]
-                
-                # 更新列表项的显示文本（重新编号，保持钢筋位置提示和Mu值）
+                # 更新列表项的显示文本（重新编号）
                 for i in range(self.section_list.count()):
                     item = self.section_list.item(i)
-                    new_sec_num = self.section_data[i].get("sec_num", self.section_data[i].get("截面编号", f"截面{i+1}"))
-                    rebar_pos = self.section_data[i].get("受拉钢筋位置", "梁底")
-                    mu_value, mu_label, rs_ratio = self.calculate_mu_value(self.section_data[i], i)
-                    
-                    # 转换钢筋位置显示
-                    rebar_pos_display = self.get_rebar_pos_display(rebar_pos)
-                    
-                    # 更新列表项文本
-                    item.setText(f"{i+1} {new_sec_num}{rebar_pos_display} {mu_label}={mu_value:.1f} | R/S={rs_ratio:.1f}")
-                    
-                    # 更新列表项数据
-                    if i < len(self.list_items_data):
-                        self.list_items_data[i].update({
-                            "index": i,
-                            "sec_num": new_sec_num,
-                            "rebar_pos": rebar_pos,
-                            "mu_value": mu_value,
-                            "mu_label": mu_label,
-                            "list_text": f"{i+1} {new_sec_num}{rebar_pos_display} {mu_label}={mu_value:.1f} | R/S={rs_ratio:.1f}"
-                        })
+                    section = self.section_data[i]
+                    section.index = i
+                    item.setText(section.get_list_text())
                 
                 # 如果还有数据，自动选中被删除截面上面的截面
                 if self.section_data:
@@ -1843,34 +1732,42 @@ class BeamCalculationGUI(QMainWindow):
                 
                 # 获取原截面编号
                 new_idx = len(self.section_data)
-                original_sec_num = self.section_data[index].get("截面编号", f"截面{index+1}")
+                original_section = self.section_data[index]
                 
-                # 复制选中的截面数据，保持原截面编号
-                copied_data = self.section_data[index].copy()
+                # 复制选中的截面数据
+                copied_section = Section(new_idx)
+                copied_section.sec_num = original_section.sec_num
+                copied_section.gamma0 = original_section.gamma0
+                copied_section.M = original_section.M
+                copied_section.is_seismic = original_section.is_seismic
+                copied_section.seismic_level = original_section.seismic_level
+                copied_section.is_support = original_section.is_support
+                copied_section.sec_type = original_section.sec_type
+                copied_section.b = original_section.b
+                copied_section.h = original_section.h
+                copied_section.bf = original_section.bf
+                copied_section.hf = original_section.hf
+                copied_section.fcuk = original_section.fcuk
+                copied_section.fy = original_section.fy
+                copied_section.fyc = original_section.fyc
+                copied_section.ast = original_section.ast
+                copied_section.as_t = original_section.as_t
+                copied_section.rebar_pos = original_section.rebar_pos
+                copied_section.ast_original = original_section.ast_original
+                copied_section.asc = original_section.asc
+                copied_section.as_c = original_section.as_c
+                copied_section.asc_original = original_section.asc_original
+                copied_section.c = original_section.c
+                copied_section.dv = original_section.dv
+                
+                # 计算Mu值和R/S值
+                self.calculate_section_mu(copied_section)
                 
                 # 添加到section_data列表
-                self.section_data.append(copied_data)
-                
-                # 计算Mu值，与其他截面显示一致
-                mu_value, mu_label, rs_ratio = self.calculate_mu_value(copied_data, new_idx)
-                rebar_pos = copied_data.get("受拉钢筋位置", "梁底")
-                
-                # 转换钢筋位置显示
-                rebar_pos_display = self.get_rebar_pos_display(rebar_pos)
+                self.section_data.append(copied_section)
                 
                 # 更新截面列表
-                list_text = f"{new_idx+1} {original_sec_num}{rebar_pos_display} {mu_label}={mu_value:.1f} | R/S={rs_ratio:.1f}"
-                self.section_list.addItem(list_text)
-                
-                # 保存列表项数据
-                self.list_items_data.append({
-                    "index": new_idx,
-                    "sec_num": original_sec_num,
-                    "rebar_pos": rebar_pos,
-                    "mu_value": mu_value,
-                    "mu_label": mu_label,
-                    "list_text": list_text
-                })
+                self.section_list.addItem(copied_section.get_list_text())
                 
                 # 自动选择新添加的数据
                 self.section_list.setCurrentRow(new_idx)
@@ -1903,8 +1800,9 @@ class BeamCalculationGUI(QMainWindow):
             # 获取文件路径
             file_path = self.file_input.text()
             
-            # 将section_data转换为DataFrame
-            df = pd.DataFrame(self.section_data)
+            # 将Section对象列表转换为DataFrame
+            data_list = [section.to_dict() for section in self.section_data]
+            df = pd.DataFrame(data_list)
             
             # 保存为.dat文件（CSV格式）
             df.to_csv(file_path, index=False, encoding='utf-8')
@@ -2060,11 +1958,9 @@ class BeamCalculationGUI(QMainWindow):
             # 构建计算参数
             # 使用当前选中的截面索引来获取正确的序号和编号
             if self.current_section_index >= 0 and self.current_section_index < len(self.section_data):
-                index = self.current_section_index
-                data = self.section_data[index]
-                sec_num = data.get("截面编号", data.get("sec_num", f"截面{index+1}"))
+                section = self.section_data[self.current_section_index]
+                sec_num = section.sec_num
             else:
-                index = 0
                 sec_num = "单个计算"
             
             # 获取受拉钢筋位置
@@ -2105,27 +2001,37 @@ class BeamCalculationGUI(QMainWindow):
                 # 标记当前截面有错误信息
                 self.current_section_has_error = True
             else:
+                # 显示计算书
+                self.result_text.append(report + "\n")
+                
                 # 标记当前截面没有错误信息
                 self.current_section_has_error = False
                 
                 # 在左侧状态栏显示临时提示
                 self.status_bar.showMessage("计算完成")
                 
-                # 在右侧永久状态栏区域显示计算结果
-                # 确定抗弯承载力的显示名称
-                mu_label = "MuE" if is_seismic == 1 else "Mu"
-                mu_value = Mu / GAMMA_RE if is_seismic == 1 else Mu
-                
-                # 构建计算结果消息，包含截面编号和超限警告
-                if ξ > ξb:
-                    warning_msg = f"【警告】受压区高度超限！ξ={ξ:.4f} > ξb={ξb:.4f} | 编号: {sec_num} | x={x:.2f}mm | {mu_label}={mu_value:.2f}kN·m | R/S={rs_ratio:.4f}"
-                    self.result_status_label.setText(warning_msg)
-                else:
-                    result_msg = f"编号: {sec_num} | x={x:.2f}mm | {mu_label}={mu_value:.2f}kN·m | R/S={rs_ratio:.4f}"
-                    self.result_status_label.setText(result_msg)
-                
-                # 保存当前截面的R/S值
-                self.section_rs_values[self.current_section_index] = self.result_status_label.text()
+                # 更新Section对象的计算结果
+                if self.current_section_index >= 0 and self.current_section_index < len(self.section_data):
+                    section = self.section_data[self.current_section_index]
+                    section.x = x
+                    section.xb = xb
+                    section.xi = ξ
+                    section.xib = ξb
+                    section.Mu = Mu
+                    section.M = M
+                    section.rs_ratio = rs_ratio
+                    section.report = report
+                    section.error_msg = None
+                    section.is_calculated = True
+                    
+                    # 更新列表框中的显示文本
+                    if self.section_list.count() > self.current_section_index:
+                        list_item = self.section_list.item(self.current_section_index)
+                        if list_item:
+                            list_item.setText(section.get_list_text())
+                    
+                    # 在右侧永久状态栏区域显示计算结果
+                    self.result_status_label.setText(section.get_status_text())
                 
                 # 滚动到顶部
                 self.result_text.verticalScrollBar().setValue(0)
@@ -2163,6 +2069,8 @@ class BeamCalculationGUI(QMainWindow):
             total_count = len(param)
             self.status_bar.showMessage(f"正在计算 {total_count} 个截面...")
             
+            # 保存所有报告
+            all_reports = []
             error_count = 0
             
             for idx, item in enumerate(param):
@@ -2176,6 +2084,10 @@ class BeamCalculationGUI(QMainWindow):
                     result_data[idx]["mue_col"] = Mu / GAMMA_RE
                     result_data[idx]["rs_col"] = rs_ratio
                 
+                # 添加报告到列表
+                if not error_msg:
+                    all_reports.append(report)
+                
                 # 记录错误
                 if error_msg:
                     error_count += 1
@@ -2186,18 +2098,31 @@ class BeamCalculationGUI(QMainWindow):
                 # 显示进度
                 QApplication.processEvents()
             
+            # 显示所有报告
+            self.result_text.append("=====批量计算结果=====\n")
+            self.result_text.append(f"数据文件: {data_file}\n")
+            self.result_text.append(f"共 {total_count} 个截面\n\n")
+            
+            for report in all_reports:
+                self.result_text.append(report + "\n")
+            
             # 生成结果文件（xlsx格式）
             result_filename = self.result_file_input.text()
             data_dir = os.path.dirname(data_file)
             
             # 生成xlsx结果文件
             excel_result_file = os.path.join(data_dir, f"{result_filename}.xlsx")
-            from concrete.core.beam_utils import save_excel_result_with_style
             save_excel_result_with_style(result_data, excel_result_file, data_file)
+            
+            # 生成计算书文件（.out格式）
+            report_result_file = os.path.join(data_dir, f"{result_filename}.out")
+            with open(report_result_file, "w", encoding="utf-8") as f:
+                f.write(self.result_text.toPlainText())
             
             # 显示保存成功信息
             excel_file_path = os.path.abspath(excel_result_file)
-            save_msg = f"批量计算完成！结果已保存到:\nExcel文件: {excel_file_path}"
+            out_file_path = os.path.abspath(report_result_file)
+            save_msg = f"批量计算完成！结果已保存到:\nExcel文件: {excel_file_path}\n计算书文件: {out_file_path}"
             self.status_bar.showMessage(save_msg)
             
             # 显示总结
@@ -2207,6 +2132,7 @@ class BeamCalculationGUI(QMainWindow):
             summary += f"计算失败: {error_count}\n"
             data_dir = os.path.dirname(data_file)
             summary += f"结果已保存到: {data_dir}\n"
+            summary += f"计算书文件: {result_filename}.out\n"
             summary += f"结果文件: {result_filename}.xlsx\n"
             self.result_text.append(summary)
             
