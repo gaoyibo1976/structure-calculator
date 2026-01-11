@@ -1534,12 +1534,13 @@ class BeamCalculationGUI(QMainWindow):
                         pass
                     
                     # 更新列表项数据
+                    rebar_pos_display = "(T)" if as_t_pos == "梁顶" else "(B)"
                     self.list_items_data[self.current_section_index].update({
                         "sec_num": sec_num,
                         "rebar_pos": as_t_pos,
                         "mu_value": mu_value,
                         "mu_label": mu_label,
-                        "list_text": f"{self.current_section_index+1} {sec_num}（{as_t_pos}）{mu_label}={mu_value:.1f}"
+                        "list_text": f"{self.current_section_index+1} {sec_num}{rebar_pos_display} {mu_label}={mu_value:.1f} | R/S={rs_ratio:.1f}"
                     })
                     
                     # 更新列表框中的显示文本
@@ -1802,7 +1803,7 @@ class BeamCalculationGUI(QMainWindow):
                             "rebar_pos": rebar_pos,
                             "mu_value": mu_value,
                             "mu_label": mu_label,
-                            "list_text": f"{i+1} {new_sec_num}（{rebar_pos}）{mu_label}={mu_value:.1f}"
+                            "list_text": f"{i+1} {new_sec_num}{rebar_pos_display} {mu_label}={mu_value:.1f} | R/S={rs_ratio:.1f}"
                         })
                 
                 # 如果还有数据，自动选中被删除截面上面的截面
