@@ -1906,6 +1906,7 @@ class BeamCalculationGUI(QMainWindow):
             
             # 获取参数
             sec_type = "矩形" if self.sec_type_rect_radio.isChecked() else "T形"
+            sec_type_map = {"矩形": 1, "T形": 2}
             b = float(self.b_input.text())
             h = float(self.h_input.text())
             bf = float(self.bf_input.text()) if sec_type == "T形" else 0
@@ -1930,7 +1931,11 @@ class BeamCalculationGUI(QMainWindow):
             try:
                 fyc_grade = float(fyc_input)
             except ValueError:
-                fyc_grade = fyc_input
+                # 如果是"自动"，使用fy的值
+                if fyc_input == "自动":
+                    fyc_grade = fy_grade
+                else:
+                    fyc_grade = fyc_input
             
             # 获取受拉钢筋面积，支持平法标注
             ast_str = self.ast_input.text().strip()
@@ -1992,6 +1997,10 @@ class BeamCalculationGUI(QMainWindow):
             # 获取弯矩设计值
             M = float(self.m_input.text())
             
+            # 获取保护层厚度和箍筋直径
+            c = float(self.c_input.text())
+            dv = float(self.dv_input.text())
+            
             # 获取参数
             is_seismic = 1 if self.seismic_yes_radio.isChecked() else 0
             gamma0 = float(self.gamma0_input.text())
@@ -2037,6 +2046,54 @@ class BeamCalculationGUI(QMainWindow):
                 self.result_text.append(f"计算错误: {error_msg}\n")
                 # 标记当前截面有错误信息
                 self.current_section_has_error = True
+                
+                # 更新Section对象的所有输入参数
+                if self.current_section_index >= 0 and self.current_section_index < len(self.section_data):
+                    section = self.section_data[self.current_section_index]
+                    
+                    # 更新所有输入参数
+                    section.sec_num = sec_num
+                    section.sec_type = sec_type_map.get(sec_type, 1)
+                    section.gamma0 = gamma0
+                    section.is_seismic = is_seismic
+                    section.seismic_level = seismic_level
+                    section.is_support = is_support
+                    section.rebar_pos = rebar_pos
+                    section.b = b
+                    section.h = h
+                    section.bf = bf
+                    section.hf = hf
+                    section.fcuk = fcuk
+                    section.fy = fy_grade
+                    section.fyc = fyc_grade
+                    section.ast = ast
+                    section.as_t = as_t
+                    section.asc = asc
+                    section.as_c = as_c
+                    section.c = c
+                    section.dv = dv
+                    
+                    # 更新计算结果（设为默认值）
+                    section.x = 0.0
+                    section.xb = 0.0
+                    section.xi = 0.0
+                    section.xib = 0.0
+                    section.Mu = 0.0
+                    section.M = M
+                    section.rs_ratio = 0.0
+                    section.report = ""
+                    section.error_msg = error_msg
+                    section.is_calculated = True
+                    
+                    # 更新列表框中的显示文本（主程序拼接序号）
+                    if self.section_list.count() > self.current_section_index:
+                        list_item = self.section_list.item(self.current_section_index)
+                        if list_item:
+                            list_text = f"{self.current_section_index+1} {section.get_list_text()}"
+                            list_item.setText(list_text)
+                    
+                    # 在右侧永久状态栏区域显示计算结果
+                    self.result_status_label.setText(f"计算错误: {error_msg}")
             else:
                 # 显示计算书
                 self.result_text.append(report + "\n")
@@ -2132,6 +2189,7 @@ class BeamCalculationGUI(QMainWindow):
             
             # 保存所有报告
             all_reports = []
+            error_reports = []
             error_count = 0
             
             for idx, item in enumerate(param):
@@ -2158,6 +2216,7 @@ class BeamCalculationGUI(QMainWindow):
                 # 记录错误
                 if error_msg:
                     error_count += 1
+                    error_reports.append(f"截面 {idx+1} ({item['sec_num']}): {error_msg}\n")
                 
                 # 更新状态
                 self.status_bar.showMessage(f"正在计算截面 {idx+1}/{total_count}")
@@ -2170,8 +2229,16 @@ class BeamCalculationGUI(QMainWindow):
             self.result_text.append(f"数据文件: {data_file}\n")
             self.result_text.append(f"共 {total_count} 个截面\n\n")
             
+            # 显示所有成功的报告
             for report in all_reports:
                 self.result_text.append(report + "\n")
+            
+            # 如果有错误，显示错误信息
+            if error_count > 0:
+                self.result_text.append(f"\n=====计算错误汇总=====\n")
+                self.result_text.append(f"共有 {error_count} 个截面计算失败\n")
+                for error_report in error_reports:
+                    self.result_text.append(error_report)
             
             # 生成结果文件（xlsx格式）
             result_filename = self.result_file_input.text()
