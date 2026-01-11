@@ -1258,13 +1258,13 @@ class BeamCalculationGUI(QMainWindow):
             return
         
         try:
-            # 保存当前截面的数据（如果有选中的截面）
-            if self.current_section_index >= 0:
-                self.save_current_params_to_data()
-            
             # 获取点击的列表项索引
             index = self.section_list.row(item)
             if 0 <= index < len(self.section_data):
+                # 保存当前截面的数据（如果有选中的截面）
+                if self.current_section_index >= 0 and self.current_section_index != index:
+                    self.save_current_params_to_data()
+                
                 # 获取对应的Section对象
                 section = self.section_data[index]
                 
