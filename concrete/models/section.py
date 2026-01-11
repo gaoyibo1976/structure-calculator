@@ -140,7 +140,7 @@ class Section:
         mu_label = self.get_mu_label()
         rebar_pos_display = self.get_rebar_pos_display()
         
-        return f"{self.sec_num}{rebar_pos_display} {mu_label}={mu_value:.1f} | R/S={self.rs_ratio:.1f}"
+        return f"{self.sec_num}{rebar_pos_display} {mu_label}={mu_value:.1f} | R/S={self.rs_ratio:.2f}"
     
     def get_status_text(self) -> str:
         """

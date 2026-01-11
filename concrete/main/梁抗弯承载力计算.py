@@ -78,6 +78,8 @@ class BeamCalculationGUI(QMainWindow):
         self.section_index_mapping = {}
         # 初始化当前截面是否有错误信息的标志
         self.current_section_has_error = False
+        # 初始化是否正在加载初始数据的标志
+        self._is_loading_initial_data = False
         self.init_ui()
     
     def get_latest_version(self):
@@ -1207,6 +1209,8 @@ class BeamCalculationGUI(QMainWindow):
         try:
             # 禁用自动保存，避免在加载数据时触发自动保存
             self._is_sorting = True
+            # 设置正在加载初始数据的标志
+            self._is_loading_initial_data = True
             try:
                 self.status_bar.showMessage(f"正在读取数据文件: {os.path.basename(file_path)}")
                 
@@ -1244,6 +1248,9 @@ class BeamCalculationGUI(QMainWindow):
                 
                 self.status_bar.showMessage(f"已读取 {len(self.section_data)} 个截面数据")
                 
+                # 自动执行批量计算，确保所有截面都有计算结果
+                self.calculate_batch()
+                
                 # 根据参数选择截面
                 if self.section_data:
                     if select_index is not None and 0 <= select_index < len(self.section_data):
@@ -1254,11 +1261,9 @@ class BeamCalculationGUI(QMainWindow):
                         # 默认选择第一个截面
                         self.section_list.setCurrentRow(0)
                         self.on_list_item_clicked(self.section_list.item(0))
-                    
-                    # 自动执行批量计算，确保所有截面都有计算结果
-                    self.calculate_batch()
             finally:
                 self._is_sorting = False
+                self._is_loading_initial_data = False
         
         except Exception as e:
             error_msg = f"读取数据文件失败: {str(e)}"
@@ -1292,8 +1297,20 @@ class BeamCalculationGUI(QMainWindow):
                 else:
                     self.result_status_label.setText(" ")
                 
-                # 触发计算，将计算结果保存到截面
-                self.calculate_single()
+                # 如果正在加载初始数据，不重复显示计算书
+                if hasattr(self, '_is_loading_initial_data') and self._is_loading_initial_data:
+                    return
+                
+                # 如果已经计算过，显示计算书；否则触发计算
+                if section.is_calculated and section.report:
+                    # 显示计算书
+                    self.result_text.clear()
+                    self.result_text.append(section.report + "\n")
+                    # 滚动到顶部
+                    self.result_text.verticalScrollBar().setValue(0)
+                else:
+                    # 触发计算，将计算结果保存到截面
+                    self.calculate_single()
         
         except Exception as e:
             error_msg = f"加载截面数据失败: {str(e)}"
@@ -2268,10 +2285,20 @@ class BeamCalculationGUI(QMainWindow):
             summary += f"结果已保存到: {data_dir}\n"
             summary += f"计算书文件: {result_filename}.out\n"
             summary += f"结果文件: {result_filename}.xlsx\n"
+            
+            # 清空文本输出框
+            self.result_text.clear()
             self.result_text.append(summary)
+            
+            # 显示第一个截面的计算书（如果存在）
+            if self.section_data and self.section_data[0].is_calculated and self.section_data[0].report:
+                self.result_text.append(self.section_data[0].report + "\n")
             
             # 滚动到顶部
             self.result_text.verticalScrollBar().setValue(0)
+            
+            # 清除正在加载初始数据的标志
+            self._is_loading_initial_data = False
             
             # 在左侧状态栏显示临时提示
             status_msg = f"批量计算完成 | 总截面数: {total_count} | 成功: {total_count - error_count} | 失败: {error_count}"
