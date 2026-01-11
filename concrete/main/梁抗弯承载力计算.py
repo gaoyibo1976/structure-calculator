@@ -2065,9 +2065,8 @@ class BeamCalculationGUI(QMainWindow):
             
             self.status_bar.showMessage("正在读取数据...")
             
-            # 读取并准备数据
-            df = pd.read_csv(data_file, comment='#', skip_blank_lines=True, encoding='utf-8')
-            param, result_data = prepare_calculation_data(df)
+            # 使用Section对象列表进行计算
+            param, result_data = prepare_calculation_data(self.section_data)
             
             total_count = len(param)
             self.status_bar.showMessage(f"正在计算 {total_count} 个截面...")
@@ -2080,12 +2079,18 @@ class BeamCalculationGUI(QMainWindow):
                 # 调用单个计算函数
                 x, xb, ξ, ξb, Mu, M, rs_ratio, report, error_msg = calculate_single_item(item, idx, total_count)
                 
-                # 更新result_data中的计算结果
-                if not error_msg:
-                    result_data[idx]["x_col"] = x
-                    result_data[idx]["mu_col"] = Mu
-                    result_data[idx]["mue_col"] = Mu / GAMMA_RE
-                    result_data[idx]["rs_col"] = rs_ratio
+                # 更新Section对象的计算结果
+                if not error_msg and idx < len(self.section_data):
+                    section = self.section_data[idx]
+                    section.x = x
+                    section.xb = xb
+                    section.xi = ξ
+                    section.xib = ξb
+                    section.Mu = Mu
+                    section.rs_ratio = rs_ratio
+                    section.report = report
+                    section.error_msg = None
+                    section.is_calculated = True
                 
                 # 添加报告到列表
                 if not error_msg:
@@ -2149,6 +2154,14 @@ class BeamCalculationGUI(QMainWindow):
             # 在右侧永久状态栏区域显示批量计算总结
             result_msg = f"批量计算完成 | 构件数: {total_count} | 成功: {total_count - error_count} | 失败: {error_count}"
             self.result_status_label.setText(result_msg)
+            
+            # 更新列表框显示
+            for idx in range(self.section_list.count()):
+                if idx < len(self.section_data):
+                    list_item = self.section_list.item(idx)
+                    if list_item:
+                        list_text = f"{idx+1} {self.section_data[idx].get_list_text()}"
+                        list_item.setText(list_text)
             
         except FileNotFoundError as e:
             error_msg = f"文件不存在: {str(e)}"
