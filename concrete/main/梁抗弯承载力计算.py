@@ -677,6 +677,9 @@ class BeamCalculationGUI(QMainWindow):
             self.hf_input.setEnabled(True)
             self.bf_label.setEnabled(True)
             self.hf_label.setEnabled(True)
+        
+        # 保存当前参数到section_data
+        self.save_current_params_to_data()
     
     def on_asc_input_changed(self):
         """受压钢筋面积输入框变化时的处理"""
@@ -712,8 +715,7 @@ class BeamCalculationGUI(QMainWindow):
             self.as_c_input.setEnabled(True)
         
         # 保存当前参数到section_data
-        # 暂时注释掉自动保存
-        # self.save_current_params_to_data()
+        self.save_current_params_to_data()
     
     def on_as_t_pos_changed(self):
         """受拉钢筋位置变化时的处理"""
@@ -739,10 +741,6 @@ class BeamCalculationGUI(QMainWindow):
     def swap_rebar_data(self):
         """调换受拉钢筋和受压钢筋的数据"""
         try:
-            # 保存当前参数到section_data
-            # 暂时注释掉自动保存
-            # self.save_current_params_to_data()
-            
             # 获取当前受拉钢筋和受压钢筋的数据
             ast_text = self.ast_input.text().strip()
             as_t_text = self.as_t_input.text().strip()
@@ -768,8 +766,11 @@ class BeamCalculationGUI(QMainWindow):
             # 触发重新计算
             self.on_ast_input_changed()
             self.on_asc_input_changed()
-            # 暂时注释掉自动保存
-            # self.save_current_params_to_data()
+            
+            # 保存当前参数到section_data
+            self.save_current_params_to_data()
+            
+            # 自动执行计算
             self.calculate_single()
             
             self.status_bar.showMessage("已成功调换受拉钢筋和受压钢筋数据")
@@ -811,8 +812,7 @@ class BeamCalculationGUI(QMainWindow):
             self.as_t_input.setEnabled(True)
         
         # 保存当前参数到section_data
-        # 暂时注释掉自动保存
-        # self.save_current_params_to_data()
+        self.save_current_params_to_data()
     
     def create_right_panel(self, parent_layout):
         """创建右侧批量计算面板"""
@@ -1265,11 +1265,11 @@ class BeamCalculationGUI(QMainWindow):
             # 获取点击的列表项索引
             index = self.section_list.row(item)
             if 0 <= index < len(self.section_data):
-                # 保存当前选中的截面索引
-                self.current_section_index = index
-                
                 # 获取对应的Section对象
                 section = self.section_data[index]
+                
+                # 保存当前选中的截面索引（使用列表索引）
+                self.current_section_index = index
                 
                 # 更新左侧参数面板
                 self.update_parameter_panel_from_section(section)
@@ -1482,15 +1482,17 @@ class BeamCalculationGUI(QMainWindow):
                 if not sec_num:
                     sec_num = f"截面{self.current_section_index+1}"
             
-                # 使用映射表获取原始索引
-                original_index = self.section_index_mapping.get(sec_num, self.current_section_index)
+                # 获取当前Section对象（直接使用列表索引）
+                section = self.section_data[self.current_section_index]
                 
-                # 获取当前Section对象（使用原始索引）
-                if original_index >= 0 and original_index < len(self.section_data):
-                    section = self.section_data[original_index]
-                else:
-                    section = self.section_data[self.current_section_index]
-            
+                # 更新映射表（如果截面编号改变了）
+                if section.sec_num != sec_num:
+                    # 删除旧的映射
+                    if section.sec_num in self.section_index_mapping:
+                        del self.section_index_mapping[section.sec_num]
+                    # 添加新的映射
+                    self.section_index_mapping[sec_num] = self.current_section_index
+                
                 # 更新Section对象的参数
                 section.sec_num = sec_num
                 section.gamma0 = gamma0
@@ -1514,6 +1516,7 @@ class BeamCalculationGUI(QMainWindow):
                 section.asc_original = asc_str
                 section.c = c
                 section.dv = dv
+                section.M = M
             
                 # 重新计算Mu值和R/S值
                 self.calculate_section_mu(section)
@@ -1965,14 +1968,18 @@ class BeamCalculationGUI(QMainWindow):
             
             as_c = float(self.as_c_input.text())
             
+            # 获取弯矩设计值
+            M = float(self.m_input.text())
+            
             # 获取参数
             is_seismic = 1 if self.seismic_yes_radio.isChecked() else 0
             gamma0 = float(self.gamma0_input.text())
             
-            # 构建计算参数
-            # 使用映射表获取原始索引
-            original_index = self.section_index_mapping.get(sec_num, self.current_section_index)
+            # 获取截面编号
+            sec_num = self.sec_num_input.text().strip()
             
+            # 构建计算参数
+            # 使用当前选中的截面索引
             item = {
                 "sec_num": sec_num,
                 "sec_type": sec_type,
@@ -1990,11 +1997,11 @@ class BeamCalculationGUI(QMainWindow):
                 ]
             }
             
-            # 调用计算函数，使用原始索引作为计算序号
+            # 调用计算函数，使用当前选中的截面索引作为计算序号
             self.status_bar.showMessage("正在计算...")
             
             # 调用计算函数，获取计算结果
-            x, xb, ξ, ξb, Mu, M, rs_ratio, report, error_msg = calc_single_item(item, original_index, 1)
+            x, xb, ξ, ξb, Mu, M, rs_ratio, report, error_msg = calc_single_item(item, self.current_section_index, 1)
             
             if error_msg:
                 self.status_bar.showMessage(f"计算错误: {error_msg}")
@@ -2011,14 +2018,39 @@ class BeamCalculationGUI(QMainWindow):
                 # 在左侧状态栏显示临时提示
                 self.status_bar.showMessage("计算完成")
                 
-                # 更新Section对象的计算结果
+                # 更新Section对象的所有输入参数和计算结果
                 if self.current_section_index >= 0 and self.current_section_index < len(self.section_data):
                     section = self.section_data[self.current_section_index]
+                    
+                    # 更新所有输入参数
+                    section.sec_num = sec_num
+                    section.sec_type = sec_type_map.get(sec_type, 1)
+                    section.gamma0 = gamma0
+                    section.is_seismic = is_seismic
+                    section.seismic_level = seismic_level
+                    section.is_support = is_support
+                    section.rebar_pos = rebar_pos
+                    section.b = b
+                    section.h = h
+                    section.bf = bf
+                    section.hf = hf
+                    section.fcuk = fcuk
+                    section.fy = fy_grade
+                    section.fyc = fyc_grade
+                    section.ast = ast
+                    section.as_t = as_t
+                    section.asc = asc
+                    section.as_c = as_c
+                    section.c = c
+                    section.dv = dv
+                    
+                    # 更新计算结果
                     section.x = x
                     section.xb = xb
                     section.xi = ξ
                     section.xib = ξb
                     section.Mu = Mu
+                    section.M = M
                     section.rs_ratio = rs_ratio
                     section.report = report
                     section.error_msg = None
@@ -2074,11 +2106,8 @@ class BeamCalculationGUI(QMainWindow):
             error_count = 0
             
             for idx, item in enumerate(param):
-                # 使用映射表获取原始索引
-                original_index = self.section_index_mapping.get(item.get("sec_num", ""), idx)
-                
                 # 调用单个计算函数
-                x, xb, ξ, ξb, Mu, M, rs_ratio, report, error_msg = calculate_single_item(item, original_index, total_count)
+                x, xb, ξ, ξb, Mu, M, rs_ratio, report, error_msg = calculate_single_item(item, idx, total_count)
                 
                 # 更新Section对象的计算结果
                 if not error_msg and idx < len(self.section_data):
@@ -2161,9 +2190,7 @@ class BeamCalculationGUI(QMainWindow):
                 if idx < len(self.section_data):
                     list_item = self.section_list.item(idx)
                     if list_item:
-                        # 使用映射表获取原始索引
-                        original_index = self.section_index_mapping.get(self.section_data[idx].sec_num, idx)
-                        list_text = f"{original_index+1} {self.section_data[idx].get_list_text()}"
+                        list_text = f"{idx+1} {self.section_data[idx].get_list_text()}"
                         list_item.setText(list_text)
             
         except FileNotFoundError as e:
