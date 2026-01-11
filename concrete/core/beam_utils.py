@@ -93,7 +93,7 @@ def read_excel_data(file_path):
             usecols=["截面编号", "截面类型", "b", "h", "bf", "hf",
                      "混凝土强度等级C", "受拉钢筋强度设计值", "受压钢筋强度设计值",
                      "受拉钢筋面积As", "受拉钢筋as", "受压钢筋面积As", "受压钢筋as",
-                     "弯矩设计值M", "是否地震作用组合", "结构重要性系数γ0"],
+                     "弯矩设计值M", "是否地震作用组合", "结构重要性系数γ0", "是否支座截面", "抗震等级"],
             engine="openpyxl",
             dtype={"截面编号": str}
         )
@@ -251,6 +251,8 @@ def prepare_calculation_data(df_input):
             "is_seismic": row["是否地震作用组合"],
             "γ0": row["结构重要性系数γ0"],
             "rebar_pos": rebar_t_pos,
+            "is_support": row.get("是否支座截面", 0),
+            "seismic_level": row.get("抗震等级", 5),
             "calc_params": [
                 row.get("b", row.get("截面宽度b", 0)), row.get("h", row.get("梁高h", 0)), 
                 row.get("bf", row.get("受压翼缘宽度bf", 0)), row.get("hf", row.get("受压翼缘厚度hf", 0)),

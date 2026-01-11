@@ -2037,6 +2037,12 @@ class BeamCalculationGUI(QMainWindow):
             # 获取受拉钢筋位置
             rebar_pos = "梁顶" if self.as_t_pos_top_radio.isChecked() else "梁底"
             
+            # 获取抗震验算相关参数
+            is_support = 1 if self.support_section_yes_radio.isChecked() else 0
+            section_position_text = self.section_position_combo.currentText()
+            section_position_map = {"一级框架梁": 1, "二级框架梁": 2, "三级框架梁": 3, "四级框架梁": 4, "一般位置": 5}
+            seismic_level = section_position_map.get(section_position_text, 5)
+            
             item = {
                 "sec_num": sec_num,
                 "sec_type": sec_type,
@@ -2044,6 +2050,8 @@ class BeamCalculationGUI(QMainWindow):
                 "M": M,
                 "is_seismic": is_seismic,
                 "rebar_pos": rebar_pos,
+                "is_support": is_support,
+                "seismic_level": seismic_level,
                 "calc_params": [
                     b, h, bf, hf,
                     fcuk, fy_grade, fyc_grade,

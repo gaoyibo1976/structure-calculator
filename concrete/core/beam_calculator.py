@@ -16,6 +16,76 @@ from concrete.core.report_beam import report_beam_rect_fc, report_beam_t_fc
 GAMMA_RE = 0.75
 
 
+def check_seismic_requirements(item, ξ, Ast, Asc, rebar_pos):
+    """
+    检查支座截面的抗震要求
+    
+    :param item: 计算参数项
+    :param ξ: 相对受压区高度
+    :param Ast: 受拉钢筋面积
+    :param Asc: 受压钢筋面积
+    :param rebar_pos: 受拉钢筋位置（'top'或'bottom'）
+    :return: 验算结果列表，每个元素为(是否满足, 提示信息)
+    """
+    results = []
+    
+    # 获取是否支座截面和抗震等级
+    is_support = item.get("is_support", 0)
+    seismic_level = item.get("seismic_level", 5)
+    
+    # 只有当是支座截面且不是一般位置时才进行验算
+    if is_support == 1 and seismic_level != 5:
+        # 1. 检查相对受压区高度比ξ
+        if seismic_level == 1:
+            # 一级：ξ不应大于0.25
+            ξ_limit = 0.25
+            if ξ > ξ_limit:
+                results.append((False, f"【抗震验算不满足】一级框架梁支座截面相对受压区高度ξ={ξ:.4f} > 限值{ξ_limit}"))
+            else:
+                results.append((True, f"【抗震验算满足】一级框架梁支座截面相对受压区高度ξ={ξ:.4f} ≤ 限值{ξ_limit}"))
+        elif seismic_level in [2, 3]:
+            # 二、三级：ξ不应大于0.35
+            ξ_limit = 0.35
+            if ξ > ξ_limit:
+                results.append((False, f"【抗震验算不满足】{seismic_level}级框架梁支座截面相对受压区高度ξ={ξ:.4f} > 限值{ξ_limit}"))
+            else:
+                results.append((True, f"【抗震验算满足】{seismic_level}级框架梁支座截面相对受压区高度ξ={ξ:.4f} ≤ 限值{ξ_limit}"))
+        
+        # 2. 检查梁端截面的底面和顶面纵向钢筋配筋量的比值
+        # 根据受拉钢筋位置确定底面和顶面钢筋
+        if rebar_pos == "bottom":
+            # 受拉钢筋在梁底，受压钢筋在梁顶
+            As_bottom = Ast
+            As_top = Asc
+        else:
+            # 受拉钢筋在梁顶，受压钢筋在梁底
+            As_bottom = Asc
+            As_top = Ast
+        
+        # 计算比值
+        if As_top > 0:
+            ratio = As_bottom / As_top
+        else:
+            ratio = 0
+        
+        if seismic_level == 1:
+            # 一级：比值不应小于0.5
+            ratio_limit = 0.5
+            if ratio < ratio_limit:
+                results.append((False, f"【抗震验算不满足】一级框架梁支座截面底面/顶面钢筋比值={ratio:.2f} < 限值{ratio_limit}"))
+            else:
+                results.append((True, f"【抗震验算满足】一级框架梁支座截面底面/顶面钢筋比值={ratio:.2f} ≥ 限值{ratio_limit}"))
+        elif seismic_level in [2, 3]:
+            # 二、三级：比值不应小于0.3
+            ratio_limit = 0.3
+            if ratio < ratio_limit:
+                results.append((False, f"【抗震验算不满足】{seismic_level}级框架梁支座截面底面/顶面钢筋比值={ratio:.2f} < 限值{ratio_limit}"))
+            else:
+                results.append((True, f"【抗震验算满足】{seismic_level}级框架梁支座截面底面/顶面钢筋比值={ratio:.2f} ≥ 限值{ratio_limit}"))
+    
+    return results
+
+
 def calculate_single_item(item, index, total_count):
     """
     计算单个数据项的抗弯承载力
@@ -91,6 +161,10 @@ def calculate_single_item(item, index, total_count):
             σs = result[5]      # 受拉钢筋应力
             σsc = result[6]     # 受压钢筋应力
             
+            # 获取钢筋面积
+            Ast = calc_p[7]     # 受拉钢筋面积
+            Asc = calc_p[9]     # 受压钢筋面积
+            
             # 计算抗力效应比R/S
             is_seismic = item["is_seismic"]  # 是否考虑地震作用
             MuE = Mu / GAMMA_RE  # 抗震承载力设计值
@@ -100,8 +174,11 @@ def calculate_single_item(item, index, total_count):
             # 创建包含M和rs_ratio的扩展结果
             extended_result = result + (M, rs_ratio)
             
+            # 进行抗震验算
+            seismic_check_results = check_seismic_requirements(item, ξ, Ast, Asc, rebar_pos)
+            
             # 生成矩形截面计算报告
-            report = report_beam_rect_fc(sec_num_display, rect_calc_p, extended_result, is_seismic, rebar_pos=rebar_pos)
+            report = report_beam_rect_fc(sec_num_display, rect_calc_p, extended_result, is_seismic, rebar_pos=rebar_pos, seismic_check_results=seismic_check_results)
             
             # 返回计算结果
             return x, xb, ξ, ξb, Mu, M, rs_ratio, report, None
@@ -121,6 +198,10 @@ def calculate_single_item(item, index, total_count):
             σs = result[6]      # 受拉钢筋应力
             σsc = result[7]     # 受压钢筋应力
             
+            # 获取钢筋面积
+            Ast = calc_p[7]     # 受拉钢筋面积
+            Asc = calc_p[9]     # 受压钢筋面积
+            
             # 计算抗力效应比R/S
             is_seismic = item["is_seismic"]  # 是否考虑地震作用
             MuE = Mu / GAMMA_RE  # 抗震承载力设计值
@@ -130,8 +211,11 @@ def calculate_single_item(item, index, total_count):
             # 创建包含M和rs_ratio的扩展结果
             extended_result = result + (M, rs_ratio)
             
+            # 进行抗震验算
+            seismic_check_results = check_seismic_requirements(item, ξ, Ast, Asc, rebar_pos)
+            
             # 生成T形截面计算报告
-            report = report_beam_t_fc(sec_num_display, calc_p, extended_result, is_seismic, rebar_pos=rebar_pos)
+            report = report_beam_t_fc(sec_num_display, calc_p, extended_result, is_seismic, rebar_pos=rebar_pos, seismic_check_results=seismic_check_results)
             
             # 返回计算结果
             return x, xb, ξ, ξb, Mu, M, rs_ratio, report, None

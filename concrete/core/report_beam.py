@@ -72,26 +72,40 @@ class BeamReportBase:
     
     def generate_report(self):
         """生成完整报告"""
-        return f"""{self._get_title()}
+        error_section = ""
+        if hasattr(self, 'flat_error_msg') and self.flat_error_msg:
+            error_section = f"【平法标注错误】\n{self.flat_error_msg}\n\n"
+        
+        seismic_section = ""
+        if hasattr(self, 'seismic_check_results') and self.seismic_check_results:
+            seismic_section = "三.抗震验算\n"
+            for is_satisfied, msg in self.seismic_check_results:
+                if is_satisfied:
+                    seismic_section += f"{msg}\n"
+                else:
+                    seismic_section += f"⚠️ {msg}\n"
+            seismic_section += "\n"
+        
+        return f"""{error_section}{self._get_title()}
 {self.num}
 一.输入参数
 {self._get_input_params_section()}
 二.计算结果
 {self._get_calculation_results_section()}
-"""
+{seismic_section}"""
 
 class RectBeamReport(BeamReportBase):
-    def __init__(self, num, param, result, is_seismic=0, rebar_pos='梁底'):
+    def __init__(self, num, param, result, is_seismic=0, rebar_pos='梁底', flat_error_msg=None, seismic_check_results=None):
         self.b, self.h, self.fcuk, self.fy_grade, self.fyc_grade, \
-        self.Ast, self.ast, self.Asc, self.asc, self.γ0 = param
+            self.Ast, self.ast, self.Asc, self.asc, self.γ0 = param
         
         # 从扩展结果中获取M和rs_ratio
         if len(result) > 7:
             self.x, self.xb, self.ξ, self.ξb_val, self.Mu, \
-            self.σs, self.σsc, self.M, self.rs_ratio = result
+                self.σs, self.σsc, self.M, self.rs_ratio = result
         else:
             self.x, self.xb, self.ξ, self.ξb_val, self.Mu, \
-            self.σs, self.σsc = result
+                self.σs, self.σsc = result
             self.M = 0
             self.rs_ratio = 0
         
@@ -99,6 +113,10 @@ class RectBeamReport(BeamReportBase):
         self.is_seismic = is_seismic
         # 新增：受拉钢筋位置
         self.rebar_pos = rebar_pos
+        # 新增：平法标注错误信息
+        self.flat_error_msg = flat_error_msg
+        # 新增：抗震验算结果
+        self.seismic_check_results = seismic_check_results
         
         super().__init__(num, param, result)
     
@@ -159,17 +177,17 @@ class RectBeamReport(BeamReportBase):
 2.9 抗力效应比R/S={self.rs_ratio:.2f}"""
 
 class TBeamReport(BeamReportBase):
-    def __init__(self, num, param, result, is_seismic=0, rebar_pos='梁底'):
+    def __init__(self, num, param, result, is_seismic=0, rebar_pos='梁底', flat_error_msg=None, seismic_check_results=None):
         self.b, self.h, self.bf, self.hf, self.fcuk, self.fy_grade, \
-        self.fyc_grade, self.Ast, self.ast, self.Asc, self.asc, self.γ0 = param
+            self.fyc_grade, self.Ast, self.ast, self.Asc, self.asc, self.γ0 = param
         
         # 从扩展结果中获取M和rs_ratio
         if len(result) > 8:
             self.flag, self.x, self.xb, self.ξ, self.ξb_val, self.Mu, \
-            self.σs, self.σsc, self.M, self.rs_ratio = result
+                self.σs, self.σsc, self.M, self.rs_ratio = result
         else:
             self.flag, self.x, self.xb, self.ξ, self.ξb_val, self.Mu, \
-            self.σs, self.σsc = result
+                self.σs, self.σsc = result
             self.M = 0
             self.rs_ratio = 0
         
@@ -177,6 +195,10 @@ class TBeamReport(BeamReportBase):
         self.is_seismic = is_seismic
         # 新增：受拉钢筋位置
         self.rebar_pos = rebar_pos
+        # 新增：平法标注错误信息
+        self.flat_error_msg = flat_error_msg
+        # 新增：抗震验算结果
+        self.seismic_check_results = seismic_check_results
         
         super().__init__(num, param, result)
     
@@ -240,10 +262,10 @@ class TBeamReport(BeamReportBase):
 2.10 抗力效应比R/S={self.rs_ratio:.2f}"""
 
 # 保持原有函数接口兼容，同时支持is_seismic和rebar_pos参数
-def report_beam_rect_fc(num, param, result, is_seismic=0, rebar_pos='梁底'):
-    report = RectBeamReport(num, param, result, is_seismic, rebar_pos)
+def report_beam_rect_fc(num, param, result, is_seismic=0, rebar_pos='梁底', flat_error_msg=None, seismic_check_results=None):
+    report = RectBeamReport(num, param, result, is_seismic, rebar_pos, flat_error_msg, seismic_check_results)
     return report.generate_report()
 
-def report_beam_t_fc(num, param, result, is_seismic=0, rebar_pos='梁底'):
-    report = TBeamReport(num, param, result, is_seismic, rebar_pos)
+def report_beam_t_fc(num, param, result, is_seismic=0, rebar_pos='梁底', flat_error_msg=None, seismic_check_results=None):
+    report = TBeamReport(num, param, result, is_seismic, rebar_pos, flat_error_msg, seismic_check_results)
     return report.generate_report()
