@@ -191,8 +191,7 @@ def prepare_calculation_data(df_input):
                 from concrete.core.rebar_thickness import calc_core
                 c_value = row.get("保护层厚度c", 20)
                 dv_value = row.get("箍筋直径dv", 10)
-                res = calc_core(str(ast_value), c=c_value, dv=dv_value, sn=25, isbottom=(rebar_t_pos_param == "bottom"))
-                ast_calc = res[0]
+                ast_calc, ast_as, ast_errors = calc_core(str(ast_value), c=c_value, dv=dv_value, sn=25, isbottom=(rebar_t_pos_param == "bottom"))
             except Exception:
                 # 如果平法标注解析失败，使用原始值
                 ast_calc = ast_value
@@ -219,8 +218,7 @@ def prepare_calculation_data(df_input):
                 from concrete.core.rebar_thickness import calc_core
                 c_value = row.get("保护层厚度c", 20)
                 dv_value = row.get("箍筋直径dv", 10)
-                res = calc_core(str(asc_value), c=c_value, dv=dv_value, sn=25, isbottom=False)
-                asc_calc = res[0]
+                asc_calc, asc_as, asc_errors = calc_core(str(asc_value), c=c_value, dv=dv_value, sn=25, isbottom=False)
             except Exception:
                 # 如果平法标注解析失败，使用原始值
                 asc_calc = asc_value

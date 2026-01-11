@@ -73,6 +73,8 @@ class BeamCalculationGUI(QMainWindow):
         self.section_data = []
         # 初始化列表项数据存储，保存完整的列表项信息
         self.list_items_data = []
+        # 初始化当前截面是否有错误信息的标志
+        self.current_section_has_error = False
         self.init_ui()
     
     def get_latest_version(self):
@@ -81,30 +83,50 @@ class BeamCalculationGUI(QMainWindow):
     
     def on_update_version_button_clicked(self):
         """更新版本号按钮点击事件"""
-        # 生成新的时间戳版本号
-        new_version = self.get_latest_version()
+        from PySide6.QtWidgets import QInputDialog, QMessageBox
         
-        # 更新实例的版本号
-        self.version = new_version
-        
-        # 保存版本号到配置文件
-        save_success = save_version(new_version)
-        
-        # 更新窗口标题
-        self.setWindowTitle(f"梁抗弯承载力计算程序 {self.version}")
-        
-        # 在状态栏显示版本号更新信息
-        if save_success:
-            self.status_bar.showMessage(f"版本号已更新并保存：{new_version}")
+        # 解析当前版本号，分离基础版本和时间戳
+        current_version = self.version
+        if " - " in current_version:
+            base_part = current_version.split(" - ")[0]
         else:
-            self.status_bar.showMessage(f"版本号已更新但保存失败：{new_version}")
+            base_part = "Ver.2.0"
         
-        # 显示消息框确认
-        from PySide6.QtWidgets import QMessageBox
-        if save_success:
-            QMessageBox.information(self, "版本号更新", f"版本号已更新为：{new_version}\n\n版本号已保存，重启程序后将保持此版本号。")
-        else:
-            QMessageBox.information(self, "版本号更新", f"版本号已更新为：{new_version}\n\n版本号保存失败，重启程序后将恢复为初始版本号。")
+        # 弹出输入框，让用户输入基础版本号
+        input_dialog = QInputDialog(self)
+        input_dialog.setWindowTitle("修改版本号")
+        input_dialog.setLabelText("请输入基础版本号（时间戳将自动添加）：")
+        input_dialog.setTextValue(base_part)
+        input_dialog.setOkButtonText("确定")
+        input_dialog.setCancelButtonText("取消")
+        
+        if input_dialog.exec() == QInputDialog.Accepted:
+            new_base_version = input_dialog.textValue().strip()
+            
+            # 生成新的时间戳版本号
+            timestamp = datetime.now().strftime('%m%d%H%M')
+            new_version = f"{new_base_version} - {timestamp}"
+            
+            # 更新实例的版本号
+            self.version = new_version
+            
+            # 保存版本号到配置文件
+            save_success = save_version(new_version)
+            
+            # 更新窗口标题
+            self.setWindowTitle(f"梁抗弯承载力计算程序 {self.version}")
+            
+            # 在状态栏显示版本号更新信息
+            if save_success:
+                self.status_bar.showMessage(f"版本号已更新并保存：{new_version}")
+            else:
+                self.status_bar.showMessage(f"版本号已更新但保存失败：{new_version}")
+            
+            # 显示消息框确认
+            if save_success:
+                QMessageBox.information(self, "版本号更新", f"版本号已更新为：{new_version}\n\n版本号已保存，重启程序后将保持此版本号。")
+            else:
+                QMessageBox.information(self, "版本号更新", f"版本号已更新为：{new_version}\n\n版本号保存失败，重启程序后将恢复为初始版本号。")
     
     def init_ui(self):
         """初始化用户界面"""
@@ -222,16 +244,20 @@ class BeamCalculationGUI(QMainWindow):
         """事件过滤器，处理鼠标悬停事件和回车键响应"""
         if event.type() == QEvent.Enter:
             # 鼠标进入控件，显示提示信息（只更新左侧临时状态栏）
-            if obj in self.tooltip_dict:
+            # 当前截面有错误信息时，不响应其它控件的提示信息
+            if obj in self.tooltip_dict and not self.current_section_has_error:
                 self.status_bar.showMessage(self.tooltip_dict[obj])
         elif event.type() == QEvent.Leave:
             # 鼠标离开控件，恢复默认状态（只更新左侧临时状态栏）
-            self.status_bar.showMessage("就绪")
+            # 当前截面有错误信息时，不恢复默认状态
+            if not self.current_section_has_error:
+                self.status_bar.showMessage("就绪")
         elif event.type() == QEvent.KeyPress and event.key() == Qt.Key_Return:
             # 回车键响应：先保存参数，更新列表，再执行计算
             # 暂时注释掉自动保存
             # self.save_current_params_to_data()
             self.calculate_single()
+        
         return super().eventFilter(obj, event)
     
     def setup_enter_key_response(self):
@@ -304,6 +330,8 @@ class BeamCalculationGUI(QMainWindow):
         self.sec_num_input.setFixedWidth(120)
         # 重新启用自动保存
         self.sec_num_input.textChanged.connect(self.save_current_params_to_data)
+        # 回车键触发计算
+        self.sec_num_input.returnPressed.connect(self.calculate_single)
         sec_num_layout.addWidget(sec_num_label)
         sec_num_layout.addWidget(self.sec_num_input)
         left_layout.addLayout(sec_num_layout)
@@ -339,6 +367,8 @@ class BeamCalculationGUI(QMainWindow):
         self.b_input.setFixedWidth(120)
         # 重新启用自动保存
         self.b_input.textChanged.connect(self.save_current_params_to_data)
+        # 回车键触发计算
+        self.b_input.returnPressed.connect(self.calculate_single)
         b_layout.addWidget(b_label)
         b_layout.addWidget(self.b_input)
         left_layout.addLayout(b_layout)
@@ -350,6 +380,8 @@ class BeamCalculationGUI(QMainWindow):
         self.h_input.setFixedWidth(120)
         # 重新启用自动保存
         self.h_input.textChanged.connect(self.save_current_params_to_data)
+        # 回车键触发计算
+        self.h_input.returnPressed.connect(self.calculate_single)
         h_layout.addWidget(h_label)
         h_layout.addWidget(self.h_input)
         left_layout.addLayout(h_layout)
@@ -361,6 +393,8 @@ class BeamCalculationGUI(QMainWindow):
         self.bf_input.setFixedWidth(120)
         # 重新启用自动保存
         self.bf_input.textChanged.connect(self.save_current_params_to_data)
+        # 回车键触发计算
+        self.bf_input.returnPressed.connect(self.calculate_single)
         bf_layout.addWidget(self.bf_label)
         bf_layout.addWidget(self.bf_input)
         left_layout.addLayout(bf_layout)
@@ -372,6 +406,8 @@ class BeamCalculationGUI(QMainWindow):
         self.hf_input.setFixedWidth(120)
         # 重新启用自动保存
         self.hf_input.textChanged.connect(self.save_current_params_to_data)
+        # 回车键触发计算
+        self.hf_input.returnPressed.connect(self.calculate_single)
         hf_layout.addWidget(self.hf_label)
         hf_layout.addWidget(self.hf_input)
         left_layout.addLayout(hf_layout)
@@ -383,6 +419,8 @@ class BeamCalculationGUI(QMainWindow):
         self.fcuk_input.setFixedWidth(120)
         # 重新启用自动保存
         self.fcuk_input.textChanged.connect(self.save_current_params_to_data)
+        # 回车键触发计算
+        self.fcuk_input.returnPressed.connect(self.calculate_single)
         fcuk_layout.addWidget(fcuk_label)
         fcuk_layout.addWidget(self.fcuk_input)
         left_layout.addLayout(fcuk_layout)
@@ -423,6 +461,8 @@ class BeamCalculationGUI(QMainWindow):
         self.ast_input.textChanged.connect(self.on_ast_input_changed)
         # 重新启用自动保存
         self.ast_input.textChanged.connect(self.save_current_params_to_data)
+        # 回车键触发计算
+        self.ast_input.returnPressed.connect(self.calculate_single)
         ast_layout.addWidget(ast_label)
         ast_layout.addWidget(self.ast_input)
         left_layout.addLayout(ast_layout)
@@ -439,7 +479,7 @@ class BeamCalculationGUI(QMainWindow):
         self.as_t_pos_button_group.addButton(self.as_t_pos_bottom_radio)
         self.as_t_pos_button_group.addButton(self.as_t_pos_top_radio)
         # 添加钢筋调换按钮
-        self.swap_rebar_button = QPushButton("As↓↑As'")
+        self.swap_rebar_button = QPushButton("位置调换")
         self.swap_rebar_button.setFixedWidth(80)
         self.swap_rebar_button.clicked.connect(self.swap_rebar_data)
         # 连接信号
@@ -462,6 +502,8 @@ class BeamCalculationGUI(QMainWindow):
         self.asc_input.textChanged.connect(self.on_asc_input_changed)
         # 重新启用自动保存
         self.asc_input.textChanged.connect(self.save_current_params_to_data)
+        # 回车键触发计算
+        self.asc_input.returnPressed.connect(self.calculate_single)
         asc_layout.addWidget(asc_label)
         asc_layout.addWidget(self.asc_input)
         left_layout.addLayout(asc_layout)
@@ -473,6 +515,8 @@ class BeamCalculationGUI(QMainWindow):
         self.m_input.setFixedWidth(120)
         # 重新启用自动保存
         self.m_input.textChanged.connect(self.save_current_params_to_data)
+        # 回车键触发计算
+        self.m_input.returnPressed.connect(self.calculate_single)
         m_layout.addWidget(m_label)
         m_layout.addWidget(self.m_input)
         left_layout.addLayout(m_layout)
@@ -551,6 +595,8 @@ class BeamCalculationGUI(QMainWindow):
         self.c_input = QLineEdit("20")
         self.c_input.setFixedWidth(120)
         self.c_input.textChanged.connect(self.on_c_or_dv_changed)
+        # 回车键触发计算
+        self.c_input.returnPressed.connect(self.calculate_single)
         c_layout.addWidget(c_label)
         c_layout.addWidget(self.c_input)
         left_layout.addLayout(c_layout)
@@ -561,6 +607,8 @@ class BeamCalculationGUI(QMainWindow):
         self.dv_input = QLineEdit("10")
         self.dv_input.setFixedWidth(120)
         self.dv_input.textChanged.connect(self.on_c_or_dv_changed)
+        # 回车键触发计算
+        self.dv_input.returnPressed.connect(self.calculate_single)
         dv_layout.addWidget(dv_label)
         dv_layout.addWidget(self.dv_input)
         left_layout.addLayout(dv_layout)
@@ -572,6 +620,8 @@ class BeamCalculationGUI(QMainWindow):
         self.as_t_input.setFixedWidth(120)
         # 重新启用自动保存
         self.as_t_input.textChanged.connect(self.save_current_params_to_data)
+        # 回车键触发计算
+        self.as_t_input.returnPressed.connect(self.calculate_single)
         as_t_layout.addWidget(as_t_label)
         as_t_layout.addWidget(self.as_t_input)
         left_layout.addLayout(as_t_layout)
@@ -584,6 +634,8 @@ class BeamCalculationGUI(QMainWindow):
         self.as_c_input.textChanged.connect(self.on_asc_input_changed)
         # 重新启用自动保存
         self.as_c_input.textChanged.connect(self.save_current_params_to_data)
+        # 回车键触发计算
+        self.as_c_input.returnPressed.connect(self.calculate_single)
         as_c_layout.addWidget(as_c_label)
         as_c_layout.addWidget(self.as_c_input)
         left_layout.addLayout(as_c_layout)
@@ -635,7 +687,7 @@ class BeamCalculationGUI(QMainWindow):
             # 是平法标注，自动计算as'
             c_value = float(self.c_input.text())
             dv_value = float(self.dv_input.text())
-            area_value, as_value = calc_core(area_str, c=c_value, dv=dv_value, sn=25, isbottom=(rebar_pos_param == "bottom"))
+            area_value, as_value, errors = calc_core(area_str, c=c_value, dv=dv_value, sn=25, isbottom=(rebar_pos_param == "bottom"))
             
             # 自动计算as'，禁用as'输入框
             self.as_c_input.setText(str(as_value))
@@ -736,7 +788,7 @@ class BeamCalculationGUI(QMainWindow):
             # 是平法标注，自动计算as
             c_value = float(self.c_input.text())
             dv_value = float(self.dv_input.text())
-            area_value, as_value = calc_core(area_str, c=c_value, dv=dv_value, sn=25, isbottom=(rebar_pos_param == "bottom"))
+            area_value, as_value, errors = calc_core(area_str, c=c_value, dv=dv_value, sn=25, isbottom=(rebar_pos_param == "bottom"))
             self.as_t_input.setText(str(as_value))
             self.as_t_input.setEnabled(False)
         else:
@@ -762,7 +814,7 @@ class BeamCalculationGUI(QMainWindow):
         list_layout.setContentsMargins(5, 5, 5, 5)
         
         # 设置列表框的固定宽度
-        list_frame.setFixedWidth(230)
+        list_frame.setFixedWidth(240)
         
         # 列表框
         self.section_list = QListWidget()
@@ -1009,12 +1061,6 @@ class BeamCalculationGUI(QMainWindow):
                     # 根据新的索引顺序重新排列DataFrame
                     new_df = df.reindex(new_order).reset_index(drop=True)
                     
-                    # 调试信息：打印交换前后的数据
-                    print(f"交换前的数据:\n{df}")
-                    print(f"交换后的新顺序:{new_order}")
-                    print(f"交换后的数据:\n{new_df}")
-                    print(f"保存到文件:{file_path}")
-                    
                     # 保存回文件
                     new_df.to_csv(file_path, index=False, encoding='utf-8')
                     
@@ -1067,12 +1113,6 @@ class BeamCalculationGUI(QMainWindow):
                     new_order[current_index], new_order[current_index + 1] = new_order[current_index + 1], new_order[current_index]
                     # 根据新的索引顺序重新排列DataFrame
                     new_df = df.reindex(new_order).reset_index(drop=True)
-                    
-                    # 调试信息：打印交换前后的数据
-                    print(f"交换前的数据:\n{df}")
-                    print(f"交换后的新顺序:{new_order}")
-                    print(f"交换后的数据:\n{new_df}")
-                    print(f"保存到文件:{file_path}")
                     
                     # 保存回文件
                     new_df.to_csv(file_path, index=False, encoding='utf-8')
@@ -1147,8 +1187,11 @@ class BeamCalculationGUI(QMainWindow):
                         # 计算失败时使用默认值
                         pass
                     
+                    # 转换钢筋位置显示
+                    rebar_pos_display = "(T)" if rebar_pos == "梁顶" else "(B)"
+                    
                     # 构建列表文本
-                    list_text = f"{idx+1} {sec_num}（{rebar_pos}）{mu_label}={mu_value:.1f}"
+                    list_text = f"{idx+1} {sec_num}{rebar_pos_display} {mu_label}={mu_value:.1f} | R/S={rs_ratio:.1f}"
                     
                     # 保存列表项数据
                     self.list_items_data.append({
@@ -1164,7 +1207,6 @@ class BeamCalculationGUI(QMainWindow):
                     self.section_list.addItem(list_text)
                 
                 self.status_bar.showMessage(f"已读取 {len(self.section_data)} 个截面数据")
-                print(f"列表项数据: {self.list_items_data}")
                 
                 # 根据参数选择截面
                 if self.section_data:
@@ -1220,8 +1262,6 @@ class BeamCalculationGUI(QMainWindow):
     
     def update_parameter_panel(self, data):
         """根据数据更新参数面板"""
-        # 调试信息：打印数据内容，查看实际字段名
-        print(f"更新参数面板，数据: {data}")
         
         # 更新截面编号
         sec_num = data.get("截面编号", data.get("sec_num", ""))
@@ -1379,7 +1419,7 @@ class BeamCalculationGUI(QMainWindow):
                         rebar_pos_param = "top" if as_t_pos == "梁顶" else "bottom"
                         c_value = float(self.c_input.text())
                         dv_value = float(self.dv_input.text())
-                        ast, ast_as = calc_core(ast_str, c=c_value, dv=dv_value, sn=25, isbottom=(rebar_pos_param == "bottom"))
+                        ast, ast_as, errors = calc_core(ast_str, c=c_value, dv=dv_value, sn=25, isbottom=(rebar_pos_param == "bottom"))
                     else:
                         ast = 0.0
                 else:
@@ -1407,7 +1447,7 @@ class BeamCalculationGUI(QMainWindow):
                     if len(asc_str) > 0:
                         # 受压钢筋位置与受拉钢筋相反
                         rebar_pos_param = "bottom" if as_t_pos == "梁顶" else "top"
-                        asc, asc_as = calc_core(asc_str, c=20, dv=10, sn=25, isbottom=(rebar_pos_param == "bottom"))
+                        asc, asc_as, errors = calc_core(asc_str, c=20, dv=10, sn=25, isbottom=(rebar_pos_param == "bottom"))
             
                 # 地震作用组合（文本转数字）
                 is_seismic = 1 if self.seismic_yes_radio.isChecked() else 0
@@ -1502,8 +1542,6 @@ class BeamCalculationGUI(QMainWindow):
             
                 # 状态栏提示
                 self.status_bar.showMessage(f"已更新截面参数: {sec_num}")
-
-                print(f"已保存当前截面数据到section_data: {data_dict}")
                 
                 # 保存数据到文件
                 self.save_data_to_file()
@@ -1512,7 +1550,6 @@ class BeamCalculationGUI(QMainWindow):
                 error_msg = f"保存参数失败: {str(e)}"
                 self.status_bar.showMessage(error_msg)
                 self.result_text.append(error_msg + "\n")
-                print(f"保存当前参数到section_data失败: {e}")
     
     def load_initial_data_file(self):
         """加载初始数据文件，不存在则自动生成"""
@@ -1660,8 +1697,11 @@ class BeamCalculationGUI(QMainWindow):
                 # 计算失败时使用默认值
                 pass
             
+            # 转换钢筋位置显示
+            rebar_pos_display = "(T)" if rebar_pos == "梁顶" else "(B)"
+            
             # 更新截面列表
-            list_text = f"{new_idx+1} {new_sec_num}（{rebar_pos}）{mu_label}={mu_value:.1f}"
+            list_text = f"{new_idx+1} {new_sec_num}{rebar_pos_display} {mu_label}={mu_value:.1f} | R/S={rs_ratio:.1f}"
             self.section_list.addItem(list_text)
             
             # 保存列表项数据
@@ -1740,8 +1780,11 @@ class BeamCalculationGUI(QMainWindow):
                         # 计算失败时使用默认值
                         pass
                     
+                    # 转换钢筋位置显示
+                    rebar_pos_display = "(T)" if rebar_pos == "梁顶" else "(B)"
+                    
                     # 更新列表项文本
-                    item.setText(f"{i+1} {new_sec_num}（{rebar_pos}）{mu_label}={mu_value:.1f}")
+                    item.setText(f"{i+1} {new_sec_num}{rebar_pos_display} {mu_label}={mu_value:.1f} | R/S={rs_ratio:.1f}")
                     
                     # 更新列表项数据
                     if i < len(self.list_items_data):
@@ -1825,8 +1868,11 @@ class BeamCalculationGUI(QMainWindow):
                     # 计算失败时使用默认值
                     pass
                 
+                # 转换钢筋位置显示
+                rebar_pos_display = "(T)" if rebar_pos == "梁顶" else "(B)"
+                
                 # 更新截面列表
-                list_text = f"{new_idx+1} {original_sec_num}（{rebar_pos}）{mu_label}={mu_value:.1f}"
+                list_text = f"{new_idx+1} {original_sec_num}{rebar_pos_display} {mu_label}={mu_value:.1f} | R/S={rs_ratio:.1f}"
                 self.section_list.addItem(list_text)
                 
                 # 保存列表项数据
@@ -1985,7 +2031,7 @@ class BeamCalculationGUI(QMainWindow):
                 if len(ast_str) > 0:
                     c_value = float(self.c_input.text())
                     dv_value = float(self.dv_input.text())
-                    ast, ast_as = calc_core(ast_str, c=c_value, dv=dv_value, sn=25, isbottom=(rebar_pos_param == "bottom"))
+                    ast, ast_as, errors = calc_core(ast_str, c=c_value, dv=dv_value, sn=25, isbottom=(rebar_pos_param == "bottom"))
                 else:
                     ast = 0.0
             else:
@@ -2016,7 +2062,7 @@ class BeamCalculationGUI(QMainWindow):
             if asc_is_flat:
                 # 是平法标注，自动计算as'
                 if len(asc_str) > 0:
-                    asc, asc_as = calc_core(asc_str, c=20, dv=10, sn=25, isbottom=False)
+                    asc, asc_as, errors = calc_core(asc_str, c=20, dv=10, sn=25, isbottom=False)
             
             as_c = float(self.as_c_input.text())
             M = float(self.m_input.text())
@@ -2067,9 +2113,14 @@ class BeamCalculationGUI(QMainWindow):
             if error_msg:
                 self.status_bar.showMessage(f"计算错误: {error_msg}")
                 self.result_text.append(f"计算错误: {error_msg}\n")
+                # 标记当前截面有错误信息
+                self.current_section_has_error = True
             else:
                 # 显示结果
                 self.result_text.append(report + "\n")
+                
+                # 标记当前截面没有错误信息
+                self.current_section_has_error = False
                 
                 # 在右侧永久状态栏区域显示计算结果
                 # 确定抗弯承载力的显示名称
@@ -2236,7 +2287,6 @@ class BeamCalculationGUI(QMainWindow):
         except Exception as e:
             error_msg = f"关闭时保存数据失败: {str(e)}"
             self.status_bar.showMessage(error_msg)
-            print(f"关闭时保存数据失败: {e}")
             
         finally:
             # 允许窗口关闭
