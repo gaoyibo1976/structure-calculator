@@ -174,11 +174,15 @@ def calculate_single_item(item, index, total_count):
             # 创建包含M和rs_ratio的扩展结果
             extended_result = result + (M, rs_ratio)
             
+            # 获取平法错误信息
+            flat_errors = item.get("flat_errors", [])
+            flat_error_msg = "\n".join(flat_errors) if flat_errors else None
+            
             # 进行抗震验算
             seismic_check_results = check_seismic_requirements(item, ξ, Ast, Asc, rebar_pos)
             
             # 生成矩形截面计算报告
-            report = report_beam_rect_fc(sec_num_display, rect_calc_p, extended_result, is_seismic, rebar_pos=rebar_pos, seismic_check_results=seismic_check_results)
+            report = report_beam_rect_fc(sec_num_display, rect_calc_p, extended_result, is_seismic, rebar_pos=rebar_pos, flat_error_msg=flat_error_msg, seismic_check_results=seismic_check_results)
             
             # 返回计算结果
             return x, xb, ξ, ξb, Mu, M, rs_ratio, report, None
@@ -211,11 +215,15 @@ def calculate_single_item(item, index, total_count):
             # 创建包含M和rs_ratio的扩展结果
             extended_result = result + (M, rs_ratio)
             
+            # 获取平法错误信息
+            flat_errors = item.get("flat_errors", [])
+            flat_error_msg = "\n".join(flat_errors) if flat_errors else None
+            
             # 进行抗震验算
             seismic_check_results = check_seismic_requirements(item, ξ, Ast, Asc, rebar_pos)
             
             # 生成T形截面计算报告
-            report = report_beam_t_fc(sec_num_display, calc_p, extended_result, is_seismic, rebar_pos=rebar_pos, seismic_check_results=seismic_check_results)
+            report = report_beam_t_fc(sec_num_display, calc_p, extended_result, is_seismic, rebar_pos=rebar_pos, flat_error_msg=flat_error_msg, seismic_check_results=seismic_check_results)
             
             # 返回计算结果
             return x, xb, ξ, ξb, Mu, M, rs_ratio, report, None

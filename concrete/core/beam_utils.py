@@ -195,12 +195,16 @@ def prepare_calculation_data(df_input):
             except Exception:
                 # 如果平法标注解析失败，使用原始值
                 ast_calc = ast_value
+                ast_errors = []
+        else:
+            ast_errors = []
         
         # 处理受压钢筋面积，支持平法标注（受压钢筋通常在梁顶）
         asc_value = row["受压钢筋面积As"]
         
         # 初始化asc_calc，确保始终有值
         asc_calc = asc_value
+        asc_errors = []
         
         # 判断受压钢筋是否为平法标注 - 支持任意英文字母作为分隔符
         g = re.findall(r"(\d+)[a-zA-Z](\d+)", str(asc_value))
@@ -222,6 +226,7 @@ def prepare_calculation_data(df_input):
             except Exception:
                 # 如果平法标注解析失败，使用原始值
                 asc_calc = asc_value
+                asc_errors = []
         
         # 优先使用原始的平法标注字符串，如果不存在则使用计算后的钢筋面积
         ast_original = row.get("受拉钢筋面积As_原始")
@@ -251,6 +256,7 @@ def prepare_calculation_data(df_input):
             "rebar_pos": rebar_t_pos,
             "is_support": row.get("是否支座截面", 0),
             "seismic_level": row.get("抗震等级", 5),
+            "flat_errors": ast_errors + asc_errors,
             "calc_params": [
                 row.get("b", row.get("截面宽度b", 0)), row.get("h", row.get("梁高h", 0)), 
                 row.get("bf", row.get("受压翼缘宽度bf", 0)), row.get("hf", row.get("受压翼缘厚度hf", 0)),

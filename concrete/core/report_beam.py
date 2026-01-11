@@ -76,6 +76,12 @@ class BeamReportBase:
         if hasattr(self, 'flat_error_msg') and self.flat_error_msg:
             error_section = f"【平法标注错误】\n{self.flat_error_msg}\n\n"
         
+        # 添加ξ>ξb超限警告
+        warning_section = ""
+        if hasattr(self, 'ξ') and hasattr(self, 'ξb_val'):
+            if self.ξ > self.ξb_val:
+                warning_section = f"【警告】受压区高度超限！ξ={self.ξ:.4f} > ξb={self.ξb_val:.4f}\n\n"
+        
         seismic_section = ""
         if hasattr(self, 'seismic_check_results') and self.seismic_check_results:
             seismic_section = "三.抗震验算\n"
@@ -86,7 +92,7 @@ class BeamReportBase:
                     seismic_section += f"⚠️ {msg}\n"
             seismic_section += "\n"
         
-        return f"""{error_section}{self._get_title()}
+        return f"""{error_section}{warning_section}{self._get_title()}
 {self.num}
 一.输入参数
 {self._get_input_params_section()}

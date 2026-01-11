@@ -75,6 +75,8 @@ class BeamCalculationGUI(QMainWindow):
         self.list_items_data = []
         # 初始化当前截面是否有错误信息的标志
         self.current_section_has_error = False
+        # 保存每个截面的R/S值
+        self.section_rs_values = {}
         self.init_ui()
     
     def get_latest_version(self):
@@ -1252,6 +1254,12 @@ class BeamCalculationGUI(QMainWindow):
                 # 状态栏提示
                 self.status_bar.showMessage(f"已加载截面: {data.get('截面编号', data.get('sec_num', f'截面{index+1}'))}")
                 
+                # 恢复之前保存的R/S值
+                if index in self.section_rs_values:
+                    self.result_status_label.setText(self.section_rs_values[index])
+                else:
+                    self.result_status_label.setText(" ")
+                
                 # 自动执行计算
                 self.calculate_single()
         
@@ -2122,6 +2130,17 @@ class BeamCalculationGUI(QMainWindow):
                 # 标记当前截面没有错误信息
                 self.current_section_has_error = False
                 
+                # 检查平法错误信息
+                if "【平法标注错误】" in report:
+                    # 提取平法错误代码
+                    flat_error_lines = report.split("【平法标注错误】")[1].split("\n\n")[0].strip().split("\n")
+                    flat_error_codes = [line.split(":")[0] for line in flat_error_lines if ":" in line]
+                    flat_error_msg = " ".join(flat_error_codes)
+                    self.status_bar.showMessage(f"平法错误: {flat_error_msg}")
+                else:
+                    # 在左侧状态栏显示临时提示
+                    self.status_bar.showMessage("计算完成")
+                
                 # 在右侧永久状态栏区域显示计算结果
                 # 确定抗弯承载力的显示名称
                 mu_label = "MuE" if is_seismic == 1 else "Mu"
@@ -2134,8 +2153,9 @@ class BeamCalculationGUI(QMainWindow):
                 else:
                     result_msg = f"编号: {sec_num} | x={x:.2f}mm | {mu_label}={mu_value:.2f}kN·m | R/S={rs_ratio:.4f}"
                     self.result_status_label.setText(result_msg)
-                    # 在左侧状态栏显示临时提示
-                    self.status_bar.showMessage("计算完成")
+                
+                # 保存当前截面的R/S值
+                self.section_rs_values[self.current_section_index] = self.result_status_label.text()
                 
                 # 滚动到顶部
                 self.result_text.verticalScrollBar().setValue(0)
