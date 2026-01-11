@@ -1236,6 +1236,9 @@ class BeamCalculationGUI(QMainWindow):
                         # 默认选择第一个截面
                         self.section_list.setCurrentRow(0)
                         self.on_list_item_clicked(self.section_list.item(0))
+                    
+                    # 自动执行批量计算，确保所有截面都有计算结果
+                    self.calculate_batch()
             finally:
                 self._is_sorting = False
         
