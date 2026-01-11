@@ -1261,11 +1261,7 @@ class BeamCalculationGUI(QMainWindow):
             # 获取点击的列表项索引
             index = self.section_list.row(item)
             if 0 <= index < len(self.section_data):
-                # 保存当前截面的数据（如果有选中的截面）
-                if self.current_section_index >= 0 and self.current_section_index != index:
-                    self.save_current_params_to_data()
-                
-                # 获取对应的Section对象
+                # 获取对应的Section对
                 section = self.section_data[index]
                 
                 # 保存当前选中的截面索引（使用列表索引）
@@ -1290,6 +1286,9 @@ class BeamCalculationGUI(QMainWindow):
     
     def update_parameter_panel_from_section(self, section: Section):
         """根据Section对象更新参数面板"""
+        
+        # 设置标志，表示正在更新界面参数，避免触发自动保存
+        self._is_updating_panel = True
         
         # 更新截面编号
         self.sec_num_input.setText(section.sec_num)
@@ -1366,6 +1365,9 @@ class BeamCalculationGUI(QMainWindow):
         self.c_input.setText(str(section.c))
         self.dv_input.setText(str(section.dv))
         
+        # 清除标志，表示界面参数更新完成
+        self._is_updating_panel = False
+        
         # 确保所有控件都更新完成
         self.status_bar.showMessage(f"已更新截面参数: {section.sec_num}")    
     
@@ -1373,6 +1375,10 @@ class BeamCalculationGUI(QMainWindow):
         """将当前参数面板的数据保存到Section对象中"""
         # 检查是否正在排序或加载数据，避免递归调用
         if hasattr(self, '_is_sorting') and self._is_sorting:
+            return
+        
+        # 检查是否正在更新界面参数，避免触发自动保存
+        if hasattr(self, '_is_updating_panel') and self._is_updating_panel:
             return
         
         if self.current_section_index >= 0 and self.current_section_index < len(self.section_data):
@@ -1974,6 +1980,14 @@ class BeamCalculationGUI(QMainWindow):
             # 获取参数
             is_seismic = 1 if self.seismic_yes_radio.isChecked() else 0
             gamma0 = float(self.gamma0_input.text())
+            
+            # 获取是否支座截面
+            is_support = 1 if self.support_section_yes_radio.isChecked() else 0
+            
+            # 获取截面位置
+            section_position_text = self.section_position_combo.currentText()
+            section_position_map = {"一级框架梁": 1, "二级框架梁": 2, "三级框架梁": 3, "四级框架梁": 4, "一般位置": 5}
+            seismic_level = section_position_map.get(section_position_text, 2)
             
             # 获取截面编号
             sec_num = self.sec_num_input.text().strip()
