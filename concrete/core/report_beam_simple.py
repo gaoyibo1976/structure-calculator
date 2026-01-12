@@ -163,6 +163,12 @@ def generate_beam_report(item, calc_result, is_rect=True):
                 report.append(f" ⚠️ 【抗震验算不满足】{seismic_level}级框架梁支座截面相对受压区高度ξ={ξ:.4f} > 限值{ξ_limit}")
             else:
                 report.append(f" 【抗震验算满足】{seismic_level}级框架梁支座截面相对受压区高度ξ={ξ:.4f} ≤ 限值{ξ_limit}")
+        elif seismic_level == 4:
+            ξ_limit = ξb
+            if ξ > ξ_limit:
+                report.append(f" ⚠️ 【抗震验算不满足】四级框架梁支座截面相对受压区高度ξ={ξ:.4f} > 限值ξb={ξ_limit:.4f}")
+            else:
+                report.append(f" 【抗震验算满足】四级框架梁支座截面相对受压区高度ξ={ξ:.4f} ≤ 限值ξb={ξ_limit:.4f}")
         
         # 检查梁端截面的底面和顶面纵向钢筋配筋量的比值
         if rebar_pos == "bottom":

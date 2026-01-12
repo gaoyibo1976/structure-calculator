@@ -50,6 +50,13 @@ def check_seismic_requirements(item, ξ, Ast, Asc, rebar_pos):
                 results.append((False, f"【抗震验算不满足】{seismic_level}级框架梁支座截面相对受压区高度ξ={ξ:.4f} > 限值{ξ_limit}"))
             else:
                 results.append((True, f"【抗震验算满足】{seismic_level}级框架梁支座截面相对受压区高度ξ={ξ:.4f} ≤ 限值{ξ_limit}"))
+        elif seismic_level == 4:
+            # 四级：ξ不应大于ξb
+            ξ_limit = ξb
+            if ξ > ξ_limit:
+                results.append((False, f"【抗震验算不满足】四级框架梁支座截面相对受压区高度ξ={ξ:.4f} > 限值ξb={ξ_limit:.4f}"))
+            else:
+                results.append((True, f"【抗震验算满足】四级框架梁支座截面相对受压区高度ξ={ξ:.4f} ≤ 限值ξb={ξ_limit:.4f}"))
         
         # 2. 检查梁端截面的底面和顶面纵向钢筋配筋量的比值
         # 根据受拉钢筋位置确定底面和顶面钢筋
