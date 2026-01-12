@@ -772,6 +772,7 @@ class BeamCalculationGUI(QMainWindow):
         # 列表框
         self.section_list = QListWidget()
         self.section_list.itemClicked.connect(self.on_list_item_clicked)
+        self.section_list.currentItemChanged.connect(self.on_list_item_changed)
         list_layout.addWidget(QLabel("截面列表"))
         list_layout.addWidget(self.section_list)
         
@@ -1251,6 +1252,53 @@ class BeamCalculationGUI(QMainWindow):
             self.status_bar.showMessage(error_msg)
             self.result_text.append(error_msg + "\n")
     
+    def on_list_item_changed(self, current, previous):
+        """列表项选择变化事件处理（用于键盘导航）"""
+        if not current:
+            return
+        
+        try:
+            # 获取当前选中的列表项索引
+            index = self.section_list.row(current)
+            if 0 <= index < len(self.section_data):
+                # 获取对应的Section对象
+                section = self.section_data[index]
+                
+                # 保存当前选中的截面索引（使用列表索引）
+                self.current_section_index = index
+                
+                # 更新左侧参数面板
+                self.update_parameter_panel_from_section(section)
+                
+                # 状态栏提示
+                self.status_bar.showMessage(f"已加载截面: {section.sec_num}")
+                
+                # 更新状态栏显示计算结果
+                if section.is_calculated:
+                    self.result_status_label.setText(section.get_status_text())
+                else:
+                    self.result_status_label.setText(" ")
+                
+                # 如果正在加载初始数据，不重复显示计算书
+                if hasattr(self, '_is_loading_initial_data') and self._is_loading_initial_data:
+                    return
+                
+                # 如果已经计算过，显示计算书；否则触发计算
+                if section.is_calculated and section.report:
+                    # 显示计算书
+                    self.result_text.clear()
+                    self.result_text.append(section.report + "\n")
+                    # 滚动到顶部
+                    self.result_text.verticalScrollBar().setValue(0)
+                else:
+                    # 如果没有计算过，触发计算
+                    self.calculate_single()
+        
+        except Exception as e:
+            error_msg = f"加载截面数据失败: {str(e)}"
+            self.status_bar.showMessage(error_msg)
+            self.result_text.append(error_msg + "\n")
+    
     def update_parameter_panel_from_section(self, section: Section):
         """根据Section对象更新参数面板"""
         
@@ -1605,8 +1653,8 @@ class BeamCalculationGUI(QMainWindow):
                 section.bf = 0
                 section.hf = 0
                 section.fcuk = 30
-                section.fy = 360
-                section.fyc = 360
+                section.fy = "HRB400"
+                section.fyc = "自动"
                 section.ast = 1500
                 section.as_t = 42.5
                 section.rebar_pos = "梁底"
@@ -1628,8 +1676,8 @@ class BeamCalculationGUI(QMainWindow):
                 section.bf = 0
                 section.hf = 0
                 section.fcuk = 30
-                section.fy = 360
-                section.fyc = 360
+                section.fy = "HRB400"
+                section.fyc = "自动"
                 section.ast = 1500
                 section.as_t = 42.5
                 section.asc = 0
