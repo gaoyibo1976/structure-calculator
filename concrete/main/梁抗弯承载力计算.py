@@ -296,6 +296,7 @@ class BeamCalculationGUI(QMainWindow):
         self.sec_type_button_group.addButton(self.sec_type_t_radio)
         # 连接信号
         self.sec_type_rect_radio.toggled.connect(self.on_section_type_changed)
+        self.sec_type_rect_radio.toggled.connect(self.save_current_params_to_data)
         self.sec_type_rect_radio.toggled.connect(self.calculate_single)
         sec_type_layout.addWidget(sec_type_label)
         sec_type_layout.addWidget(self.sec_type_rect_radio)
@@ -474,6 +475,7 @@ class BeamCalculationGUI(QMainWindow):
         self.seismic_button_group.addButton(self.seismic_no_radio)
         self.seismic_button_group.addButton(self.seismic_yes_radio)
         # 连接信号，当值变化时计算
+        self.seismic_no_radio.toggled.connect(self.save_current_params_to_data)
         self.seismic_no_radio.toggled.connect(self.calculate_single)
         seismic_layout.addWidget(seismic_label)
         seismic_layout.addWidget(self.seismic_no_radio)
@@ -505,6 +507,7 @@ class BeamCalculationGUI(QMainWindow):
         self.support_section_button_group.addButton(self.support_section_no_radio)
         self.support_section_button_group.addButton(self.support_section_yes_radio)
         # 连接信号，当值变化时计算
+        self.support_section_no_radio.toggled.connect(self.save_current_params_to_data)
         self.support_section_no_radio.toggled.connect(self.calculate_single)
         is_support_section_layout.addWidget(is_support_section_label)
         is_support_section_layout.addWidget(self.support_section_no_radio)
@@ -969,8 +972,11 @@ class BeamCalculationGUI(QMainWindow):
             # 禁用自动保存，避免递归调用
             self._is_sorting = True
             try:
-                # 保存当前参数
+                # 保存当前参数到内存
                 self.save_current_params_to_data()
+                
+                # 将内存中的数据保存到文件
+                self.save_data_to_file()
                 
                 # 获取文件路径
                 file_path = self.file_input.text()
@@ -1032,8 +1038,11 @@ class BeamCalculationGUI(QMainWindow):
             # 禁用自动保存，避免递归调用
             self._is_sorting = True
             try:
-                # 保存当前参数
+                # 保存当前参数到内存
                 self.save_current_params_to_data()
+                
+                # 将内存中的数据保存到文件
+                self.save_data_to_file()
                 
                 # 直接操作数据文件，确保真正的调换
                 # 获取文件路径
@@ -1085,8 +1094,11 @@ class BeamCalculationGUI(QMainWindow):
             # 禁用自动保存，避免递归调用
             self._is_sorting = True
             try:
-                # 保存当前参数
+                # 保存当前参数到内存
                 self.save_current_params_to_data()
+                
+                # 将内存中的数据保存到文件
+                self.save_data_to_file()
                 
                 # 直接操作数据文件，确保真正的调换
                 # 获取文件路径
@@ -1657,38 +1669,50 @@ class BeamCalculationGUI(QMainWindow):
                 self.status_bar.showMessage("请先选择要删除的截面数据")
                 return
             
-            # 获取选中项的索引
-            index = self.section_list.row(current_item)
-            if 0 <= index < len(self.section_data):
-                # 获取要删除的截面编号
-                sec_num = self.section_data[index].sec_num
+            # 首先保存当前参数，确保当前显示的截面数据正确
+            # 禁用自动保存，避免递归调用
+            self._is_sorting = True
+            try:
+                # 保存当前参数到内存
+                self.save_current_params_to_data()
                 
-                # 从数据存储和列表框中删除
-                del self.section_data[index]
-                self.section_list.takeItem(index)
-                
-                # 更新列表项的显示文本（重新编号）
-                for i in range(self.section_list.count()):
-                    item = self.section_list.item(i)
-                    section = self.section_data[i]
-                    list_text = f"{i+1} {section.get_list_text()}"
-                    item.setText(list_text)
-                
-                # 如果还有数据，自动选中被删除截面上面的截面
-                if self.section_data:
-                    # 计算新的选中索引：如果删除的不是第一个，则选中前一个；否则选中第一个
-                    new_index = index - 1 if index > 0 else 0
-                    # 确保索引不超出范围
-                    new_index = min(new_index, len(self.section_data) - 1)
-                    self.section_list.setCurrentRow(new_index)
-                    self.on_list_item_clicked(self.section_list.currentItem())
-                
-                # 自动保存删除操作
+                # 将内存中的数据保存到文件
                 self.save_data_to_file()
                 
-                self.status_bar.showMessage(f"已删除截面数据: {sec_num}")
-                self.result_text.append(f"已删除截面数据: {sec_num}\n")
-        
+                # 获取选中项的索引
+                index = self.section_list.row(current_item)
+                if 0 <= index < len(self.section_data):
+                    # 获取要删除的截面编号
+                    sec_num = self.section_data[index].sec_num
+                    
+                    # 从数据存储和列表框中删除
+                    del self.section_data[index]
+                    self.section_list.takeItem(index)
+                    
+                    # 更新列表项的显示文本（重新编号）
+                    for i in range(self.section_list.count()):
+                        item = self.section_list.item(i)
+                        section = self.section_data[i]
+                        list_text = f"{i+1} {section.get_list_text()}"
+                        item.setText(list_text)
+                    
+                    # 如果还有数据，自动选中被删除截面上面的截面
+                    if self.section_data:
+                        # 计算新的选中索引：如果删除的不是第一个，则选中前一个；否则选中第一个
+                        new_index = index - 1 if index > 0 else 0
+                        # 确保索引不超出范围
+                        new_index = min(new_index, len(self.section_data) - 1)
+                        self.section_list.setCurrentRow(new_index)
+                        self.on_list_item_clicked(self.section_list.currentItem())
+                    
+                    # 自动保存删除操作
+                    self.save_data_to_file()
+                    
+                    self.status_bar.showMessage(f"已删除截面数据: {sec_num}")
+                    self.result_text.append(f"已删除截面数据: {sec_num}\n")
+            finally:
+                self._is_sorting = False
+
         except Exception as e:
             error_msg = f"删除数据失败: {str(e)}"
             self.status_bar.showMessage(error_msg)
