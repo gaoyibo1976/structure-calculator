@@ -1188,13 +1188,16 @@ class BeamCalculationGUI(QMainWindow):
                 if hasattr(self, '_is_loading_initial_data') and self._is_loading_initial_data:
                     return
                 
-                # 如果已经计算过，显示计算书；否则不触发计算
+                # 如果已经计算过，显示计算书；否则触发计算
                 if section.is_calculated and section.report:
                     # 显示计算书
                     self.result_text.clear()
                     self.result_text.append(section.report + "\n")
                     # 滚动到顶部
                     self.result_text.verticalScrollBar().setValue(0)
+                else:
+                    # 如果没有计算过，触发计算
+                    self.calculate_single()
         
         except Exception as e:
             error_msg = f"加载截面数据失败: {str(e)}"
