@@ -277,6 +277,8 @@ class BeamCalculationGUI(QMainWindow):
         self.sec_num_input.setFixedWidth(120)
         # 回车键触发计算
         self.sec_num_input.returnPressed.connect(self.calculate_single)
+        # 连接信号，当值变化时保存
+        self.sec_num_input.textChanged.connect(self.save_current_params_to_data)
         sec_num_layout.addWidget(sec_num_label)
         sec_num_layout.addWidget(self.sec_num_input)
         left_layout.addLayout(sec_num_layout)
@@ -307,6 +309,8 @@ class BeamCalculationGUI(QMainWindow):
         self.b_input.setFixedWidth(120)
         # 回车键触发计算
         self.b_input.returnPressed.connect(self.calculate_single)
+        # 连接信号，当值变化时保存
+        self.b_input.textChanged.connect(self.save_current_params_to_data)
         b_layout.addWidget(b_label)
         b_layout.addWidget(self.b_input)
         left_layout.addLayout(b_layout)
@@ -318,6 +322,8 @@ class BeamCalculationGUI(QMainWindow):
         self.h_input.setFixedWidth(120)
         # 回车键触发计算
         self.h_input.returnPressed.connect(self.calculate_single)
+        # 连接信号，当值变化时保存
+        self.h_input.textChanged.connect(self.save_current_params_to_data)
         h_layout.addWidget(h_label)
         h_layout.addWidget(self.h_input)
         left_layout.addLayout(h_layout)
@@ -329,6 +335,8 @@ class BeamCalculationGUI(QMainWindow):
         self.bf_input.setFixedWidth(120)
         # 回车键触发计算
         self.bf_input.returnPressed.connect(self.calculate_single)
+        # 连接信号，当值变化时保存
+        self.bf_input.textChanged.connect(self.save_current_params_to_data)
         bf_layout.addWidget(self.bf_label)
         bf_layout.addWidget(self.bf_input)
         left_layout.addLayout(bf_layout)
@@ -340,6 +348,8 @@ class BeamCalculationGUI(QMainWindow):
         self.hf_input.setFixedWidth(120)
         # 回车键触发计算
         self.hf_input.returnPressed.connect(self.calculate_single)
+        # 连接信号，当值变化时保存
+        self.hf_input.textChanged.connect(self.save_current_params_to_data)
         hf_layout.addWidget(self.hf_label)
         hf_layout.addWidget(self.hf_input)
         left_layout.addLayout(hf_layout)
@@ -351,6 +361,8 @@ class BeamCalculationGUI(QMainWindow):
         self.fcuk_input.setFixedWidth(120)
         # 回车键触发计算
         self.fcuk_input.returnPressed.connect(self.calculate_single)
+        # 连接信号，当值变化时保存
+        self.fcuk_input.textChanged.connect(self.save_current_params_to_data)
         fcuk_layout.addWidget(fcuk_label)
         fcuk_layout.addWidget(self.fcuk_input)
         left_layout.addLayout(fcuk_layout)
@@ -444,6 +456,8 @@ class BeamCalculationGUI(QMainWindow):
         self.m_input.setFixedWidth(120)
         # 回车键触发计算
         self.m_input.returnPressed.connect(self.calculate_single)
+        # 连接信号，当值变化时保存
+        self.m_input.textChanged.connect(self.save_current_params_to_data)
         m_layout.addWidget(m_label)
         m_layout.addWidget(self.m_input)
         left_layout.addLayout(m_layout)
@@ -472,6 +486,9 @@ class BeamCalculationGUI(QMainWindow):
         self.section_position_combo = QComboBox()
         self.section_position_combo.addItems(["一级框架梁", "二级框架梁", "三级框架梁", "四级框架梁", "一般位置"])
         self.section_position_combo.setFixedWidth(120)
+        # 连接信号，当值变化时保存并计算
+        self.section_position_combo.currentTextChanged.connect(self.save_current_params_to_data)
+        self.section_position_combo.currentTextChanged.connect(self.calculate_single)
         section_position_layout.addWidget(section_position_label)
         section_position_layout.addWidget(self.section_position_combo)
         left_layout.addLayout(section_position_layout)
@@ -499,6 +516,10 @@ class BeamCalculationGUI(QMainWindow):
         gamma0_label = QLabel("结构重要性系数 γ0:")
         self.gamma0_input = QLineEdit("1.0")
         self.gamma0_input.setFixedWidth(120)
+        # 回车键触发计算
+        self.gamma0_input.returnPressed.connect(self.calculate_single)
+        # 连接信号，当值变化时保存
+        self.gamma0_input.textChanged.connect(self.save_current_params_to_data)
         gamma0_layout.addWidget(gamma0_label)
         gamma0_layout.addWidget(self.gamma0_input)
         left_layout.addLayout(gamma0_layout)
@@ -511,6 +532,8 @@ class BeamCalculationGUI(QMainWindow):
         self.c_input.textChanged.connect(self.on_c_or_dv_changed)
         # 回车键触发计算
         self.c_input.returnPressed.connect(self.calculate_single)
+        # 连接信号，当值变化时保存
+        self.c_input.textChanged.connect(self.save_current_params_to_data)
         c_layout.addWidget(c_label)
         c_layout.addWidget(self.c_input)
         left_layout.addLayout(c_layout)
@@ -523,6 +546,8 @@ class BeamCalculationGUI(QMainWindow):
         self.dv_input.textChanged.connect(self.on_c_or_dv_changed)
         # 回车键触发计算
         self.dv_input.returnPressed.connect(self.calculate_single)
+        # 连接信号，当值变化时保存
+        self.dv_input.textChanged.connect(self.save_current_params_to_data)
         dv_layout.addWidget(dv_label)
         dv_layout.addWidget(self.dv_input)
         left_layout.addLayout(dv_layout)
@@ -534,6 +559,8 @@ class BeamCalculationGUI(QMainWindow):
         self.as_t_input.setFixedWidth(120)
         # 回车键触发计算
         self.as_t_input.returnPressed.connect(self.calculate_single)
+        # 连接信号，当值变化时保存
+        self.as_t_input.textChanged.connect(self.save_current_params_to_data)
         as_t_layout.addWidget(as_t_label)
         as_t_layout.addWidget(self.as_t_input)
         left_layout.addLayout(as_t_layout)
@@ -545,6 +572,8 @@ class BeamCalculationGUI(QMainWindow):
         self.as_c_input.setFixedWidth(120)
         # 回车键触发计算
         self.as_c_input.returnPressed.connect(self.calculate_single)
+        # 连接信号，当值变化时保存
+        self.as_c_input.textChanged.connect(self.save_current_params_to_data)
         as_c_layout.addWidget(as_c_label)
         as_c_layout.addWidget(self.as_c_input)
         left_layout.addLayout(as_c_layout)
