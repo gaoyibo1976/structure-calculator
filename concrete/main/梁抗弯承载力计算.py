@@ -363,6 +363,9 @@ class BeamCalculationGUI(QMainWindow):
         self.fy_input.setCurrentText("360")
         self.fy_input.setFixedWidth(120)
         self.fy_input.setFixedWidth(120)
+        # 连接信号，当值变化时保存参数并计算
+        self.fy_input.currentTextChanged.connect(self.save_current_params_to_data)
+        self.fy_input.currentTextChanged.connect(self.calculate_single)
         fy_layout.addWidget(fy_label)
         fy_layout.addWidget(self.fy_input)
         left_layout.addLayout(fy_layout)
@@ -376,6 +379,9 @@ class BeamCalculationGUI(QMainWindow):
         self.fyc_input.setCurrentText("自动")
         self.fyc_input.setFixedWidth(120)
         self.fyc_input.setFixedWidth(120)
+        # 连接信号，当值变化时保存参数并计算
+        self.fyc_input.currentTextChanged.connect(self.save_current_params_to_data)
+        self.fyc_input.currentTextChanged.connect(self.calculate_single)
         fyc_layout.addWidget(fyc_label)
         fyc_layout.addWidget(self.fyc_input)
         left_layout.addLayout(fyc_layout)
@@ -1982,6 +1988,9 @@ class BeamCalculationGUI(QMainWindow):
                     
                     # 在右侧永久状态栏区域显示计算结果
                     self.result_status_label.setText(f"计算错误: {error_msg}")
+                    
+                    # 保存数据到文件
+                    self.save_data_to_file()
             else:
                 # 显示计算书
                 self.result_text.append(report + "\n")
@@ -2039,6 +2048,9 @@ class BeamCalculationGUI(QMainWindow):
                     
                     # 在右侧永久状态栏区域显示计算结果
                     self.result_status_label.setText(section.get_status_text())
+                    
+                    # 保存数据到文件
+                    self.save_data_to_file()
                 
                 # 滚动到顶部
                 self.result_text.verticalScrollBar().setValue(0)
