@@ -4,7 +4,7 @@
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QLabel, QLineEdit, QPushButton,
     QVBoxLayout, QHBoxLayout, QGroupBox, QStatusBar, QComboBox, QTextEdit,
-    QFileDialog, QMessageBox, QScrollArea, QListWidget, QFrame, QCheckBox, QRadioButton, QButtonGroup
+    QFileDialog, QMessageBox, QListWidget, QFrame, QRadioButton, QButtonGroup
 )
 from PySide6.QtCore import Qt, QEvent
 import sys
@@ -26,7 +26,6 @@ from concrete.models import Section
 GAMMA_RE = 0.75
 
 def load_version():
-    """从配置文件加载版本号，如果不存在则使用基础版本"""
     version_file = os.path.join(os.path.dirname(__file__), 'version.txt')
     if os.path.exists(version_file):
         try:
@@ -36,11 +35,9 @@ def load_version():
                     return version
         except Exception:
             pass
-    # 如果配置文件不存在或读取失败，使用硬编码的基础版本
     return "Ver.2.0 - 01.09.17.30"
 
 def save_version(version):
-    """保存版本号到配置文件"""
     version_file = os.path.join(os.path.dirname(__file__), 'version.txt')
     try:
         with open(version_file, 'w', encoding='utf-8') as f:
@@ -50,52 +47,55 @@ def save_version(version):
         return False
 
 def generate_version():
-    """生成基于时间的版本号，格式：Ver.2.0 - 01.09.17.30"""
     return f"Ver.2.0 - {datetime.now().strftime('%m.%d.%H.%M')}"
 
 def is_development_mode():
-    """检查是否为开发模式"""
-    # 默认为开发模式，可通过环境变量切换到发布模式
     return os.environ.get('RELEASE_MODE') != '1'
 
 class BeamCalculationGUI(QMainWindow):
-    # 版本号定义
-    # 格式：Ver.2.0 - 01.09.17.30
-    # 使用硬编码的基础版本
     BASE_VERSION = "Ver.2.0 - 01.09.17.30"
-    # 从配置文件加载版本号，如果不存在则使用基础版本
     VERSION = load_version()
     
     def __init__(self):
         super().__init__()
-        # 保存当前选中的截面索引
         self.current_section_index = -1
-        # 使用加载的版本号
         self.version = self.VERSION
-        # 初始化截面数据存储（使用Section对象列表）
         self.section_data = []
-        # 初始化截面索引映射表（截面编号 -> 原始索引）
         self.section_index_mapping = {}
-        # 初始化当前截面是否有错误信息的标志
         self.current_section_has_error = False
-        # 初始化是否正在加载初始数据的标志
         self._is_loading_initial_data = False
         self.init_ui()
     
-    def get_latest_version(self):
-        """获取最新版本号（基于当前时间生成）"""
-        return generate_version()
-    
     def calculate_section_mu(self, section: Section) -> None:
-        """
-        计算截面的Mu值和R/S值
-        
-        :param section: Section对象
-        """
         try:
             section.calculate(calc_single_item)
         except Exception:
             pass
+
+    def is_flat_label(self, area_str):
+        import re
+        g = re.findall(r"(\d+)[a-zA-Z](\d+)", area_str)
+        if g and "/" not in area_str and " " not in area_str:
+            return True
+        elif "/" in area_str and " " not in area_str:
+            return True
+        elif " " in area_str:
+            return True
+        return False
+
+    def calculate_rebar_area(self, area_str, rebar_pos, c, dv):
+        if self.is_flat_label(area_str):
+            if len(area_str) > 0:
+                rebar_pos_param = "top" if rebar_pos == "梁顶" else "bottom"
+                area_value, as_value, errors = calc_core(area_str, c=c, dv=dv, sn=25, isbottom=(rebar_pos_param == "bottom"))
+                return area_value
+            else:
+                return 0.0
+        else:
+            try:
+                return float(area_str)
+            except ValueError:
+                return 0.0
     
 
     def on_update_version_button_clicked(self):
@@ -146,67 +146,40 @@ class BeamCalculationGUI(QMainWindow):
                 QMessageBox.information(self, "版本号更新", f"版本号已更新为：{new_version}\n\n版本号保存失败，重启程序后将恢复为初始版本号。")
     
     def init_ui(self):
-        """初始化用户界面"""
-        # 设置窗口属性，包含版本号
         self.setWindowTitle(f"梁抗弯承载力计算程序 {self.version}")
-        self.setGeometry(100, 100, 1000, 700)  # 默认宽度设为最小宽度
+        self.setGeometry(100, 100, 1000, 700)
         self.setMinimumSize(1000, 600)
         
-        # 创建中央部件
         central_widget = QWidget()
         self.setCentralWidget(central_widget)
         
-        # 创建主布局 - 垂直方向
         main_layout = QVBoxLayout(central_widget)
         main_layout.setSpacing(10)
         main_layout.setContentsMargins(10, 10, 10, 10)
         
-        # 主体内容区域 - 左右分栏
         content_layout = QHBoxLayout()
-        
-        # 创建左侧单截面参数区
         self.create_left_panel(content_layout)
-        
-        # 创建右侧批量计算区（不立即加载数据文件）
         self.create_right_panel(content_layout)
-        
         main_layout.addLayout(content_layout)
         
-        # 底部按钮区域
         self.create_button_panel(main_layout)
         
-        # 创建状态栏
         self.status_bar = QStatusBar()
         self.setStatusBar(self.status_bar)
-        
-        # 将状态栏分为两个部分：左侧显示提示信息，右侧显示计算结果
         self.status_bar.showMessage("就绪")
         
-        # 创建计算结果显示标签
         self.result_status_label = QLabel(" ")
         self.result_status_label.setAlignment(Qt.AlignRight)
-        self.result_status_label.setMinimumWidth(300)  # 设置最小宽度，确保内容完整显示
-        
-        # 添加到状态栏右侧
+        self.result_status_label.setMinimumWidth(300)
         self.status_bar.addPermanentWidget(self.result_status_label)
         
-        # 为控件添加悬停提示信息（必须在create_left_panel之后调用）
         self.setup_tooltips()
-        
-        # 安装事件过滤器
         self.installEventFilters()
-        
-        # 为参数输入框添加回车键响应（必须在create_left_panel之后调用）
         self.setup_enter_key_response()
-        
-        # 状态栏创建完成后，再加载数据文件
         self.load_initial_data_file()
     
     def setup_tooltips(self):
-        """设置控件的提示信息"""
-        # 存储控件和对应的提示信息
         self.tooltip_dict = {
-            # 左侧参数面板
             self.sec_num_input: "截面编号，用于标识不同截面",
             self.sec_type_rect_radio: "选择矩形截面",
             self.sec_type_t_radio: "选择T形截面",
@@ -233,16 +206,12 @@ class BeamCalculationGUI(QMainWindow):
             self.gamma0_input: "结构重要性系数，一级1.1，二级1.0，三级0.9",
             self.c_input: "混凝土保护层厚度，单位：mm",
             self.dv_input: "箍筋直径，单位：mm",
-            
-            # 右侧批量计算面板
             self.file_input: "数据文件路径",
             self.result_file_input: "结果文件名（无需扩展名，自动生成.xlsx和.out文件）",
             self.section_list: "显示数据文件中的截面列表",
             self.result_text: "计算结果输出区域",
             self.add_data_button: "新增截面",
             self.delete_data_button: "删除选中的截面",
-            
-            # 按钮
             self.calc_button: "进行单个截面抗弯承载力计算",
             self.batch_button: "进行批量截面抗弯承载力计算，自动生成.xlsx和.out文件"
         }
@@ -260,77 +229,38 @@ class BeamCalculationGUI(QMainWindow):
     def eventFilter(self, obj, event):
         """事件过滤器，处理鼠标悬停事件和回车键响应"""
         if event.type() == QEvent.Enter:
-            # 鼠标进入控件，显示提示信息（只更新左侧临时状态栏）
-            # 当前截面有错误信息时，不响应其它控件的提示信息
             if obj in self.tooltip_dict and not self.current_section_has_error:
                 self.status_bar.showMessage(self.tooltip_dict[obj])
         elif event.type() == QEvent.Leave:
-            # 鼠标离开控件，恢复默认状态（只更新左侧临时状态栏）
-            # 当前截面有错误信息时，不恢复默认状态
             if not self.current_section_has_error:
                 self.status_bar.showMessage("就绪")
         elif event.type() == QEvent.KeyPress and event.key() == Qt.Key_Return:
-            # 回车键响应：先保存参数，更新列表，再执行计算
-            # 暂时注释掉自动保存
-            # self.save_current_params_to_data()
-            self.calculate_single()
+            self.on_enter_key_pressed()
         
         return super().eventFilter(obj, event)
     
     def setup_enter_key_response(self):
-        """为参数输入框添加回车键响应，执行单截面计算"""
-        # 获取所有参数输入控件
         param_widgets = [
-            self.sec_num_input,
-            self.b_input,
-            self.h_input,
-            self.bf_input,
-            self.hf_input,
-            self.fcuk_input,
-            self.fy_input,
-            self.fyc_input,
-            self.ast_input,
-            self.as_t_input,
-            self.asc_input,
-            self.as_c_input,
-            self.m_input,
-            self.section_position_combo,
-            self.gamma0_input,
-            self.sec_type_rect_radio,
-            self.sec_type_t_radio,
-            self.seismic_no_radio,
-            self.seismic_yes_radio,
-            self.support_section_no_radio,
-            self.support_section_yes_radio,
-            self.as_t_pos_bottom_radio,
-            self.as_t_pos_top_radio,
-            self.c_input,
-            self.dv_input
+            self.sec_num_input, self.b_input, self.h_input, self.bf_input, self.hf_input,
+            self.fcuk_input, self.fy_input, self.fyc_input, self.ast_input, self.as_t_input,
+            self.asc_input, self.as_c_input, self.m_input, self.section_position_combo,
+            self.gamma0_input, self.sec_type_rect_radio, self.sec_type_t_radio,
+            self.seismic_no_radio, self.seismic_yes_radio, self.support_section_no_radio,
+            self.support_section_yes_radio, self.as_t_pos_bottom_radio, self.as_t_pos_top_radio,
+            self.c_input, self.dv_input
         ]
         
-        # 为每个控件添加回车键响应
         for widget in param_widgets:
-            # 只为QLineEdit对象连接returnPressed信号
             if hasattr(widget, 'returnPressed'):
-                # 回车键响应：先保存参数，更新列表，再执行计算
-                widget.returnPressed.connect(self.on_enter_key_pressed)  # 文本框的回车键
-            # 为所有控件设置焦点策略，确保能接收焦点，通过事件过滤器处理回车键
-            widget.setFocusPolicy(Qt.StrongFocus)  # 确保控件能接收焦点
-    
+                widget.returnPressed.connect(self.on_enter_key_pressed)
+            widget.setFocusPolicy(Qt.StrongFocus)
+
     def on_enter_key_pressed(self):
-        """回车键按下时的处理：保存参数、更新列表、执行计算"""
-        # 保存当前参数到section_data
-        # 暂时注释掉自动保存
-        # self.save_current_params_to_data()
-    
+        pass
+
     def on_c_or_dv_changed(self):
-        """保护层厚度或箍筋直径变化时的处理"""
-        # 触发受拉钢筋as重新计算
         self.on_ast_input_changed()
-        # 触发受压钢筋as'重新计算
         self.on_asc_input_changed()
-        # 保存当前参数到section_data
-        self.save_current_params_to_data()
     
     def create_left_panel(self, parent_layout):
         """创建左侧参数面板"""
@@ -345,8 +275,6 @@ class BeamCalculationGUI(QMainWindow):
         sec_num_label = QLabel("截面编号:")
         self.sec_num_input = QLineEdit("")
         self.sec_num_input.setFixedWidth(120)
-        # 重新启用自动保存
-        self.sec_num_input.textChanged.connect(self.save_current_params_to_data)
         # 回车键触发计算
         self.sec_num_input.returnPressed.connect(self.calculate_single)
         sec_num_layout.addWidget(sec_num_label)
@@ -366,12 +294,6 @@ class BeamCalculationGUI(QMainWindow):
         self.sec_type_button_group.addButton(self.sec_type_t_radio)
         # 连接信号
         self.sec_type_rect_radio.toggled.connect(self.on_section_type_changed)
-        self.sec_type_t_radio.toggled.connect(self.on_section_type_changed)
-        # 重新启用自动保存
-        self.sec_type_rect_radio.toggled.connect(self.save_current_params_to_data)
-        self.sec_type_t_radio.toggled.connect(self.save_current_params_to_data)
-        self.sec_type_rect_radio.toggled.connect(self.calculate_single)
-        self.sec_type_t_radio.toggled.connect(self.calculate_single)
         sec_type_layout.addWidget(sec_type_label)
         sec_type_layout.addWidget(self.sec_type_rect_radio)
         sec_type_layout.addWidget(self.sec_type_t_radio)
@@ -382,9 +304,6 @@ class BeamCalculationGUI(QMainWindow):
         b_label = QLabel("截面 b (mm):")
         self.b_input = QLineEdit("300")
         self.b_input.setFixedWidth(120)
-        # 重新启用自动保存
-        self.b_input.textChanged.connect(self.save_current_params_to_data)
-        self.b_input.textChanged.connect(self.calculate_single)
         # 回车键触发计算
         self.b_input.returnPressed.connect(self.calculate_single)
         b_layout.addWidget(b_label)
@@ -396,9 +315,6 @@ class BeamCalculationGUI(QMainWindow):
         h_label = QLabel("梁高 h (mm):")
         self.h_input = QLineEdit("600")
         self.h_input.setFixedWidth(120)
-        # 重新启用自动保存
-        self.h_input.textChanged.connect(self.save_current_params_to_data)
-        self.h_input.textChanged.connect(self.calculate_single)
         # 回车键触发计算
         self.h_input.returnPressed.connect(self.calculate_single)
         h_layout.addWidget(h_label)
@@ -410,9 +326,6 @@ class BeamCalculationGUI(QMainWindow):
         self.bf_label = QLabel("受压翼缘宽度 bf' (mm):")
         self.bf_input = QLineEdit("0")
         self.bf_input.setFixedWidth(120)
-        # 重新启用自动保存
-        self.bf_input.textChanged.connect(self.save_current_params_to_data)
-        self.bf_input.textChanged.connect(self.calculate_single)
         # 回车键触发计算
         self.bf_input.returnPressed.connect(self.calculate_single)
         bf_layout.addWidget(self.bf_label)
@@ -424,9 +337,6 @@ class BeamCalculationGUI(QMainWindow):
         self.hf_label = QLabel("受压翼缘厚度 hf' (mm):")
         self.hf_input = QLineEdit("0")
         self.hf_input.setFixedWidth(120)
-        # 重新启用自动保存
-        self.hf_input.textChanged.connect(self.save_current_params_to_data)
-        self.hf_input.textChanged.connect(self.calculate_single)
         # 回车键触发计算
         self.hf_input.returnPressed.connect(self.calculate_single)
         hf_layout.addWidget(self.hf_label)
@@ -438,9 +348,6 @@ class BeamCalculationGUI(QMainWindow):
         fcuk_label = QLabel("混凝土强度等级 C:")
         self.fcuk_input = QLineEdit("30")
         self.fcuk_input.setFixedWidth(120)
-        # 重新启用自动保存
-        self.fcuk_input.textChanged.connect(self.save_current_params_to_data)
-        self.fcuk_input.textChanged.connect(self.calculate_single)
         # 回车键触发计算
         self.fcuk_input.returnPressed.connect(self.calculate_single)
         fcuk_layout.addWidget(fcuk_label)
@@ -455,9 +362,7 @@ class BeamCalculationGUI(QMainWindow):
         self.fy_input.addItems(["HPB300", "HRB335", "HRB400", "HRBF400", "RRB400", "HRB500", "HRBF500", "360", "435"])
         self.fy_input.setCurrentText("360")
         self.fy_input.setFixedWidth(120)
-        # 重新启用自动保存
-        self.fy_input.currentTextChanged.connect(self.save_current_params_to_data)
-        self.fy_input.currentTextChanged.connect(self.calculate_single)
+        self.fy_input.setFixedWidth(120)
         fy_layout.addWidget(fy_label)
         fy_layout.addWidget(self.fy_input)
         left_layout.addLayout(fy_layout)
@@ -470,9 +375,7 @@ class BeamCalculationGUI(QMainWindow):
         self.fyc_input.addItems(["自动", "HPB300", "HRB335", "HRB400", "HRBF400", "RRB400", "HRB500", "HRBF500", "360", "435"])
         self.fyc_input.setCurrentText("自动")
         self.fyc_input.setFixedWidth(120)
-        # 重新启用自动保存
-        self.fyc_input.currentTextChanged.connect(self.save_current_params_to_data)
-        self.fyc_input.currentTextChanged.connect(self.calculate_single)
+        self.fyc_input.setFixedWidth(120)
         fyc_layout.addWidget(fyc_label)
         fyc_layout.addWidget(self.fyc_input)
         left_layout.addLayout(fyc_layout)
@@ -483,9 +386,6 @@ class BeamCalculationGUI(QMainWindow):
         self.ast_input = QLineEdit("1500")
         self.ast_input.setFixedWidth(120)
         self.ast_input.textChanged.connect(self.on_ast_input_changed)
-        # 重新启用自动保存
-        self.ast_input.textChanged.connect(self.save_current_params_to_data)
-        self.ast_input.textChanged.connect(self.calculate_single)
         # 回车键触发计算
         self.ast_input.returnPressed.connect(self.calculate_single)
         ast_layout.addWidget(ast_label)
@@ -509,10 +409,8 @@ class BeamCalculationGUI(QMainWindow):
         self.swap_rebar_button.clicked.connect(self.swap_rebar_data)
         # 连接信号
         self.as_t_pos_bottom_radio.toggled.connect(self.on_as_t_pos_changed)
-        self.as_t_pos_top_radio.toggled.connect(self.on_as_t_pos_changed)
-        # 重新启用自动保存
+        # 只需要一个单选框连接到保存函数
         self.as_t_pos_bottom_radio.toggled.connect(self.save_current_params_to_data)
-        self.as_t_pos_top_radio.toggled.connect(self.save_current_params_to_data)
         as_t_pos_layout.addWidget(as_t_pos_label)
         as_t_pos_layout.addWidget(self.as_t_pos_bottom_radio)
         as_t_pos_layout.addWidget(self.as_t_pos_top_radio)
@@ -525,9 +423,6 @@ class BeamCalculationGUI(QMainWindow):
         self.asc_input = QLineEdit("0")
         self.asc_input.setFixedWidth(120)
         self.asc_input.textChanged.connect(self.on_asc_input_changed)
-        # 重新启用自动保存
-        self.asc_input.textChanged.connect(self.save_current_params_to_data)
-        self.asc_input.textChanged.connect(self.calculate_single)
         # 回车键触发计算
         self.asc_input.returnPressed.connect(self.calculate_single)
         asc_layout.addWidget(asc_label)
@@ -539,9 +434,6 @@ class BeamCalculationGUI(QMainWindow):
         m_label = QLabel("弯矩设计值 M (kN·m):")
         self.m_input = QLineEdit("100")
         self.m_input.setFixedWidth(120)
-        # 重新启用自动保存
-        self.m_input.textChanged.connect(self.save_current_params_to_data)
-        self.m_input.textChanged.connect(self.calculate_single)
         # 回车键触发计算
         self.m_input.returnPressed.connect(self.calculate_single)
         m_layout.addWidget(m_label)
@@ -559,12 +451,6 @@ class BeamCalculationGUI(QMainWindow):
         self.seismic_button_group = QButtonGroup()
         self.seismic_button_group.addButton(self.seismic_no_radio)
         self.seismic_button_group.addButton(self.seismic_yes_radio)
-        # 连接信号
-        # 重新启用自动保存
-        self.seismic_no_radio.toggled.connect(self.save_current_params_to_data)
-        self.seismic_yes_radio.toggled.connect(self.save_current_params_to_data)
-        self.seismic_no_radio.toggled.connect(self.calculate_single)
-        self.seismic_yes_radio.toggled.connect(self.calculate_single)
         seismic_layout.addWidget(seismic_label)
         seismic_layout.addWidget(self.seismic_no_radio)
         seismic_layout.addWidget(self.seismic_yes_radio)
@@ -576,9 +462,6 @@ class BeamCalculationGUI(QMainWindow):
         self.section_position_combo = QComboBox()
         self.section_position_combo.addItems(["一级框架梁", "二级框架梁", "三级框架梁", "四级框架梁", "一般位置"])
         self.section_position_combo.setFixedWidth(120)
-        # 重新启用自动保存
-        self.section_position_combo.currentTextChanged.connect(self.save_current_params_to_data)
-        self.section_position_combo.currentTextChanged.connect(self.calculate_single)
         section_position_layout.addWidget(section_position_label)
         section_position_layout.addWidget(self.section_position_combo)
         left_layout.addLayout(section_position_layout)
@@ -594,12 +477,6 @@ class BeamCalculationGUI(QMainWindow):
         self.support_section_button_group = QButtonGroup()
         self.support_section_button_group.addButton(self.support_section_no_radio)
         self.support_section_button_group.addButton(self.support_section_yes_radio)
-        # 连接信号
-        # 重新启用自动保存
-        self.support_section_no_radio.toggled.connect(self.save_current_params_to_data)
-        self.support_section_yes_radio.toggled.connect(self.save_current_params_to_data)
-        self.support_section_no_radio.toggled.connect(self.calculate_single)
-        self.support_section_yes_radio.toggled.connect(self.calculate_single)
         is_support_section_layout.addWidget(is_support_section_label)
         is_support_section_layout.addWidget(self.support_section_no_radio)
         is_support_section_layout.addWidget(self.support_section_yes_radio)
@@ -610,9 +487,6 @@ class BeamCalculationGUI(QMainWindow):
         gamma0_label = QLabel("结构重要性系数 γ0:")
         self.gamma0_input = QLineEdit("1.0")
         self.gamma0_input.setFixedWidth(120)
-        # 重新启用自动保存
-        self.gamma0_input.textChanged.connect(self.save_current_params_to_data)
-        self.gamma0_input.textChanged.connect(self.calculate_single)
         gamma0_layout.addWidget(gamma0_label)
         gamma0_layout.addWidget(self.gamma0_input)
         left_layout.addLayout(gamma0_layout)
@@ -646,9 +520,6 @@ class BeamCalculationGUI(QMainWindow):
         as_t_label = QLabel("受拉钢筋 as (mm):")
         self.as_t_input = QLineEdit("42.5")
         self.as_t_input.setFixedWidth(120)
-        # 重新启用自动保存
-        self.as_t_input.textChanged.connect(self.save_current_params_to_data)
-        self.as_t_input.textChanged.connect(self.calculate_single)
         # 回车键触发计算
         self.as_t_input.returnPressed.connect(self.calculate_single)
         as_t_layout.addWidget(as_t_label)
@@ -660,10 +531,6 @@ class BeamCalculationGUI(QMainWindow):
         as_c_label = QLabel("受压钢筋 as' (mm):")
         self.as_c_input = QLineEdit("42.5")
         self.as_c_input.setFixedWidth(120)
-        self.as_c_input.textChanged.connect(self.on_asc_input_changed)
-        # 重新启用自动保存
-        self.as_c_input.textChanged.connect(self.save_current_params_to_data)
-        self.as_c_input.textChanged.connect(self.calculate_single)
         # 回车键触发计算
         self.as_c_input.returnPressed.connect(self.calculate_single)
         as_c_layout.addWidget(as_c_label)
@@ -676,36 +543,88 @@ class BeamCalculationGUI(QMainWindow):
         parent_layout.addWidget(left_group, 1)
     
     def on_section_type_changed(self):
-        """截面类型变化时的处理"""
-        # 获取当前选中的截面类型
         sec_type = "矩形" if self.sec_type_rect_radio.isChecked() else "T形"
         
         if sec_type == "矩形":
-            # 矩形截面，禁用受压翼缘参数
             self.bf_input.setEnabled(False)
             self.hf_input.setEnabled(False)
             self.bf_label.setEnabled(False)
             self.hf_label.setEnabled(False)
         else:
-            # T形截面，启用受压翼缘参数
             self.bf_input.setEnabled(True)
             self.hf_input.setEnabled(True)
             self.bf_label.setEnabled(True)
             self.hf_label.setEnabled(True)
-        
-        # 保存当前参数到section_data
-        self.save_current_params_to_data()
     
     def on_asc_input_changed(self):
-        """受压钢筋面积输入框变化时的处理"""
-        # 获取当前输入的钢筋面积
         area_str = self.asc_input.text().strip()
         
-        # 受压钢筋位置与受拉钢筋相反
         rebar_pos = "梁顶" if self.as_t_pos_top_radio.isChecked() else "梁底"
         rebar_pos_param = "bottom" if rebar_pos == "梁顶" else "top"
         
-        # 判断是否为平法标注
+        if self.is_flat_label(area_str):
+            c_value = float(self.c_input.text())
+            dv_value = float(self.dv_input.text())
+            area_value, as_value, errors = calc_core(area_str, c=c_value, dv=dv_value, sn=25, isbottom=(rebar_pos_param == "bottom"))
+            
+            self.as_c_input.setText(str(as_value))
+            self.as_c_input.setEnabled(False)
+        else:
+            self.as_c_input.setEnabled(True)
+    
+    def on_as_t_pos_changed(self):
+        """受拉钢筋位置变化时的处理"""
+        # 当受拉钢筋位置勾选梁顶时，截面类型相应变成矩形且禁用T形选项
+        if self.as_t_pos_top_radio.isChecked():
+            self.sec_type_rect_radio.setChecked(True)
+            self.sec_type_t_radio.setEnabled(False)  # 禁用T形截面选项
+            # 触发截面类型变化的处理，但不保存数据
+            sec_type = "矩形" if self.sec_type_rect_radio.isChecked() else "T形"
+            if sec_type == "矩形":
+                # 矩形截面，禁用受压翼缘参数
+                self.bf_input.setEnabled(False)
+                self.hf_input.setEnabled(False)
+                self.bf_label.setEnabled(False)
+                self.hf_label.setEnabled(False)
+            else:
+                # T形截面，启用受压翼缘参数
+                self.bf_input.setEnabled(True)
+                self.hf_input.setEnabled(True)
+                self.bf_label.setEnabled(True)
+                self.hf_label.setEnabled(True)
+        else:
+            # 当受拉钢筋位置勾选梁底时，启用T形截面选项
+            self.sec_type_t_radio.setEnabled(True)
+        
+        # 调用on_ast_input_changed方法重新计算受拉钢筋as值，但不保存数据
+        area_str = self.ast_input.text().strip()
+        rebar_pos = "梁顶" if self.as_t_pos_top_radio.isChecked() else "梁底"
+        rebar_pos_param = "top" if rebar_pos == "梁顶" else "bottom"
+        import re
+        g = re.findall(r"(\d+)[a-zA-Z](\d+)", area_str)
+        ast_is_flat = False
+        if g and "/" not in area_str and " " not in area_str:
+            ast_is_flat = True
+        elif "/" in area_str and " " not in area_str:
+            ast_is_flat = True
+        elif " " in area_str:
+            ast_is_flat = True
+        
+        if ast_is_flat:
+            # 是平法标注，自动计算as
+            c_value = float(self.c_input.text())
+            dv_value = float(self.dv_input.text())
+            area_value, as_value, errors = calc_core(area_str, c=c_value, dv=dv_value, sn=25, isbottom=(rebar_pos_param == "bottom"))
+            self.as_t_input.setText(str(as_value))
+            self.as_t_input.setEnabled(False)
+        else:
+            # 不是平法标注，启用as输入框，允许用户手动输入as
+            self.as_t_input.setEnabled(True)
+        
+        # 调用on_asc_input_changed方法重新计算受压钢筋as值，但不保存数据
+        area_str = self.asc_input.text().strip()
+        rebar_pos = "梁顶" if self.as_t_pos_top_radio.isChecked() else "梁底"
+        rebar_pos_param = "bottom" if rebar_pos == "梁顶" else "top"
         import re
         g = re.findall(r"(\d+)[a-zA-Z](\d+)", area_str)
         is_flat = False
@@ -729,29 +648,8 @@ class BeamCalculationGUI(QMainWindow):
             # 不是平法标注，启用as'输入框，允许用户手动输入as'
             self.as_c_input.setEnabled(True)
         
-        # 保存当前参数到section_data
+        # 只保存一次数据
         self.save_current_params_to_data()
-    
-    def on_as_t_pos_changed(self):
-        """受拉钢筋位置变化时的处理"""
-        # 当受拉钢筋位置勾选梁顶时，截面类型相应变成矩形且禁用T形选项
-        if self.as_t_pos_top_radio.isChecked():
-            self.sec_type_rect_radio.setChecked(True)
-            self.sec_type_t_radio.setEnabled(False)  # 禁用T形截面选项
-            # 触发截面类型变化的处理
-            self.on_section_type_changed()
-        else:
-            # 当受拉钢筋位置勾选梁底时，启用T形截面选项
-            self.sec_type_t_radio.setEnabled(True)
-        
-        # 调用on_ast_input_changed方法重新计算受拉钢筋as值
-        self.on_ast_input_changed()
-        # 调用on_asc_input_changed方法重新计算受压钢筋as值
-        self.on_asc_input_changed()
-        # 重新启用自动保存
-        self.save_current_params_to_data()
-        # 自动执行计算，更新结果显示
-        self.calculate_single()
     
     def swap_rebar_data(self):
         """调换受拉钢筋和受压钢筋的数据"""
@@ -797,37 +695,18 @@ class BeamCalculationGUI(QMainWindow):
     
     def on_ast_input_changed(self):
         """受拉钢筋面积输入框变化时的处理"""
-        # 获取当前输入的钢筋面积
         area_str = self.ast_input.text().strip()
-        
-        # 获取钢筋位置
         rebar_pos = "梁顶" if self.as_t_pos_top_radio.isChecked() else "梁底"
         rebar_pos_param = "top" if rebar_pos == "梁顶" else "bottom"
         
-        # 判断是否为平法标注
-        import re
-        g = re.findall(r"(\d+)[a-zA-Z](\d+)", area_str)
-        is_flat = False
-        if g and "/" not in area_str and " " not in area_str:
-            is_flat = True
-        elif "/" in area_str and " " not in area_str:
-            is_flat = True
-        elif " " in area_str:
-            is_flat = True
-        
-        if is_flat:
-            # 是平法标注，自动计算as
+        if self.is_flat_label(area_str):
             c_value = float(self.c_input.text())
             dv_value = float(self.dv_input.text())
             area_value, as_value, errors = calc_core(area_str, c=c_value, dv=dv_value, sn=25, isbottom=(rebar_pos_param == "bottom"))
             self.as_t_input.setText(str(as_value))
             self.as_t_input.setEnabled(False)
         else:
-            # 不是平法标注，启用as输入框，允许用户手动输入as
             self.as_t_input.setEnabled(True)
-        
-        # 保存当前参数到section_data
-        self.save_current_params_to_data()
     
     def create_right_panel(self, parent_layout):
         """创建右侧批量计算面板"""
@@ -1223,12 +1102,14 @@ class BeamCalculationGUI(QMainWindow):
                 
                 # 遍历数据行，创建Section对象
                 for idx, row in df.iterrows():
-                    # 处理数据，将nan值替换为0
+                    # 处理数据，将nan值替换为0（只替换数字类型的值）
                     row_dict = row.to_dict()
-                    # 遍历所有值，将nan替换为0
+                    # 遍历所有值，将nan替换为0（只替换数字类型的值）
                     for key, value in row_dict.items():
                         if pd.isna(value):
-                            row_dict[key] = 0
+                            # 对于受压钢筋设计值fyc，保留NaN值，后续会处理
+                            if key != "受压钢筋设计值fyc":
+                                row_dict[key] = 0
                     
                     # 创建Section对象
                     section = Section.from_dict(row_dict)
@@ -1492,10 +1373,6 @@ class BeamCalculationGUI(QMainWindow):
                 # 受压钢筋强度等级或设计值，使用currentText()而不是text()
                 fyc_input = self.fyc_input.currentText().strip()
                 
-                # 如果选择"自动"，则使用与受拉钢筋相同的强度等级
-                if fyc_input == "自动":
-                    fyc_input = fy_input
-                
                 # 钢筋面积和位置
                 ast_str = self.ast_input.text().strip()
                 as_t = float(self.as_t_input.text())
@@ -1506,53 +1383,8 @@ class BeamCalculationGUI(QMainWindow):
                 M = float(self.m_input.text())
                 
                 # 计算钢筋面积（如果是平法标注，则计算面积）
-                # 判断是否为平法标注
-                import re
-                g = re.findall(r"(\d+)[a-zA-Z](\d+)", ast_str)
-                ast_is_flat = False
-                if g and "/" not in ast_str and " " not in ast_str:
-                    ast_is_flat = True
-                elif "/" in ast_str and " " not in ast_str:
-                    ast_is_flat = True
-                elif " " in ast_str:
-                    ast_is_flat = True
-                
-                if ast_is_flat:
-                    # 是平法标注，需要计算面积
-                    if len(ast_str) > 0:
-                        # 根据钢筋位置决定是否反转顺序
-                        rebar_pos_param = "top" if as_t_pos == "梁顶" else "bottom"
-                        c_value = float(self.c_input.text())
-                        dv_value = float(self.dv_input.text())
-                        ast, ast_as, errors = calc_core(ast_str, c=c_value, dv=dv_value, sn=25, isbottom=(rebar_pos_param == "bottom"))
-                    else:
-                        ast = 0.0
-                else:
-                    # 不是平法标注，直接转换
-                    try:
-                        ast = float(ast_str)
-                    except ValueError:
-                        ast = 0.0
-            
-                # 判断受压钢筋是否为平法标注
-                g = re.findall(r"(\d+)[a-zA-Z](\d+)", asc_str)
-                asc_is_flat = False
-                if g and "/" not in asc_str and " " not in asc_str:
-                    asc_is_flat = True
-                elif "/" in asc_str and " " not in asc_str:
-                    asc_is_flat = True
-                elif " " in asc_str:
-                    asc_is_flat = True
-            
-                # 初始化asc变量
-                asc = 0.0
-            
-                if asc_is_flat:
-                    # 是平法标注，自动计算as'
-                    if len(asc_str) > 0:
-                        # 受压钢筋位置与受拉钢筋相反
-                        rebar_pos_param = "bottom" if as_t_pos == "梁顶" else "top"
-                        asc, asc_as, errors = calc_core(asc_str, c=20, dv=10, sn=25, isbottom=(rebar_pos_param == "bottom"))
+                ast = self.calculate_rebar_area(ast_str, as_t_pos, c, dv)
+                asc = self.calculate_rebar_area(asc_str, "梁顶" if as_t_pos == "梁底" else "梁底", c, dv)
             
                 # 地震作用组合（文本转数字）
                 is_seismic = 1 if self.seismic_yes_radio.isChecked() else 0
@@ -1621,9 +1453,6 @@ class BeamCalculationGUI(QMainWindow):
                 # 状态栏提示
                 self.status_bar.showMessage(f"已更新截面参数: {sec_num}")
                 
-                # 保存数据到文件
-                self.save_data_to_file()
-                
             except Exception as e:
                 error_msg = f"保存参数失败: {str(e)}"
                 self.status_bar.showMessage(error_msg)
@@ -1685,8 +1514,7 @@ class BeamCalculationGUI(QMainWindow):
         """新增截面，自动增加一个列表，并赋予默认参数"""
         try:
             # 先保存当前参数到section_data
-            # 暂时注释掉自动保存
-            # self.save_current_params_to_data()
+            self.save_current_params_to_data()
             
             self.status_bar.showMessage("正在新增数据...")
             
@@ -1893,31 +1721,20 @@ class BeamCalculationGUI(QMainWindow):
     def save_data_to_file(self):
         """将数据修改保存到数据文件"""
         try:
-            # 防止递归调用
             if hasattr(self, '_is_saving') and self._is_saving:
                 return
                 
-            # 先保存当前参数到section_data
-            # 暂时注释掉自动保存
-            # self.save_current_params_to_data()
-            
-            self.status_bar.showMessage("正在保存数据到文件...")
-            
-            # 获取文件路径
-            file_path = self.file_input.text()
-            
-            # 将Section对象列表转换为DataFrame
-            data_list = [section.to_dict() for section in self.section_data]
-            df = pd.DataFrame(data_list)
-            
-            # 保存为.dat文件（CSV格式）
-            df.to_csv(file_path, index=False, encoding='utf-8')
-            
-            # 显示保存成功信息
-            self.status_bar.showMessage(f"数据已成功保存到文件: {file_path}")
-            # 不在结果文本框中显示保存信息
-            # self.result_text.append(f"数据已成功保存到文件: {file_path}\n")
-            
+            self._is_saving = True
+            try:
+                self.status_bar.showMessage("正在保存数据到文件...")
+                file_path = self.file_input.text()
+                data_list = [section.to_dict() for section in self.section_data]
+                df = pd.DataFrame(data_list)
+                df.to_csv(file_path, index=False, encoding='utf-8')
+                self.status_bar.showMessage(f"数据已成功保存到文件: {file_path}")
+            finally:
+                self._is_saving = False
+                
         except Exception as e:
             error_msg = f"保存数据到文件失败: {str(e)}"
             self.status_bar.showMessage(error_msg)
@@ -1966,6 +1783,9 @@ class BeamCalculationGUI(QMainWindow):
     def calculate_single(self):
         """单个截面计算"""
         try:
+            # 保存当前参数
+            self.save_current_params_to_data()
+            
             # 清空文本输出框
             self.result_text.clear()
             
@@ -1996,13 +1816,13 @@ class BeamCalculationGUI(QMainWindow):
                 
             # 获取受压钢筋强度等级，使用currentText()而不是text()
             fyc_input = self.fyc_input.currentText().strip()
-            try:
-                fyc_grade = float(fyc_input)
-            except ValueError:
-                # 如果是"自动"，使用fy的值
-                if fyc_input == "自动":
-                    fyc_grade = fy_grade
-                else:
+            # 如果选择"自动"，则使用与受拉钢筋相同的强度等级
+            if fyc_input == "自动":
+                fyc_grade = fy_grade
+            else:
+                try:
+                    fyc_grade = float(fyc_input)
+                except ValueError:
                     fyc_grade = fyc_input
             
             # 获取受拉钢筋面积，支持平法标注
@@ -2132,8 +1952,8 @@ class BeamCalculationGUI(QMainWindow):
                     section.bf = bf
                     section.hf = hf
                     section.fcuk = fcuk
-                    section.fy = fy_grade
-                    section.fyc = fyc_grade
+                    section.fy = fy_input
+                    section.fyc = fyc_input
                     section.ast = ast
                     section.as_t = as_t
                     section.asc = asc
@@ -2189,8 +2009,8 @@ class BeamCalculationGUI(QMainWindow):
                     section.bf = bf
                     section.hf = hf
                     section.fcuk = fcuk
-                    section.fy = fy_grade
-                    section.fyc = fyc_grade
+                    section.fy = fy_input
+                    section.fyc = fyc_input
                     section.ast = ast
                     section.as_t = as_t
                     section.asc = asc

@@ -91,6 +91,9 @@ class Section:
         """
         try:
             # 构造计算参数
+            # 处理受压钢筋强度等级的"自动"状态
+            fyc_calc = self.fy if self.fyc == "自动" else self.fyc
+            
             item = {
                 "sec_num": self.sec_num,
                 "sec_type": self.get_sec_type_text(),
@@ -102,7 +105,7 @@ class Section:
                 "seismic_level": self.seismic_level,
                 "calc_params": [
                     self.b, self.h, self.bf, self.hf,
-                    self.fcuk, self.fy, self.fyc,
+                    self.fcuk, self.fy, fyc_calc,
                     self.ast, self.as_t,
                     self.asc, self.as_c, self.gamma0
                 ]
@@ -177,8 +180,8 @@ class Section:
             "受压翼缘宽度bf": self.bf,
             "受压翼缘厚度hf": self.hf,
             "混凝土强度等级C": self.fcuk,
-            "受拉钢筋设计值fy": self.fy,
-            "受压钢筋设计值fyc": self.fyc,
+            "受拉钢筋设计值fy": str(self.fy),
+            "受压钢筋设计值fyc": str(self.fyc),
             "受拉钢筋面积As": self.ast,
             "受拉钢筋as": self.as_t,
             "受拉钢筋位置": self.rebar_pos,
@@ -224,7 +227,11 @@ class Section:
         # 材料参数
         section.fcuk = float(data.get("混凝土强度等级C", data.get("fcuk", 30.0)))
         section.fy = data.get("受拉钢筋设计值fy", data.get("fy", 360.0))
-        section.fyc = data.get("受压钢筋设计值fyc", data.get("fyc", section.fy))
+        # 处理受压钢筋设计值fyc，当为NaN时使用"自动"
+        fyc_value = data.get("受压钢筋设计值fyc", data.get("fyc", "自动"))
+        if pd.isna(fyc_value):
+            fyc_value = "自动"
+        section.fyc = fyc_value
         
         # 钢筋参数
         section.ast = float(data.get("受拉钢筋面积As", data.get("ast", 1500.0)))
