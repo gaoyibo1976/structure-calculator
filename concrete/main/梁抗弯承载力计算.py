@@ -294,6 +294,7 @@ class BeamCalculationGUI(QMainWindow):
         self.sec_type_button_group.addButton(self.sec_type_t_radio)
         # 连接信号
         self.sec_type_rect_radio.toggled.connect(self.on_section_type_changed)
+        self.sec_type_rect_radio.toggled.connect(self.calculate_single)
         sec_type_layout.addWidget(sec_type_label)
         sec_type_layout.addWidget(self.sec_type_rect_radio)
         sec_type_layout.addWidget(self.sec_type_t_radio)
@@ -417,6 +418,7 @@ class BeamCalculationGUI(QMainWindow):
         self.as_t_pos_bottom_radio.toggled.connect(self.on_as_t_pos_changed)
         # 只需要一个单选框连接到保存函数
         self.as_t_pos_bottom_radio.toggled.connect(self.save_current_params_to_data)
+        self.as_t_pos_bottom_radio.toggled.connect(self.calculate_single)
         as_t_pos_layout.addWidget(as_t_pos_label)
         as_t_pos_layout.addWidget(self.as_t_pos_bottom_radio)
         as_t_pos_layout.addWidget(self.as_t_pos_top_radio)
@@ -457,6 +459,8 @@ class BeamCalculationGUI(QMainWindow):
         self.seismic_button_group = QButtonGroup()
         self.seismic_button_group.addButton(self.seismic_no_radio)
         self.seismic_button_group.addButton(self.seismic_yes_radio)
+        # 连接信号，当值变化时计算
+        self.seismic_no_radio.toggled.connect(self.calculate_single)
         seismic_layout.addWidget(seismic_label)
         seismic_layout.addWidget(self.seismic_no_radio)
         seismic_layout.addWidget(self.seismic_yes_radio)
@@ -483,6 +487,8 @@ class BeamCalculationGUI(QMainWindow):
         self.support_section_button_group = QButtonGroup()
         self.support_section_button_group.addButton(self.support_section_no_radio)
         self.support_section_button_group.addButton(self.support_section_yes_radio)
+        # 连接信号，当值变化时计算
+        self.support_section_no_radio.toggled.connect(self.calculate_single)
         is_support_section_layout.addWidget(is_support_section_label)
         is_support_section_layout.addWidget(self.support_section_no_radio)
         is_support_section_layout.addWidget(self.support_section_yes_radio)
@@ -1338,6 +1344,10 @@ class BeamCalculationGUI(QMainWindow):
         self.sec_type_t_radio.blockSignals(False)
         self.as_t_pos_top_radio.blockSignals(False)
         self.as_t_pos_bottom_radio.blockSignals(False)
+        
+        # 触发钢筋面积输入变化处理，确保as和as'输入框状态正确
+        self.on_ast_input_changed()
+        self.on_asc_input_changed()
         
         # 清除标志，表示界面参数更新完成
         self._is_updating_panel = False
