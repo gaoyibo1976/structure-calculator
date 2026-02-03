@@ -297,8 +297,8 @@ def get_structural_steel_design_strength_at_high_temp(f, Ts):
         # 800℃-1000℃：线性公式
         η = 0.5 - Ts / 2000
     else:
-        # 温度超出范围，程序终止
-        quit("温度超出范围")
+        # 温度超出范围，抛出异常
+        raise ValueError("温度超出范围")
     
     # 返回折减系数和折减后的设计强度
     return (round(η, 3), round(η * f, 1))
