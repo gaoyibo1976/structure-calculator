@@ -21,16 +21,6 @@ def parse_flat(r_str):
         # 格式：2d22/2d25
         parts = r_str.split("/")[:4]
         
-        # 检查1：从梁边算起的各排钢筋数量应大于等于下一排
-        for i in range(len(parts) - 1):
-            g_current = re.findall(r"(\d+)[a-zA-Z](\d+)", parts[i])
-            g_next = re.findall(r"(\d+)[a-zA-Z](\d+)", parts[i+1])
-            if g_current and g_next:
-                n_current = int(g_current[0][0])
-                n_next = int(g_next[0][0])
-                if n_current < n_next:
-                    errors.append(f"FLAT_ERR_001: 从梁边算起的第{i+1}排钢筋数量{n_current}应大于等于下一排{n_next}")
-        
         for s in parts:
             # 支持任意英文字母作为分隔符，不区分大小写
             g = re.findall(r"(\d+)[a-zA-Z](\d+)", s)
@@ -56,16 +46,8 @@ def parse_flat(r_str):
             for n in list(map(int, s2.split("/")))[:4]:
                 r.append((n, d))
                 
-            # 检查1：从梁边算起的各排钢筋数量应大于等于下一排
-            parts = s2.split("/")
-            for i in range(len(parts) - 1):
-                if i + 1 < len(parts):
-                    n_current = int(parts[i])
-                    n_next = int(parts[i+1])
-                    if n_current < n_next:
-                        errors.append(f"FLAT_ERR_001: 从梁边算起的第{i+2}排钢筋数量{n_current}应大于等于下一排{n_next}")
             
-            # 检查2：钢筋总数量与各排数量之和不一致
+            # 检查：钢筋总数量与各排数量之和不一致
             g_total = re.findall(r"(\d+)[a-zA-Z](\d+)", r_str)
             if g_total:
                 total_n = sum(int(g[0][0]) for g in g_total)
@@ -115,10 +97,11 @@ def calc_core(r_str, c, dv, sn, isbottom):
 
     # 根据isbottom参数决定是否反转排序列表
     if isbottom:
-        r_calc = r #是梁底截面，不用反序
-    else:
-        r_calc = r[::-1] #是梁顶截面，需要把钢筋和面积列表都反序
+        r_calc = r[::-1] #是梁底截面，需要把钢筋和面积列表都反序
         area_list.reverse()
+    else:
+        r_calc = r #是梁顶截面，不需要反序
+
 
     n1, d1 = r_calc[0] if k >= 1 else (0, 0)
     n2, d2 = r_calc[1] if k >= 2 else (0, 0)
@@ -143,3 +126,7 @@ def calc_core(r_str, c, dv, sn, isbottom):
     
     # 返回as值：第一排钢筋的中心高度（最靠近梁边的排）
     return (round(At,2),round(xc,2), errors)
+
+if __name__ == "__main__":
+    print(calc_core("4d22/2d20", c=20, dv=8, sn=25, isbottom=False))
+    

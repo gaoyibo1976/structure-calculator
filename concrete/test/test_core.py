@@ -8,7 +8,11 @@ import os
 # 添加项目根目录到sys.path
 sys.path.append(os.path.abspath(os.path.dirname(__file__)))
 
+<<<<<<< HEAD
 from concrete.core.beam_rect_fc import calc_rect_fc1
+=======
+from concrete.core.beam_rect_fc import beam_rect_fc
+>>>>>>> 4e88e306a9a9c657bcab40f0273ecf88827fdcac
 from concrete.core.beam_t_fc import beam_t_fc
 from concrete.core.rebar import get_params as get_rebar_params
 from concrete.core.concrete import get_params as get_concrete_params
@@ -68,8 +72,13 @@ def test_beam_rect_fc():
     asc = 35  # 受压钢筋合力点至受压边缘距离(mm)
     γ0 = 1.0  # 结构重要性系数
     
+<<<<<<< HEAD
     result = calc_rect_fc1(b, h, fcuk, fy_grade, fyc_grade, Ast, ast, Asc, asc, γ0)
     x, xb, ξ, ξb, Mu, σs, σsc = result
+=======
+    result = beam_rect_fc(b, h, fcuk, fy_grade, fyc_grade, Ast, ast, Asc, asc, γ0)
+    x, xb, ξ, ξb, Mu, σs, σsc, check = result
+>>>>>>> 4e88e306a9a9c657bcab40f0273ecf88827fdcac
     
     assert x > 0
     assert xb > 0
@@ -78,6 +87,10 @@ def test_beam_rect_fc():
     assert Mu > 0
     assert σs > 0
     assert σsc >= 0
+<<<<<<< HEAD
+=======
+    assert "✓" in check
+>>>>>>> 4e88e306a9a9c657bcab40f0273ecf88827fdcac
     print(f"✓ 矩形截面梁计算成功，Mu={Mu} kN·m")
 
 
@@ -99,7 +112,11 @@ def test_beam_t_fc():
     γ0 = 1.0  # 结构重要性系数
     
     result = beam_t_fc(b, h, bf, hf, fcuk, fy_grade, fyc_grade, Ast, ast, Asc, asc, γ0)
+<<<<<<< HEAD
     flag, x, xb, ξ, ξb, Mu, σs, σsc = result
+=======
+    flag, x, xb, ξ, ξb, Mu, σs, σsc, check = result
+>>>>>>> 4e88e306a9a9c657bcab40f0273ecf88827fdcac
     
     assert flag in ["第一类T型截面", "第二类T型截面"]
     assert x > 0
@@ -109,6 +126,10 @@ def test_beam_t_fc():
     assert Mu > 0
     assert σs > 0
     assert σsc >= 0
+<<<<<<< HEAD
+=======
+    assert "✓" in check
+>>>>>>> 4e88e306a9a9c657bcab40f0273ecf88827fdcac
     print(f"✓ T形截面梁计算成功，{flag}，Mu={Mu} kN·m")
 
 

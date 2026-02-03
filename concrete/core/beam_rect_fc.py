@@ -127,3 +127,5 @@ def calc_rect_fc1(b, h, fcuk, fy, fyc, Ast, ast, Asc, asc, γ):
     # ========== 5. 返回结果 ==========
     result = (x, xb, ξ, ξb, Mu, σs, σsc)
     return result
+
+
