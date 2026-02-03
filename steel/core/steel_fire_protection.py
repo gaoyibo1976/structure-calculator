@@ -10,6 +10,12 @@
 
 import math
 
+# 高温下钢材的物理参数（GB 51249-2017 表5.1.1）
+ALPHA_S = 1.4e-5  # 热膨胀系数 (m/(m·℃))
+LAMBDA_S = 45     # 热传导系数 (W/(m·℃))
+CS = 600          # 比热容 (J/(kg·℃))
+RHO_S = 7850      # 密度 (kg/m³)
+
 
 def get_fire_temperature(t, fire_type='fiber', Tg0=20):
     """
@@ -128,9 +134,7 @@ def get_heat_transfer_parameter(Tg, Ts, di=None, lam_i=None, epsilon=None, sigma
             if rho_i is None or c_i is None or F_V is None:
                 raise ValueError("非轻质防火保护层需要提供材料密度rho_i、比热容c_i和截面系数F_V")
             # 公式：α=1/（1+ρi*ci*di*(Fi/V)/(2ρs*cs）)*（λi/di）
-            # 取ρs=7850 kg/m³, cs=600 J/(kg·℃)
-            RHO_S = 7850
-            CS = 600
+            # 使用全局变量ρs和cs
             denominator = 1 + rho_i * c_i * di * F_V / (2 * RHO_S * CS)
             alpha = (lam_i / di) / denominator
             return alpha
@@ -149,9 +153,9 @@ def get_heat_transfer_parameter(Tg, Ts, di=None, lam_i=None, epsilon=None, sigma
         raise ValueError("防火保护参数错误：di和lam_i必须同时提供或同时为None")
 
 
-def get_steel_temperature_increment(Tg, Ts, F_V, cs=600, rho_s=7850, di=None, lam_i=None, epsilon=None, sigma=5.67e-8, alpha_c=25, emissivity_type=3, insulation_type='non_lightweight', rho_i=None, c_i=None, is_expanding=False):
+def get_steel_temperature_rate(Tg, Ts, F_V, cs=CS, rho_s=RHO_S, di=None, lam_i=None, epsilon=None, sigma=5.67e-8, alpha_c=25, emissivity_type=3, insulation_type='non_lightweight', rho_i=None, c_i=None, is_expanding=False):
     """
-    计算钢构件在火灾下的温度增量
+    计算钢构件在火灾下的温度变化速率
     
     参数:
         Tg (float): 火灾温度 (℃)
@@ -178,26 +182,26 @@ def get_steel_temperature_increment(Tg, Ts, F_V, cs=600, rho_s=7850, di=None, la
         is_expanding (bool): 是否为膨胀型防火涂料，仅当insulation_type='lightweight'时有效
     
     返回:
-        float: 钢构件温度增量 (℃/s)
+        float: 钢构件温度变化速率 (℃/s)
     
     公式来源: GB 51249-2017 《建筑钢结构防火技术规范》 6.2.1-6.2.2
     
     说明:
-        - 无防火保护钢构件: ΔTs = (α / (cs * ρs)) * (F/V) * (Tg - Ts)
-        - 有防火保护钢构件: ΔTs = (α / (cs * ρs)) * (F/V) * (Tg - Ts)
+        - 无防火保护钢构件: dTs/dt = (α / (cs * ρs)) * (F/V) * (Tg - Ts)
+        - 有防火保护钢构件: dTs/dt = (α / (cs * ρs)) * (F/V) * (Tg - Ts)
         - α为综合传热系数，按6.2.1-3或6.2.2计算
     """
     # 计算综合传热系数（考虑防火保护层的影响）
     alpha = get_heat_transfer_parameter(Tg, Ts, di, lam_i, epsilon, sigma, alpha_c, emissivity_type, insulation_type, rho_i, c_i, F_V, is_expanding)
     
-    # 计算温度增量
-    delta_Ts = (alpha / (cs * rho_s)) * F_V * (Tg - Ts)
+    # 计算温度变化速率
+    temperature_rate = (alpha / (cs * rho_s)) * F_V * (Tg - Ts)
     
-    return delta_Ts
+    return temperature_rate
 
 
-def get_steel_temperature_time_history(fire_type='fiber', Tg0=20, F_V=100, cs=600, 
-                                        rho_s=7850, di=None, lam_i=None, 
+def get_steel_temperature_time_history(fire_type='fiber', Tg0=20, F_V=100, cs=CS, 
+                                        rho_s=RHO_S, di=None, lam_i=None, 
                                         time_step=5, total_time=60, Ts0=20, 
                                         epsilon=None, sigma=5.67e-8, alpha_c=25, 
                                         emissivity_type=3, insulation_type='non_lightweight', 
@@ -249,14 +253,14 @@ def get_steel_temperature_time_history(fire_type='fiber', Tg0=20, F_V=100, cs=60
         # 计算当前时刻的火灾温度
         Tg = get_fire_temperature(t_min, fire_type, Tg0)
         
-        # 计算钢构件温度增量
-        delta_Ts = get_steel_temperature_increment(
+        # 计算钢构件温度变化速率
+        temperature_rate = get_steel_temperature_rate(
             Tg, Ts, F_V, cs, rho_s, di, lam_i, 
             epsilon, sigma, alpha_c, emissivity_type, insulation_type, rho_i, c_i, is_expanding
         )
         
         # 更新钢构件温度
-        Ts += delta_Ts * time_step
+        Ts += temperature_rate * time_step
         
         time_history.append((round(t_min, 2), round(Ts, 1)))
     
