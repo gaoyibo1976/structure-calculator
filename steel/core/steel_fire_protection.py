@@ -324,7 +324,7 @@ def get_critical_temperature_by_R_prime(R_prime, lambda_fy, steel_type='structur
     参数:
         R_prime (float): 稳定荷载比，取值范围0.30-0.90
         lambda_fy (float or str): λ√(fy/235)值或区间
-            - 数值: 直接根据值确定区间
+            - 数值: 直接根据值确定区间并进行内插
             - 字符串: '≤50', '100', '150', '200', '≥250'
         steel_type (str): 钢材类型
             - 'structural': 结构钢构件
@@ -346,25 +346,6 @@ def get_critical_temperature_by_R_prime(R_prime, lambda_fy, steel_type='structur
         '200': 3,
         '≥250': 4
     }
-    
-    # 确定lambda_fy对应的列索引
-    if isinstance(lambda_fy, str):
-        if lambda_fy not in lambda_intervals:
-            raise ValueError("lambda_fy区间输入错误，仅支持'≤50', '100', '150', '200', '≥250'")
-        col_index = lambda_intervals[lambda_fy]
-    elif isinstance(lambda_fy, (int, float)):
-        if lambda_fy <= 50:
-            col_index = 0
-        elif lambda_fy <= 100:
-            col_index = 1
-        elif lambda_fy <= 150:
-            col_index = 2
-        elif lambda_fy <= 200:
-            col_index = 3
-        else:
-            col_index = 4
-    else:
-        raise ValueError("lambda_fy输入错误，必须是数值或区间字符串")
     
     # 定义结构钢构件的临界温度数据
     structural_steel_data = np.array([
@@ -402,9 +383,9 @@ def get_critical_temperature_by_R_prime(R_prime, lambda_fy, steel_type='structur
     
     # 根据钢材类型选择数据
     if steel_type == 'structural':
-        Td_values = structural_steel_data[:, col_index]
+        data = structural_steel_data
     elif steel_type == 'fire_resistant':
-        Td_values = fire_resistant_steel_data[:, col_index]
+        data = fire_resistant_steel_data
     else:
         raise ValueError("钢材类型输入错误，仅支持'structural'或'fire_resistant'")
     
@@ -412,7 +393,46 @@ def get_critical_temperature_by_R_prime(R_prime, lambda_fy, steel_type='structur
     if R_prime < 0.30 or R_prime > 0.90:
         raise ValueError("稳定荷载比R'必须在0.30-0.90之间")
     
-    # 使用线性插值计算临界温度
-    critical_temperature = np.interp(R_prime, R_prime_values, Td_values)
+    # 首先根据R'值进行内插，得到各λ√(fy/235)区间对应的临界温度
+    # 提取各列数据
+    col_data = []
+    for i in range(5):
+        # 对每一列数据，根据R'值进行内插
+        Td_values = data[:, i]
+        col_data.append(np.interp(R_prime, R_prime_values, Td_values))
+    
+    # 然后根据lambda_fy值进行内插
+    if isinstance(lambda_fy, str):
+        if lambda_fy not in lambda_intervals:
+            raise ValueError("lambda_fy区间输入错误，仅支持'≤50', '100', '150', '200', '≥250'")
+        # 如果是字符串区间，直接返回对应列的插值结果
+        col_index = lambda_intervals[lambda_fy]
+        critical_temperature = col_data[col_index]
+    elif isinstance(lambda_fy, (int, float)):
+        # 如果是数值，需要在lambda_fy区间之间进行内插
+        if lambda_fy <= 50:
+            # 小于等于50，直接使用第一列数据
+            critical_temperature = col_data[0]
+        elif lambda_fy <= 100:
+            # 在50-100之间，在第一列和第二列之间内插
+            t1, t2 = col_data[0], col_data[1]
+            # 计算插值权重
+            weight = (lambda_fy - 50) / (100 - 50)
+            critical_temperature = t1 + weight * (t2 - t1)
+        elif lambda_fy <= 150:
+            # 在100-150之间，在第二列和第三列之间内插
+            t1, t2 = col_data[1], col_data[2]
+            weight = (lambda_fy - 100) / (150 - 100)
+            critical_temperature = t1 + weight * (t2 - t1)
+        elif lambda_fy <= 200:
+            # 在150-200之间，在第三列和第四列之间内插
+            t1, t2 = col_data[2], col_data[3]
+            weight = (lambda_fy - 150) / (200 - 150)
+            critical_temperature = t1 + weight * (t2 - t1)
+        else:
+            # 大于等于250，直接使用第五列数据
+            critical_temperature = col_data[4]
+    else:
+        raise ValueError("lambda_fy输入错误，必须是数值或区间字符串")
     
     return round(critical_temperature, 1)
