@@ -20,97 +20,121 @@ def get_high_space_fire_parameters(area, height, power_type, growth_rate):
     
     数据来源: 高大空间建筑火灾升温计算参数值表
     """
-    # 构建参数数据结构
-    # 数据格式: {(面积, 高度): {'small': {'Tz': value, 'eta': value, 'mu': value, 'beta': {'slow': value, 'medium': value, 'fast': value, 'ultra_fast': value}}}}
+    # 构建参数数据结构 - 横向紧凑格式
     param_data = {
-        # 高度4m
-        (500, 4): {
-            'small': {'Tz': 180, 'eta': 0.60, 'mu': 6.0, 'beta': {'slow': None, 'medium': None, 'fast': None, 'ultra_fast': None}},
-            'medium': {'Tz': 330, 'eta': 0.75, 'mu': 4.0, 'beta': {'slow': None, 'medium': None, 'fast': None, 'ultra_fast': None}},
-            'large': {'Tz': 880, 'eta': 0.60, 'mu': 6.0, 'beta': {'slow': None, 'medium': None, 'fast': None, 'ultra_fast': None}}
-        },
-        # 高度3m（地面空间高度4m对应的高度3m）
-        (500, 3): {
-            'small': {'Tz': 145, 'eta': 0.85, 'mu': 0.5, 'beta': {'slow': 0.002, 'medium': 0.003, 'fast': 0.004, 'ultra_fast': 0.005}},
-            'medium': {'Tz': 280, 'eta': 0.75, 'mu': 0.5, 'beta': {'slow': 0.001, 'medium': 0.002, 'fast': 0.003, 'ultra_fast': 0.004}},
-            'large': {'Tz': 830, 'eta': 0.80, 'mu': 0.5, 'beta': {'slow': 0.0004, 'medium': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}}
-        },
-        # 高度2m
-        (500, 2): {
-            'small': {'Tz': 140, 'eta': 0.70, 'mu': 0.8, 'beta': {'slow': None, 'medium': None, 'fast': None, 'ultra_fast': None}},
-            'medium': {'Tz': 230, 'eta': 0.75, 'mu': 0.5, 'beta': {'slow': None, 'medium': None, 'fast': None, 'ultra_fast': None}},
-            'large': {'Tz': 700, 'eta': 0.80, 'mu': 0.5, 'beta': {'slow': None, 'medium': None, 'fast': None, 'ultra_fast': None}}
-        },
-        # 高度6m
-        (500, 6): {
-            'small': {'Tz': 170, 'eta': 0.60, 'mu': 5.0, 'beta': {'slow': None, 'medium': None, 'fast': None, 'ultra_fast': None}},
-            'medium': {'Tz': 300, 'eta': 0.60, 'mu': 4.0, 'beta': {'slow': None, 'medium': None, 'fast': None, 'ultra_fast': None}},
-            'large': {'Tz': 790, 'eta': 0.80, 'mu': 6.0, 'beta': {'slow': None, 'medium': None, 'fast': None, 'ultra_fast': None}}
-        },
-        # 高度5m
-        (500, 5): {
-            'small': {'Tz': 140, 'eta': 0.80, 'mu': 1.0, 'beta': {'slow': 0.002, 'medium': 0.003, 'fast': 0.004, 'ultra_fast': 0.005}},
-            'medium': {'Tz': 280, 'eta': 0.70, 'mu': 1.0, 'beta': {'slow': 0.001, 'medium': 0.002, 'fast': 0.003, 'ultra_fast': 0.004}},
-            'large': {'Tz': 750, 'eta': 0.85, 'mu': 3.0, 'beta': {'slow': 0.0004, 'medium': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}}
-        },
-        # 高度9m
-        (500, 9): {
-            'small': {'Tz': 160, 'eta': 0.65, 'mu': 5.0, 'beta': {'slow': None, 'medium': None, 'fast': None, 'ultra_fast': None}},
-            'medium': {'Tz': 300, 'eta': 0.75, 'mu': 2.0, 'beta': {'slow': None, 'medium': None, 'fast': None, 'ultra_fast': None}},
-            'large': {'Tz': 780, 'eta': 0.55, 'mu': 6.0, 'beta': {'slow': None, 'medium': None, 'fast': None, 'ultra_fast': None}}
-        },
-        # 高度8m
-        (500, 8): {
-            'small': {'Tz': 130, 'eta': 0.80, 'mu': 1.0, 'beta': {'slow': 0.002, 'medium': 0.003, 'fast': 0.004, 'ultra_fast': 0.005}},
-            'medium': {'Tz': 260, 'eta': 0.75, 'mu': 1.0, 'beta': {'slow': 0.001, 'medium': 0.002, 'fast': 0.003, 'ultra_fast': 0.004}},
-            'large': {'Tz': 720, 'eta': 0.70, 'mu': 1.0, 'beta': {'slow': 0.0004, 'medium': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}}
-        },
-        # 高度7m
-        (500, 7): {
-            'small': {'Tz': 120, 'eta': 0.85, 'mu': 1.0, 'beta': {'slow': None, 'medium': None, 'fast': None, 'ultra_fast': None}},
-            'medium': {'Tz': 240, 'eta': 0.75, 'mu': 1.0, 'beta': {'slow': None, 'medium': None, 'fast': None, 'ultra_fast': None}},
-            'large': {'Tz': 620, 'eta': 0.75, 'mu': 1.0, 'beta': {'slow': None, 'medium': None, 'fast': None, 'ultra_fast': None}}
-        },
-        # 高度12m
-        (500, 12): {
-            'small': {'Tz': 140, 'eta': 0.70, 'mu': 3.0, 'beta': {'slow': None, 'medium': None, 'fast': None, 'ultra_fast': None}},
-            'medium': {'Tz': 300, 'eta': 0.75, 'mu': 2.0, 'beta': {'slow': None, 'medium': None, 'fast': None, 'ultra_fast': None}},
-            'large': {'Tz': 780, 'eta': 0.60, 'mu': 6.0, 'beta': {'slow': None, 'medium': None, 'fast': None, 'ultra_fast': None}}
-        },
-        # 高度11m
-        (500, 11): {
-            'small': {'Tz': 120, 'eta': 0.80, 'mu': 2.0, 'beta': {'slow': 0.002, 'medium': 0.003, 'fast': 0.004, 'ultra_fast': 0.005}},
-            'medium': {'Tz': 260, 'eta': 0.75, 'mu': 1.0, 'beta': {'slow': 0.001, 'medium': 0.002, 'fast': 0.003, 'ultra_fast': 0.004}},
-            'large': {'Tz': 730, 'eta': 0.80, 'mu': 1.0, 'beta': {'slow': 0.0004, 'medium': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}}
-        },
-        # 高度10m
-        (500, 10): {
-            'small': {'Tz': 120, 'eta': 0.80, 'mu': 2.0, 'beta': {'slow': None, 'medium': None, 'fast': None, 'ultra_fast': None}},
-            'medium': {'Tz': 240, 'eta': 0.75, 'mu': 1.0, 'beta': {'slow': None, 'medium': None, 'fast': None, 'ultra_fast': None}},
-            'large': {'Tz': 680, 'eta': 0.80, 'mu': 1.0, 'beta': {'slow': None, 'medium': None, 'fast': None, 'ultra_fast': None}}
+        500: {  # 地面面积500m²
+            4: {  # 空间高度4m
+                'height': {  # 距地高度
+                    4: {'small': {'Ts': 180, 'eta': 0.60, 'mu': 6.0},
+                        'medium': {'Ts': 330, 'eta': 0.75, 'mu': 4.0},
+                        'large': {'Ts': 880, 'eta': 0.60, 'mu': 6.0}},
+                    3: {'small': {'Ts': 145, 'eta': 0.85, 'mu': 0.5},
+                        'medium': {'Ts': 280, 'eta': 0.75, 'mu': 0.5},
+                        'large': {'Ts': 830, 'eta': 0.80, 'mu': 0.5}},
+                    2: {'small': {'Ts': 140, 'eta': 0.70, 'mu': 0.8},
+                        'medium': {'Ts': 230, 'eta': 0.75, 'mu': 0.5},
+                        'large': {'Ts': 700, 'eta': 0.80, 'mu': 0.5}}
+                },
+                'beta': {  # 火灾增长速度对应的beta值
+                    'small': {'slow': 0.002, 'medium': 0.003, 'fast': 0.004, 'ultra_fast': 0.005},
+                    'medium': {'slow': 0.001, 'medium': 0.002, 'fast': 0.003, 'ultra_fast': 0.004},
+                    'large': {'slow': 0.0004, 'medium': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}
+                }
+            },
+            6: {  # 空间高度6m
+                'height': {
+                    6: {'small': {'Ts': 170, 'eta': 0.60, 'mu': 5.0},
+                        'medium': {'Ts': 300, 'eta': 0.60, 'mu': 4.0},
+                        'large': {'Ts': 790, 'eta': 0.80, 'mu': 6.0}},
+                    5: {'small': {'Ts': 140, 'eta': 0.80, 'mu': 1.0},
+                        'medium': {'Ts': 280, 'eta': 0.70, 'mu': 1.0},
+                        'large': {'Ts': 750, 'eta': 0.85, 'mu': 3.0}},
+                    4: {'small': {'Ts': 130, 'eta': 0.80, 'mu': 1.0},
+                        'medium': {'Ts': 240, 'eta': 0.75, 'mu': 1.0},
+                        'large': {'Ts': 680, 'eta': 0.80, 'mu': 2.0}},
+                    3: {'small': {'Ts': 130, 'eta': 0.80, 'mu': 1.0},
+                        'medium': {'Ts': 240, 'eta': 0.70, 'mu': 1.0},
+                        'large': {'Ts': 500, 'eta': 1.00, 'mu': 0.5}}
+                },
+                'beta': {
+                    'small': {'slow': 0.002, 'medium': 0.003, 'fast': 0.004, 'ultra_fast': 0.005},
+                    'medium': {'slow': 0.001, 'medium': 0.002, 'fast': 0.003, 'ultra_fast': 0.004},
+                    'large': {'slow': 0.0004, 'medium': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}
+                }
+            },
+            9: {  # 空间高度9m
+                'height': {
+                    9: {'small': {'Ts': 160, 'eta': 0.65, 'mu': 5.0},
+                        'medium': {'Ts': 300, 'eta': 0.75, 'mu': 2.0},
+                        'large': {'Ts': 780, 'eta': 0.55, 'mu': 6.0}},
+                    8: {'small': {'Ts': 130, 'eta': 0.80, 'mu': 1.0},
+                        'medium': {'Ts': 260, 'eta': 0.75, 'mu': 1.0},
+                        'large': {'Ts': 720, 'eta': 0.70, 'mu': 1.0}},
+                    7: {'small': {'Ts': 120, 'eta': 0.85, 'mu': 1.0},
+                        'medium': {'Ts': 240, 'eta': 0.75, 'mu': 1.0},
+                        'large': {'Ts': 620, 'eta': 0.75, 'mu': 1.0}},
+                    6: {'small': {'Ts': 120, 'eta': 0.85, 'mu': 1.0},
+                        'medium': {'Ts': 240, 'eta': 0.75, 'mu': 1.0},
+                        'large': {'Ts': 580, 'eta': 0.80, 'mu': 1.0}}
+                },
+                'beta': {
+                    'small': {'slow': 0.002, 'medium': 0.003, 'fast': 0.004, 'ultra_fast': 0.005},
+                    'medium': {'slow': 0.001, 'medium': 0.002, 'fast': 0.003, 'ultra_fast': 0.004},
+                    'large': {'slow': 0.0004, 'medium': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}
+                }
+            },
+            12: {  # 空间高度12m
+                'height': {
+                    12: {'small': {'Ts': 140, 'eta': 0.70, 'mu': 3.0},
+                         'medium': {'Ts': 300, 'eta': 0.75, 'mu': 2.0},
+                         'large': {'Ts': 780, 'eta': 0.60, 'mu': 6.0}},
+                    11: {'small': {'Ts': 120, 'eta': 0.80, 'mu': 2.0},
+                         'medium': {'Ts': 260, 'eta': 0.75, 'mu': 1.0},
+                         'large': {'Ts': 730, 'eta': 0.80, 'mu': 1.0}},
+                    10: {'small': {'Ts': 120, 'eta': 0.80, 'mu': 2.0},
+                         'medium': {'Ts': 240, 'eta': 0.75, 'mu': 1.0},
+                         'large': {'Ts': 680, 'eta': 0.80, 'mu': 1.0}},
+                    9: {'small': {'Ts': 120, 'eta': 0.80, 'mu': 1.0},
+                        'medium': {'Ts': 240, 'eta': 0.75, 'mu': 1.0},
+                        'large': {'Ts': 660, 'eta': 0.80, 'mu': 0.5}}
+                },
+                'beta': {
+                    'small': {'slow': 0.002, 'medium': 0.003, 'fast': 0.004, 'ultra_fast': 0.005},
+                    'medium': {'slow': 0.001, 'medium': 0.002, 'fast': 0.003, 'ultra_fast': 0.004},
+                    'large': {'slow': 0.0004, 'medium': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}
+                }
+            }
         }
     }
     
-    # 转换面积为整数，方便查找
-    area_key = 500  # 表格中只有500m²的数据
-    
     # 查找对应的参数
-    if (area_key, height) in param_data:
-        height_data = param_data[(area_key, height)]
+    # 1. 检查地面面积是否存在
+    if area in param_data:
+        area_data = param_data[area]
         
-        if power_type in height_data:
-            power_data = height_data[power_type]
-            
-            # 获取beta值
-            beta_value = power_data['beta'].get(growth_rate, None)
-            
-            # 构建返回结果
-            return {
-                'Tz': power_data['Tz'],
-                'eta': power_data['eta'],
-                'mu': power_data['mu'],
-                'beta': beta_value
-            }
+        # 2. 遍历所有空间高度
+        for space_height, space_data in area_data.items():
+            # 3. 检查是否包含距地高度数据
+            if 'height' in space_data:
+                height_data = space_data['height']
+                # 4. 检查指定距地高度是否存在
+                if height in height_data:
+                    height_level_data = height_data[height]
+                    # 5. 检查火灾功率类型是否存在
+                    if power_type in height_level_data:
+                        power_data = height_level_data[power_type]
+                        # 6. 从beta层级获取对应的beta值
+                        if 'beta' in space_data and power_type in space_data['beta']:
+                            beta_value = space_data['beta'][power_type].get(growth_rate, None)
+                        else:
+                            beta_value = None
+                        # 7. 构建返回结果
+                        return {
+                            'Tz': power_data.get('Ts', None),  # 使用Ts作为Tz
+                            'eta': power_data.get('eta', None),
+                            'mu': power_data.get('mu', None),
+                            'beta': beta_value
+                        }
     
     # 如果没有找到对应参数，返回None
     return None

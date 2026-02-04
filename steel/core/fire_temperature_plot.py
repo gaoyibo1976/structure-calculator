@@ -26,7 +26,7 @@ def plot_fire_temperature_curve(total_time=180, fire_types=None, Tg0=20, save_pa
     绘制火灾升温曲线
     
     参数:
-        total_time (float): 火灾持续时间 (min)，默认120分钟
+        total_time (float): 火灾持续时间 (min)，默认180分钟
         fire_types (list): 火灾类型列表，默认包含['fiber', 'hydrocarbon']
         Tg0 (float): 火灾前室内环境的温度 (℃)，默认20℃
         save_path (str): 图形保存路径，若为None则不保存
