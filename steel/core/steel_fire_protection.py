@@ -240,9 +240,9 @@ def get_steel_temperature_rate(Tg, Ts, F_V, alpha):
     return temperature_rate
 
 
-def get_steel_temperature_time_history(alpha, fire_type='fiber', Tg0=20, F_V=100, time_step=5, total_time=60, Ts0=20):
+def get_steel_temperature_time_history_standard(alpha, fire_type='fiber', Tg0=20, F_V=100, time_step=5, total_time=60, Ts0=20):
     """
-    计算钢构件在火灾下的温度随时间变化
+    计算钢构件在标准火灾下的温度随时间变化（使用标准升温曲线）
     
     参数:
         alpha (float): 综合传热系数 (W/(m²·℃))
@@ -277,6 +277,55 @@ def get_steel_temperature_time_history(alpha, fire_type='fiber', Tg0=20, F_V=100
         time_history.append((round(t_min, 2), round(Ts, 1)))  # 记录当前时刻的温度数据
     
     return time_history
+
+
+def get_steel_temperature_time_history_high_space(alpha, Tg0=20, F_V=100, time_step=5, total_time=60, Ts0=20, x=0, z=0, Ts_high=500, beta=0.1, b=1, eta=1, mu=10):
+    """
+    计算钢构件在高大空间建筑火灾下的温度随时间变化（使用高大空间升温曲线）
+    
+    参数:
+        alpha (float): 综合传热系数 (W/(m²·℃))
+        Tg0 (float): 火灾前高大空间内平均空气温度，取20℃
+        F_V (float): 钢构件的截面系数 (m^-1)
+        time_step (float): 时间步长 (s)
+        total_time (float): 总计算时间 (min)
+        Ts0 (float): 钢构件初始温度 (℃)
+        x (float): 与火源中心水平距离 (m)
+        z (float): 与地面垂直距离 (m)
+        Ts_high (float): 火源中心距地面垂直距离为z处的最高空气升温 (℃)
+        beta (float): 根据火源功率类型和火灾增长类型确定的系数
+        b (float): 火源形状中心至火源最外边缘的距离 (m)
+        eta (float): 与火源中心水平距离为x处的温度衰减系数（无量纲）
+        mu (float): 系数
+    
+    返回:
+        list: [(时间min, 钢构件温度℃), ...]
+    
+    公式来源: 高大空间建筑火灾升温公式
+    """
+    Ts = Ts0  # 钢构件当前温度(℃)
+    time_history = [(0, Ts)]  # 温度时间历史记录，格式为[(时间min, 钢构件温度℃), ...]
+    
+    total_seconds = total_time * 60  # 总计算时间转换为秒(s)
+    current_time = 0  # 当前计算时间(s)
+    
+    while current_time < total_seconds:
+        current_time += time_step  # 更新当前时间
+        t_min = current_time / 60  # 当前时间转换为分钟(min)
+        
+        Tg = get_high_space_fire_temperature(t_min, x, z, Ts_high, beta, b, eta, mu, Tg0)  # 计算当前时刻的火灾温度(℃)
+        
+        temperature_rate = get_steel_temperature_rate(Tg, Ts, F_V, alpha)  # 计算钢构件温度变化速率(℃/s)
+        
+        Ts += temperature_rate * time_step  # 更新钢构件温度(℃)
+        
+        time_history.append((round(t_min, 2), round(Ts, 1)))  # 记录当前时刻的温度数据
+    
+    return time_history
+
+
+# 为了保持兼容性，保留原函数名作为别名
+get_steel_temperature_time_history = get_steel_temperature_time_history_standard
 
 
 def get_structural_steel_design_strength_at_high_temp(f, Ts):
