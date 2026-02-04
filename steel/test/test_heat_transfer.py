@@ -4,7 +4,7 @@ import os
 # 将项目根目录添加到 Python 路径中
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from steel.core.steel_fire_protection import get_comprehensive_emissivity, get_heat_transfer_parameter
+from steel.core.steel_fire_protection import get_comprehensive_emissivity, _get_heat_transfer_no_insulation, _get_heat_transfer_non_lightweight, _get_heat_transfer_expanding, _get_heat_transfer_non_expanding
 
 print("测试综合传热系数计算")
 print("=" * 60)
@@ -33,7 +33,7 @@ Ts = 200  # 钢构件温度
 # 测试无防火保护层时的综合传热系数
 print("无防火保护层时的综合传热系数计算:")
 for i in range(1, 6):
-    alpha = get_heat_transfer_parameter(Tg, Ts, None, None, emissivity_type=i)
+    alpha = _get_heat_transfer_no_insulation(Tg, Ts, emissivity_type=i)
     if i == 1:
         print(f"1: 四面受火的钢柱: 综合传热系数 α = {alpha:.2f} W/(m²·℃)")
     elif i == 2:
@@ -55,10 +55,7 @@ rho_i = 1500  # 材料密度
 c_i = 1000  # 比热容
 F_V = 100  # 截面系数
 try:
-    alpha = get_heat_transfer_parameter(
-        Tg, Ts, di, lam_i, insulation_type='non_lightweight',
-        rho_i=rho_i, c_i=c_i, F_V=F_V
-    )
+    alpha = _get_heat_transfer_non_lightweight(di, lam_i, rho_i, c_i, F_V)
     print(f"非轻质防火保护层: 综合传热系数 α = {alpha:.2f} W/(m²·℃)")
 except Exception as e:
     print(f"非轻质防火保护层测试失败: {e}")
@@ -70,20 +67,16 @@ print("轻质防火保护层时的综合传热系数计算:")
 
 # 轻质膨胀型防火涂料
 try:
-    alpha = get_heat_transfer_parameter(
-        Tg, Ts, di, lam_i, insulation_type='lightweight',
-        is_expanding=True
-    )
+    # 计算热阻Ri = di / lam_i
+    Ri = di / lam_i
+    alpha = _get_heat_transfer_expanding(Ri)
     print(f"轻质膨胀型防火涂料: 综合传热系数 α = {alpha:.2f} W/(m²·℃)")
 except Exception as e:
     print(f"轻质膨胀型防火涂料测试失败: {e}")
 
 # 轻质非膨胀型防火涂料
 try:
-    alpha = get_heat_transfer_parameter(
-        Tg, Ts, di, lam_i, insulation_type='lightweight',
-        is_expanding=False
-    )
+    alpha = _get_heat_transfer_non_expanding(di, lam_i)
     print(f"轻质非膨胀型防火涂料: 综合传热系数 α = {alpha:.2f} W/(m²·℃)")
 except Exception as e:
     print(f"轻质非膨胀型防火涂料测试失败: {e}")
