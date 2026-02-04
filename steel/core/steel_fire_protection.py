@@ -21,9 +21,9 @@ SIGMA = 5.67e-8   # 斯蒂芬-玻尔兹曼常数，W/(m²·K⁴)
 ALPHA_C = 25      # 热对流传热系数，W/(m²·℃)
 
 
-def get_fire_temperature(t, fire_type='fiber', Tg0=20):
+def get_standard_fire_temperature(t, fire_type='fiber', Tg0=20):
     """
-    计算火灾发展到t时刻的热烟气平均温度
+    计算标准火灾升温曲线（ISO 834-1:1999）
     
     参数:
         t (float): 火灾持续时间 (min)
@@ -49,6 +49,45 @@ def get_fire_temperature(t, fire_type='fiber', Tg0=20):
         raise ValueError("火灾类型输入错误，仅支持'fiber'或'hydrocarbon'")
     
     return round(Tg, 1)
+
+
+def get_high_space_fire_temperature(t, x, z, Ts, beta, b, eta, mu, Tg0=20):
+    """
+    计算高大空间建筑火灾中的空气升温
+    
+    参数:
+        t (float): 火灾持续时间 (min)
+        x (float): 与火源中心水平距离 (m)
+        z (float): 与地面垂直距离 (m)
+        Ts (float): 火源中心距地面垂直距离为z处的最高空气升温 (℃)
+        beta (float): 根据火源功率类型和火灾增长类型确定的系数
+        b (float): 火源形状中心至火源最外边缘的距离 (m)
+        eta (float): 与火源中心水平距离为x处的温度衰减系数（无量纲）
+        mu (float): 系数
+        Tg0 (float): 火灾前高大空间内平均空气温度，取20℃
+    
+    返回:
+        float: t时刻，距离火源中心水平距离x、垂直距离z处的空气温度 (℃)
+    
+    公式来源: 高大空间建筑火灾升温公式
+    """
+    import math
+    
+    # 计算时间因子部分
+    time_factor = 1 - 0.8 * math.exp(-beta * t) - 0.2 * math.exp(-0.1 * beta * t)
+    
+    # 计算水平距离衰减部分
+    if x < b:
+        # 当x < b时，eta = 1
+        distance_factor = 1
+    else:
+        # 当x >= b时，使用指数衰减公式
+        distance_factor = eta + (1 - eta) * math.exp(-(x - b) / mu)
+    
+    # 计算温度
+    T_xzt = Tg0 + Ts * time_factor * distance_factor
+    
+    return round(T_xzt, 1)
 
 
 def get_comprehensive_emissivity(emissivity_type):
@@ -229,7 +268,7 @@ def get_steel_temperature_time_history(alpha, fire_type='fiber', Tg0=20, F_V=100
         current_time += time_step  # 更新当前时间
         t_min = current_time / 60  # 当前时间转换为分钟(min)
         
-        Tg = get_fire_temperature(t_min, fire_type, Tg0)  # 计算当前时刻的火灾温度(℃)
+        Tg = get_standard_fire_temperature(t_min, fire_type, Tg0)  # 计算当前时刻的火灾温度(℃)
         
         temperature_rate = get_steel_temperature_rate(Tg, Ts, F_V, alpha)  # 计算钢构件温度变化速率(℃/s)
         

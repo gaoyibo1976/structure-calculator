@@ -11,7 +11,7 @@ import numpy as np
 # 将项目根目录添加到 Python 路径中
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from steel.core.steel_fire_protection import get_steel_temperature_time_history, _get_heat_transfer_no_insulation, _get_heat_transfer_non_expanding, _get_heat_transfer_expanding, get_fire_temperature
+from steel.core.steel_fire_protection import get_steel_temperature_time_history, _get_heat_transfer_no_insulation, _get_heat_transfer_non_expanding, _get_heat_transfer_expanding, get_standard_fire_temperature
 
 print("测试钢构件温度时间历史计算")
 print("=" * 60)
@@ -41,7 +41,7 @@ temperatures_fiber_no_insulation = []
 environment_temperatures_fiber_no_insulation = []
 
 for t, temp in time_history:
-    Tg = get_fire_temperature(t, 'fiber', Tg0)
+    Tg = get_standard_fire_temperature(t, 'fiber', Tg0)
     print(f"时间={t}min, 环境温度={Tg:.1f}℃, 钢构件温度={temp:.1f}℃")
     times_fiber_no_insulation.append(t)
     temperatures_fiber_no_insulation.append(temp)
@@ -69,7 +69,7 @@ temperatures_hydrocarbon_no_insulation = []
 environment_temperatures_hydrocarbon_no_insulation = []
 
 for t, temp in time_history:
-    Tg = get_fire_temperature(t, 'hydrocarbon', Tg0)
+    Tg = get_standard_fire_temperature(t, 'hydrocarbon', Tg0)
     print(f"时间={t}min, 环境温度={Tg:.1f}℃, 钢构件温度={temp:.1f}℃")
     times_hydrocarbon_no_insulation.append(t)
     temperatures_hydrocarbon_no_insulation.append(temp)
@@ -104,7 +104,7 @@ temperatures_fiber_protected = []
 environment_temperatures_fiber_protected = []
 
 for t, temp in time_history:
-    Tg = get_fire_temperature(t, 'fiber', Tg0)
+    Tg = get_standard_fire_temperature(t, 'fiber', Tg0)
     print(f"时间={t}min, 环境温度={Tg:.1f}℃, 钢构件温度={temp:.1f}℃")
     times_fiber_protected.append(t)
     temperatures_fiber_protected.append(temp)

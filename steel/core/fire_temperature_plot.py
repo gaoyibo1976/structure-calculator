@@ -18,7 +18,7 @@ import numpy as np
 # 添加项目根目录到Python路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from steel.core.steel_fire_protection import get_fire_temperature
+from steel.core.steel_fire_protection import get_standard_fire_temperature
 
 
 def plot_fire_temperature_curve(total_time=180, fire_types=None, Tg0=20, save_path=None):
@@ -59,7 +59,7 @@ def plot_fire_temperature_curve(total_time=180, fire_types=None, Tg0=20, save_pa
     for fire_type in fire_types:
         temperatures = []
         for t in time_points:
-            Tg = get_fire_temperature(t, fire_type, Tg0)
+            Tg = get_standard_fire_temperature(t, fire_type, Tg0)
             temperatures.append(Tg)
         
         # 绘制曲线
@@ -113,7 +113,7 @@ def compare_fire_temperatures(time_points, fire_types=None, Tg0=20):
     for fire_type in fire_types:
         temperatures = []
         for t in time_points:
-            Tg = get_fire_temperature(t, fire_type, Tg0)
+            Tg = get_standard_fire_temperature(t, fire_type, Tg0)
             temperatures.append(Tg)
         results[fire_type] = temperatures
     

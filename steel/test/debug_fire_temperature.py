@@ -10,7 +10,7 @@ import sys
 # 添加项目根目录到Python路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from steel.core.steel_fire_protection import get_fire_temperature
+from steel.core.steel_fire_protection import get_standard_fire_temperature
 
 def debug_fire_temperature():
     """
@@ -22,7 +22,7 @@ def debug_fire_temperature():
     times = [15, 30, 45, 60, 90, 120]  # 分钟
     
     for t in times:
-        Tg = get_fire_temperature(t, 'fiber', 20)
+        Tg = get_standard_fire_temperature(t, 'fiber', 20)
         print(f"时间: {t}min, 火灾温度: {Tg}℃")
 
 if __name__ == "__main__":
