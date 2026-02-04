@@ -219,26 +219,23 @@ def get_steel_temperature_time_history(alpha, fire_type='fiber', Tg0=20, F_V=100
     
     公式来源: GB 51249-2017 《建筑钢结构防火技术规范》 6.2.1-6.2.2
     """
-    Ts = Ts0
-    time_history = [(0, Ts)]
+    Ts = Ts0  # 钢构件当前温度(℃)
+    time_history = [(0, Ts)]  # 温度时间历史记录，格式为[(时间min, 钢构件温度℃), ...]
     
-    total_seconds = total_time * 60
-    current_time = 0
+    total_seconds = total_time * 60  # 总计算时间转换为秒(s)
+    current_time = 0  # 当前计算时间(s)
     
     while current_time < total_seconds:
-        current_time += time_step
-        t_min = current_time / 60
+        current_time += time_step  # 更新当前时间
+        t_min = current_time / 60  # 当前时间转换为分钟(min)
         
-        # 计算当前时刻的火灾温度
-        Tg = get_fire_temperature(t_min, fire_type, Tg0)
+        Tg = get_fire_temperature(t_min, fire_type, Tg0)  # 计算当前时刻的火灾温度(℃)
         
-        # 计算钢构件温度变化速率
-        temperature_rate = get_steel_temperature_rate(Tg, Ts, F_V, alpha)
+        temperature_rate = get_steel_temperature_rate(Tg, Ts, F_V, alpha)  # 计算钢构件温度变化速率(℃/s)
         
-        # 更新钢构件温度
-        Ts += temperature_rate * time_step
+        Ts += temperature_rate * time_step  # 更新钢构件温度(℃)
         
-        time_history.append((round(t_min, 2), round(Ts, 1)))
+        time_history.append((round(t_min, 2), round(Ts, 1)))  # 记录当前时刻的温度数据
     
     return time_history
 
@@ -436,3 +433,92 @@ def get_critical_temperature_by_R_prime(R_prime, lambda_fy, steel_type='structur
         raise ValueError("lambda_fy输入错误，必须是数值或区间字符串")
     
     return round(critical_temperature, 1)
+
+
+def get_expanding_coating_equivalent_thermal_resistance(Td, Ts0, t, F_V):
+    """
+    计算膨胀型防火涂料的等效热阻
+    
+    参数:
+        Td (float): 钢构件的临界温度 (℃)
+        Ts0 (float): 钢构件初始温度 (℃)
+        t (float): 火灾持续时间 (min)
+        F_V (float): 钢构件的截面系数 (m^-1)
+    
+    返回:
+        float: 膨胀型防火涂料的等效热阻 (m·℃/W)
+    
+    公式来源: GB 51249-2017 《建筑钢结构防火技术规范》 7.2.8
+    公式: R_i = (5 × 10^-5) / [( (T_d - T_d0) / t_m + 0.2 )² - 0.044] × (F_i / V)
+    """
+    import math
+    
+    # 计算分子
+    numerator = 5e-5
+    
+    # 计算分母
+    temp_diff = Td - Ts0
+    term = (temp_diff / t) + 0.2
+    denominator = (term ** 2) - 0.044
+    
+    # 检查分母是否为正值
+    if denominator <= 0:
+        raise ValueError("计算得到的分母为负值或零，请检查输入参数")
+    
+    # 计算等效热阻
+    Ri = (numerator / denominator) * F_V
+    
+    # 确保热阻为正值
+    if Ri < 0:
+        raise ValueError("计算得到的等效热阻为负值，请检查输入参数")
+    
+    return Ri
+
+
+def get_non_expanding_coating_equivalent_thermal_resistance(di, Ts, Ts0, t0, F_V):
+    """
+    计算非膨胀型防火涂料的等效热阻
+    
+    参数:
+        di (float): 涂料厚度 (m)
+        Ts (float): 钢构件温度 (℃)
+        Ts0 (float): 钢构件初始温度 (℃)
+        t0 (float): 火灾持续时间 (min)
+        F_V (float): 钢构件的截面系数 (m^-1)
+    
+    返回:
+        float: 非膨胀型防火涂料的等效热阻 (m·℃/W)
+    
+    公式来源: GB 51249-2017 《建筑钢结构防火技术规范》 7.2.8
+    """
+    import math
+    
+    # 计算等效热传导系数
+    # 公式: λ_i = d_i / [ (5 × 10^-5) / ((T_s - T_s0)/t_0 + 0.2)^2 - 0.044) * (F_i/V) ]
+    numerator = 5e-5
+    temp_diff = Ts - Ts0
+    term = (temp_diff / t0) + 0.2
+    denominator = (term ** 2) - 0.044
+    
+    if denominator <= 0:
+        raise ValueError("计算得到的分母为负值或零，请检查输入参数")
+    
+    lam_i_denominator = (numerator / denominator) * F_V
+    
+    if lam_i_denominator <= 0:
+        raise ValueError("计算得到的等效热传导系数分母为负值或零，请检查输入参数")
+    
+    lam_i = di / lam_i_denominator
+    
+    # 计算等效热阻
+    # 公式: Ri = di / λi
+    Ri = di / lam_i
+    
+    # 确保热阻为正值
+    if Ri < 0:
+        raise ValueError("计算得到的等效热阻为负值，请检查输入参数")
+    
+    return Ri
+
+
+
