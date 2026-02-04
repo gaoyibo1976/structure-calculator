@@ -240,7 +240,15 @@ def get_steel_temperature_rate(Tg, Ts, F_V, alpha):
     return temperature_rate
 
 
-def get_steel_temperature_time_history_standard(alpha, fire_type='fiber', Tg0=20, F_V=100, time_step=5, total_time=60, Ts0=20):
+def get_steel_temperature_time_history_standard(
+    alpha,
+    fire_type='fiber',
+    Tg0=20,
+    F_V=100,
+    time_step=5,
+    total_time=60,
+    Ts0=20
+):
     """
     计算钢构件在标准火灾下的温度随时间变化（使用标准升温曲线）
     
@@ -279,7 +287,21 @@ def get_steel_temperature_time_history_standard(alpha, fire_type='fiber', Tg0=20
     return time_history
 
 
-def get_steel_temperature_time_history_high_space(alpha, Tg0=20, F_V=100, time_step=5, total_time=60, Ts0=20, x=0, z=0, Ts_high=500, beta=0.1, b=1, eta=1, mu=10):
+def get_steel_temperature_time_history_high_space(
+    alpha,
+    Tg0=20,
+    F_V=100,
+    time_step=5,
+    total_time=60,
+    Ts0=20,
+    x=0,
+    z=0,
+    Ts_high=500,
+    beta=0.1,
+    b=1,
+    eta=1,
+    mu=10
+):
     """
     计算钢构件在高大空间建筑火灾下的温度随时间变化（使用高大空间升温曲线）
     
