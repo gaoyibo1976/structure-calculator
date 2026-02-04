@@ -315,3 +315,104 @@ def get_critical_temperature_by_R(R, steel_type='structural'):
     critical_temperature = np.interp(R, R_values, Td_values)
     
     return round(critical_temperature, 1)
+
+
+def get_critical_temperature_by_R_prime(R_prime, lambda_fy, steel_type='structural'):
+    """
+    根据稳定荷载比R'确定轴心受压钢构件的临界温度
+    
+    参数:
+        R_prime (float): 稳定荷载比，取值范围0.30-0.90
+        lambda_fy (float or str): λ√(fy/235)值或区间
+            - 数值: 直接根据值确定区间
+            - 字符串: '≤50', '100', '150', '200', '≥250'
+        steel_type (str): 钢材类型
+            - 'structural': 结构钢构件
+            - 'fire_resistant': 耐火钢构件
+    
+    返回:
+        float: 轴心受压钢构件的临界温度 (℃)
+    
+    公式来源: GB 51249-2017 《建筑钢结构防火技术规范》 表7.2.2
+    """
+    # 定义R'值
+    R_prime_values = np.array([0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90])
+    
+    # 定义λ√(fy/235)区间和对应的列索引
+    lambda_intervals = {
+        '≤50': 0,
+        '100': 1,
+        '150': 2,
+        '200': 3,
+        '≥250': 4
+    }
+    
+    # 确定lambda_fy对应的列索引
+    if isinstance(lambda_fy, str):
+        if lambda_fy not in lambda_intervals:
+            raise ValueError("lambda_fy区间输入错误，仅支持'≤50', '100', '150', '200', '≥250'")
+        col_index = lambda_intervals[lambda_fy]
+    elif isinstance(lambda_fy, (int, float)):
+        if lambda_fy <= 50:
+            col_index = 0
+        elif lambda_fy <= 100:
+            col_index = 1
+        elif lambda_fy <= 150:
+            col_index = 2
+        elif lambda_fy <= 200:
+            col_index = 3
+        else:
+            col_index = 4
+    else:
+        raise ValueError("lambda_fy输入错误，必须是数值或区间字符串")
+    
+    # 定义结构钢构件的临界温度数据
+    structural_steel_data = np.array([
+        [661, 660, 658, 658, 658],  # R'=0.30
+        [640, 640, 640, 640, 640],  # R'=0.35
+        [621, 623, 624, 625, 625],  # R'=0.40
+        [602, 608, 610, 611, 611],  # R'=0.45
+        [582, 590, 594, 596, 597],  # R'=0.50
+        [563, 571, 575, 577, 578],  # R'=0.55
+        [544, 553, 556, 559, 560],  # R'=0.60
+        [524, 531, 534, 537, 539],  # R'=0.65
+        [503, 507, 510, 512, 513],  # R'=0.70
+        [480, 481, 480, 481, 482],  # R'=0.75
+        [456, 450, 443, 442, 441],  # R'=0.80
+        [428, 412, 394, 390, 388],  # R'=0.85
+        [393, 362, 327, 318, 315]   # R'=0.90
+    ])
+    
+    # 定义耐火钢构件的临界温度数据
+    fire_resistant_steel_data = np.array([
+        [721, 743, 761, 776, 786],  # R'=0.30
+        [709, 727, 743, 758, 767],  # R'=0.35
+        [697, 715, 727, 740, 750],  # R'=0.40
+        [682, 704, 713, 724, 732],  # R'=0.45
+        [666, 692, 702, 710, 717],  # R'=0.50
+        [646, 678, 690, 699, 703],  # R'=0.55
+        [623, 661, 675, 686, 691],  # R'=0.60
+        [596, 638, 655, 669, 676],  # R'=0.65
+        [562, 600, 623, 644, 655],  # R'=0.70
+        [521, 548, 567, 586, 596],  # R'=0.75
+        [468, 481, 492, 498, 504],  # R'=0.80
+        [399, 397, 395, 393, 393],  # R'=0.85
+        [302, 288, 272, 270, 268]   # R'=0.90
+    ])
+    
+    # 根据钢材类型选择数据
+    if steel_type == 'structural':
+        Td_values = structural_steel_data[:, col_index]
+    elif steel_type == 'fire_resistant':
+        Td_values = fire_resistant_steel_data[:, col_index]
+    else:
+        raise ValueError("钢材类型输入错误，仅支持'structural'或'fire_resistant'")
+    
+    # 检查R'值是否在有效范围内
+    if R_prime < 0.30 or R_prime > 0.90:
+        raise ValueError("稳定荷载比R'必须在0.30-0.90之间")
+    
+    # 使用线性插值计算临界温度
+    critical_temperature = np.interp(R_prime, R_prime_values, Td_values)
+    
+    return round(critical_temperature, 1)
