@@ -39,15 +39,40 @@ def test_get_high_space_fire_parameters():
     params4 = get_high_space_fire_parameters(500, 11, 'small', 'ultra_fast')
     print(f"参数: {params4}")
     
-    # 测试用例5: 边界情况 - 不存在的距地高度
-    print("\n测试用例5: 边界情况 - 不存在的距地高度")
-    params5 = get_high_space_fire_parameters(500, 15, 'small', 'slow')
+    # 测试用例5: 1000平米，空间高度12m，距地高度11m，中功率，中速增长
+    print("\n测试用例5: 1000平米，空间高度12m，距地高度11m，中功率，中速增长")
+    params5 = get_high_space_fire_parameters(1000, 11, 'medium', 'moderate')
     print(f"参数: {params5}")
     
-    # 测试用例6: 边界情况 - 不存在的功率类型
-    print("\n测试用例6: 边界情况 - 不存在的功率类型")
-    params6 = get_high_space_fire_parameters(500, 3, 'unknown', 'slow')
+    # 测试用例6: 1000平米，空间高度20m，距地高度19m，小功率，快速增长
+    print("\n测试用例6: 1000平米，空间高度20m，距地高度19m，小功率，快速增长")
+    params6 = get_high_space_fire_parameters(1000, 19, 'small', 'fast')
     print(f"参数: {params6}")
+    
+    # 测试用例7: 3000平米，空间高度4m，距地高度3m，大功率，慢速增长
+    print("\n测试用例7: 3000平米，空间高度4m，距地高度3m，大功率，慢速增长")
+    params7 = get_high_space_fire_parameters(3000, 3, 'large', 'slow')
+    print(f"参数: {params7}")
+    
+    # 测试用例8: 3000平米，空间高度20m，距地高度19m，中功率，中速增长
+    print("\n测试用例8: 3000平米，空间高度20m，距地高度19m，中功率，中速增长")
+    params8 = get_high_space_fire_parameters(3000, 19, 'medium', 'moderate')
+    print(f"参数: {params8}")
+    
+    # 测试用例9: 6000平米，空间高度4m，距地高度3m，小功率，极速增长
+    print("\n测试用例9: 6000平米，空间高度4m，距地高度3m，小功率，极速增长")
+    params9 = get_high_space_fire_parameters(6000, 3, 'small', 'ultra_fast')
+    print(f"参数: {params9}")
+    
+    # 测试用例10: 边界情况 - 不存在的距地高度
+    print("\n测试用例10: 边界情况 - 不存在的距地高度")
+    params10 = get_high_space_fire_parameters(500, 15, 'small', 'slow')
+    print(f"参数: {params10}")
+    
+    # 测试用例11: 边界情况 - 不存在的功率类型
+    print("\n测试用例11: 边界情况 - 不存在的功率类型")
+    params11 = get_high_space_fire_parameters(500, 3, 'unknown', 'slow')
+    print(f"参数: {params11}")
     
     print("\n=== 测试完成 ===")
 

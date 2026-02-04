@@ -104,6 +104,216 @@ def get_high_space_fire_parameters(area, height, power_type, growth_rate):
                     'large': {'slow': 0.0004, 'moderate': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}
                 }
             }
+        },
+        1000: {  # 地面面积1000m²
+            12: {  # 空间高度12m
+                'height': {
+                    12: {'small': {'Ts': 100, 'eta': 0.60, 'mu': 5.0},
+                         'medium': {'Ts': 210, 'eta': 0.65, 'mu': 7.0},
+                         'large': {'Ts': 630, 'eta': 0.60, 'mu': 8.0}},
+                    11: {'small': {'Ts': 85, 'eta': 0.70, 'mu': 1.0},
+                         'medium': {'Ts': 180, 'eta': 0.80, 'mu': 1.0},
+                         'large': {'Ts': 550, 'eta': 0.70, 'mu': 2.0}},
+                    10: {'small': {'Ts': 80, 'eta': 0.70, 'mu': 1.0},
+                         'medium': {'Ts': 170, 'eta': 0.80, 'mu': 1.0},
+                         'large': {'Ts': 480, 'eta': 0.80, 'mu': 1.0}},
+                    9: {'small': {'Ts': 80, 'eta': 0.65, 'mu': 1.0},
+                        'medium': {'Ts': 170, 'eta': 0.80, 'mu': 1.0},
+                        'large': {'Ts': 460, 'eta': 0.80, 'mu': 1.0}}
+                },
+                'beta': {
+                    'small': {'slow': 0.002, 'moderate': 0.003, 'fast': 0.004, 'ultra_fast': 0.005},
+                    'medium': {'slow': 0.001, 'moderate': 0.002, 'fast': 0.003, 'ultra_fast': 0.004},
+                    'large': {'slow': 0.0004, 'moderate': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}
+                }
+            },
+            15: {  # 空间高度15m
+                'height': {
+                    15: {'small': {'Ts': 90, 'eta': 0.70, 'mu': 5.0},
+                         'medium': {'Ts': 170, 'eta': 0.75, 'mu': 3.0},
+                         'large': {'Ts': 610, 'eta': 0.60, 'mu': 6.0}},
+                    14: {'small': {'Ts': 80, 'eta': 0.75, 'mu': 2.0},
+                         'medium': {'Ts': 160, 'eta': 0.75, 'mu': 1.0},
+                         'large': {'Ts': 550, 'eta': 0.70, 'mu': 2.0}},
+                    13: {'small': {'Ts': 80, 'eta': 0.75, 'mu': 1.0},
+                         'medium': {'Ts': 150, 'eta': 0.80, 'mu': 0.5},
+                         'large': {'Ts': 480, 'eta': 0.80, 'mu': 1.0}},
+                    12: {'small': {'Ts': 80, 'eta': 0.75, 'mu': 1.0},
+                         'medium': {'Ts': 140, 'eta': 0.80, 'mu': 2.0},
+                         'large': {'Ts': 480, 'eta': 0.80, 'mu': 1.0}}
+                },
+                'beta': {
+                    'small': {'slow': 0.002, 'moderate': 0.003, 'fast': 0.004, 'ultra_fast': 0.005},
+                    'medium': {'slow': 0.001, 'moderate': 0.002, 'fast': 0.003, 'ultra_fast': 0.004},
+                    'large': {'slow': 0.0004, 'moderate': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}
+                }
+            },
+            20: {  # 空间高度20m
+                'height': {
+                    20: {'small': {'Ts': 80, 'eta': 0.70, 'mu': 4.0},
+                         'medium': {'Ts': 150, 'eta': 0.70, 'mu': 3.0},
+                         'large': {'Ts': 580, 'eta': 0.60, 'mu': 6.0}},
+                    19: {'small': {'Ts': 70, 'eta': 0.80, 'mu': 1.0},
+                         'medium': {'Ts': 140, 'eta': 0.80, 'mu': 1.0},
+                         'large': {'Ts': 510, 'eta': 0.70, 'mu': 2.0}},
+                    18: {'small': {'Ts': 70, 'eta': 0.80, 'mu': 1.0},
+                         'medium': {'Ts': 130, 'eta': 0.80, 'mu': 1.0},
+                         'large': {'Ts': 480, 'eta': 0.75, 'mu': 1.0}},
+                    17: {'small': {'Ts': 70, 'eta': 0.80, 'mu': 1.0},
+                         'medium': {'Ts': 130, 'eta': 0.80, 'mu': 1.0},
+                         'large': {'Ts': 480, 'eta': 0.75, 'mu': 1.0}}
+                },
+                'beta': {
+                    'small': {'slow': 0.0005, 'moderate': 0.0010, 'fast': 0.0020, 'ultra_fast': 0.0030},
+                    'medium': {'slow': 0.0005, 'moderate': 0.0010, 'fast': 0.0020, 'ultra_fast': 0.0030},
+                    'large': {'slow': 0.0003, 'moderate': 0.0006, 'fast': 0.0015, 'ultra_fast': 0.0018}
+                }
+            }
+        },
+        3000: {  # 地面面积3000m²
+            4: {  # 空间高度4m
+                'height': {
+                    4: {'small': {'Ts': 150, 'eta': 0.30, 'mu': 6.0},
+                        'medium': {'Ts': 230, 'eta': 0.30, 'mu': 7.0},
+                        'large': {'Ts': 660, 'eta': 0.30, 'mu': 8.0}},
+                    3: {'small': {'Ts': 110, 'eta': 0.40, 'mu': 2.0},
+                        'medium': {'Ts': 140, 'eta': 0.50, 'mu': 2.5},
+                        'large': {'Ts': 510, 'eta': 0.40, 'mu': 6.0}},
+                    2: {'small': {'Ts': 90, 'eta': 0.35, 'mu': 1.0},
+                        'medium': {'Ts': 110, 'eta': 0.40, 'mu': 1.0},
+                        'large': {'Ts': 430, 'eta': 0.40, 'mu': 2.0}}
+                },
+                'beta': {
+                    'small': {'slow': 0.002, 'moderate': 0.003, 'fast': 0.004, 'ultra_fast': 0.005},
+                    'medium': {'slow': 0.0005, 'moderate': 0.0010, 'fast': 0.0020, 'ultra_fast': 0.0030},
+                    'large': {'slow': 0.0004, 'moderate': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}
+                }
+            },
+            6: {  # 空间高度6m
+                'height': {
+                    6: {'small': {'Ts': 110, 'eta': 0.40, 'mu': 3.0},
+                        'medium': {'Ts': 180, 'eta': 0.45, 'mu': 5.0},
+                        'large': {'Ts': 630, 'eta': 0.35, 'mu': 6.0}},
+                    5: {'small': {'Ts': 100, 'eta': 0.40, 'mu': 1.0},
+                        'medium': {'Ts': 140, 'eta': 0.55, 'mu': 3.0},
+                        'large': {'Ts': 580, 'eta': 0.40, 'mu': 2.5}},
+                    4: {'small': {'Ts': 100, 'eta': 0.35, 'mu': 1.0},
+                        'medium': {'Ts': 110, 'eta': 0.60, 'mu': 0.8},
+                        'large': {'Ts': 400, 'eta': 0.50, 'mu': 1.0}},
+                    3: {'small': {'Ts': 100, 'eta': 0.35, 'mu': 1.0},
+                        'medium': {'Ts': 100, 'eta': 0.55, 'mu': 1.0},
+                        'large': {'Ts': 300, 'eta': 0.55, 'mu': 2.0}}
+                },
+                'beta': {
+                    'small': {'slow': 0.002, 'moderate': 0.003, 'fast': 0.004, 'ultra_fast': 0.005},
+                    'medium': {'slow': 0.001, 'moderate': 0.002, 'fast': 0.003, 'ultra_fast': 0.004},
+                    'large': {'slow': 0.0004, 'moderate': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}
+                }
+            },
+            9: {  # 空间高度9m
+                'height': {
+                    9: {'small': {'Ts': 90, 'eta': 0.45, 'mu': 4.0},
+                        'medium': {'Ts': 140, 'eta': 0.60, 'mu': 6.0},
+                        'large': {'Ts': 530, 'eta': 0.50, 'mu': 4.0}},
+                    8: {'small': {'Ts': 80, 'eta': 0.45, 'mu': 1.0},
+                        'medium': {'Ts': 130, 'eta': 0.60, 'mu': 3.0},
+                        'large': {'Ts': 450, 'eta': 0.55, 'mu': 3.0}},
+                    7: {'small': {'Ts': 80, 'eta': 0.45, 'mu': 1.0},
+                        'medium': {'Ts': 110, 'eta': 0.70, 'mu': 1.0},
+                        'large': {'Ts': 380, 'eta': 0.60, 'mu': 1.5}},
+                    6: {'small': {'Ts': 80, 'eta': 0.45, 'mu': 1.0},
+                        'medium': {'Ts': 110, 'eta': 0.70, 'mu': 1.0},
+                        'large': {'Ts': 330, 'eta': 0.65, 'mu': 2.0}}
+                },
+                'beta': {
+                    'small': {'slow': 0.001, 'moderate': 0.002, 'fast': 0.003, 'ultra_fast': 0.004},
+                    'medium': {'slow': 0.001, 'moderate': 0.002, 'fast': 0.003, 'ultra_fast': 0.004},
+                    'large': {'slow': 0.0004, 'moderate': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}
+                }
+            },
+            12: {  # 空间高度12m
+                'height': {
+                    12: {'small': {'Ts': 80, 'eta': 0.45, 'mu': 3.0},
+                         'medium': {'Ts': 140, 'eta': 0.60, 'mu': 4.0},
+                         'large': {'Ts': 480, 'eta': 0.50, 'mu': 6.0}},
+                    11: {'small': {'Ts': 70, 'eta': 0.55, 'mu': 2.0},
+                         'medium': {'Ts': 130, 'eta': 0.60, 'mu': 3.0},
+                         'large': {'Ts': 460, 'eta': 0.55, 'mu': 2.0}},
+                    10: {'small': {'Ts': 60, 'eta': 0.55, 'mu': 2.0},
+                         'medium': {'Ts': 110, 'eta': 0.65, 'mu': 1.0},
+                         'large': {'Ts': 380, 'eta': 0.60, 'mu': 1.5}},
+                    9: {'small': {'Ts': 60, 'eta': 0.55, 'mu': 2.0},
+                        'medium': {'Ts': 110, 'eta': 0.65, 'mu': 1.0},
+                        'large': {'Ts': 390, 'eta': 0.60, 'mu': 1.5}}
+                },
+                'beta': {
+                    'small': {'slow': 0.001, 'moderate': 0.002, 'fast': 0.003, 'ultra_fast': 0.004},
+                    'medium': {'slow': 0.0005, 'moderate': 0.0010, 'fast': 0.0020, 'ultra_fast': 0.0030},
+                    'large': {'slow': 0.0004, 'moderate': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}
+                }
+            },
+            15: {  # 空间高度15m
+                'height': {
+                    15: {'small': {'Ts': 70, 'eta': 0.55, 'mu': 2.0},
+                         'medium': {'Ts': 130, 'eta': 0.55, 'mu': 3.0},
+                         'large': {'Ts': 450, 'eta': 0.55, 'mu': 4.0}},
+                    14: {'small': {'Ts': 65, 'eta': 0.55, 'mu': 2.0},
+                         'medium': {'Ts': 110, 'eta': 0.65, 'mu': 1.0},
+                         'large': {'Ts': 400, 'eta': 0.60, 'mu': 2.5}},
+                    13: {'small': {'Ts': 60, 'eta': 0.55, 'mu': 2.0},
+                         'medium': {'Ts': 100, 'eta': 0.65, 'mu': 1.0},
+                         'large': {'Ts': 360, 'eta': 0.60, 'mu': 2.0}},
+                    12: {'small': {'Ts': 60, 'eta': 0.55, 'mu': 2.0},
+                         'medium': {'Ts': 100, 'eta': 0.65, 'mu': 1.0},
+                         'large': {'Ts': 360, 'eta': 0.60, 'mu': 2.0}}
+                },
+                'beta': {
+                    'small': {'slow': 0.001, 'moderate': 0.002, 'fast': 0.003, 'ultra_fast': 0.004},
+                    'medium': {'slow': 0.0005, 'moderate': 0.0010, 'fast': 0.0020, 'ultra_fast': 0.0030},
+                    'large': {'slow': 0.0004, 'moderate': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}
+                }
+            },
+            20: {  # 空间高度20m
+                'height': {
+                    20: {'small': {'Ts': 60, 'eta': 0.60, 'mu': 3.0},
+                         'medium': {'Ts': 120, 'eta': 0.60, 'mu': 4.0},
+                         'large': {'Ts': 350, 'eta': 0.65, 'mu': 6.0}},
+                    19: {'small': {'Ts': 55, 'eta': 0.55, 'mu': 1.0},
+                         'medium': {'Ts': 110, 'eta': 0.60, 'mu': 3.0},
+                         'large': {'Ts': 320, 'eta': 0.70, 'mu': 2.0}},
+                    18: {'small': {'Ts': 55, 'eta': 0.55, 'mu': 1.0},
+                         'medium': {'Ts': 110, 'eta': 0.65, 'mu': 2.0},
+                         'large': {'Ts': 280, 'eta': 0.75, 'mu': 2.0}},
+                    17: {'small': {'Ts': 55, 'eta': 0.55, 'mu': 1.0},
+                         'medium': {'Ts': 110, 'eta': 0.65, 'mu': 2.0},
+                         'large': {'Ts': 280, 'eta': 0.75, 'mu': 2.0}}
+                },
+                'beta': {
+                    'small': {'slow': 0.0003, 'moderate': 0.0006, 'fast': 0.0010, 'ultra_fast': 0.0020},
+                    'medium': {'slow': 0.0002, 'moderate': 0.0005, 'fast': 0.0010, 'ultra_fast': 0.0020},
+                    'large': {'slow': 0.0003, 'moderate': 0.0006, 'fast': 0.0015, 'ultra_fast': 0.0018}
+                }
+            }
+        },
+        6000: {  # 地面面积6000m²
+            4: {  # 空间高度4m
+                'height': {
+                    4: {'small': {'Ts': 140, 'eta': 0.15, 'mu': 7.0},
+                        'medium': {'Ts': 160, 'eta': 0.20, 'mu': 14.0},
+                        'large': {'Ts': 560, 'eta': 0.20, 'mu': 10.0}},
+                    3: {'small': {'Ts': 100, 'eta': 0.25, 'mu': 2.0},
+                        'medium': {'Ts': 120, 'eta': 0.45, 'mu': 7.0},
+                        'large': {'Ts': 490, 'eta': 0.25, 'mu': 6.0}},
+                    2: {'small': {'Ts': 100, 'eta': 0.25, 'mu': 2.0},
+                        'medium': {'Ts': 100, 'eta': 0.35, 'mu': 1.5},
+                        'large': {'Ts': 400, 'eta': 0.30, 'mu': 2.0}}
+                },
+                'beta': {
+                    'small': {'slow': 0.002, 'moderate': 0.003, 'fast': 0.004, 'ultra_fast': 0.005},
+                    'medium': {'slow': 0.001, 'moderate': 0.002, 'fast': 0.003, 'ultra_fast': 0.004},
+                    'large': {'slow': 0.0004, 'moderate': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}
+                }
+            }
         }
     }
     
