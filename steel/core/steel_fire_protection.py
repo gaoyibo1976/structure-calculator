@@ -1,4 +1,3 @@
-
 """
 高温下结构钢设计强度计算模块
 
@@ -15,6 +14,10 @@ ALPHA_S = 1.4e-5  # 热膨胀系数 (m/(m·℃))
 LAMBDA_S = 45     # 热传导系数 (W/(m·℃))
 CS = 600          # 比热容 (J/(kg·℃))
 RHO_S = 7850      # 密度 (kg/m³)
+
+# 热传递相关常数
+SIGMA = 5.67e-8   # 斯蒂芬-玻尔兹曼常数，W/(m²·K⁴)
+ALPHA_C = 25      # 热对流传热系数，W/(m²·℃)
 
 
 def get_fire_temperature(t, fire_type='fiber', Tg0=20):
@@ -39,8 +42,8 @@ def get_fire_temperature(t, fire_type='fiber', Tg0=20):
         Tg = Tg0 + 345 * math.log10(8 * t + 1)
     elif fire_type == 'hydrocarbon':
         # 以烃类物质为主的火灾
-        # 公式: Tg - Tg0 = 1080 × (1 - 0.325e^-t/16 - 0.675e^-t/2.5)
-        Tg = Tg0 + 1080 * (1 - 0.325 * math.exp(-t/16) - 0.675 * math.exp(-t/2.5))
+        # 公式: Tg - Tg0 = 1080 × (1 - 0.325e^-t/6 - 0.675e^-2.5t)
+        Tg = Tg0 + 1080 * (1 - 0.325 * math.exp(-t/6)  - 0.675 * math.exp(-2.5 * t) )
     else:
         raise ValueError("火灾类型输入错误，仅支持'fiber'或'hydrocarbon'")
     
@@ -78,82 +81,100 @@ def get_comprehensive_emissivity(emissivity_type):
     return emissivity_map[emissivity_type]
 
 
-def get_heat_transfer_parameter(Tg, Ts, di=None, lam_i=None, epsilon=None, sigma=5.67e-8, alpha_c=25, emissivity_type=3, insulation_type='non_lightweight', rho_i=None, c_i=None, F_V=None, is_expanding=False):
+def _get_heat_transfer_no_insulation(Tg, Ts, epsilon=None, emissivity_type=3):
     """
-    计算综合传热系数
+    计算无防火保护时的综合传热系数
     
     参数:
         Tg (float): 火灾温度 (℃)
         Ts (float): 钢构件当前温度 (℃)
-        di (float): 防火保护层厚度 (m)，无防火保护时为None
-        lam_i (float): 防火保护材料的热传导系数 (W/(m·℃))，无防火保护时为None
         epsilon (float): 综合辐射率，若为None则根据构件类型编号自动获取
-        sigma (float): 斯蒂芬-玻尔兹曼常数，5.67×10⁻⁸ W/(m²·K⁴)
-        alpha_c (float): 热对流传热系数，可取25 W/(m²·℃)
         emissivity_type (int): 构件类型编号 (1-5)，当epsilon为None时使用
-            1: 四面受火的钢柱
-            2: 上翼缘埋于混凝土楼板内，仅下翼缘、腹板受火的钢梁
-            3: 混凝土楼板放置在上翼缘，上翼缘的宽度与梁高之比≥0.5的钢梁
-            4: 混凝土楼板放置在上翼缘，上翼缘的宽度与梁高之比<0.5的钢梁
-            5: 箱梁、格构梁
-        insulation_type (str): 防火保护层类型
-            - 'non_lightweight': 非轻质防火保护层
-            - 'lightweight': 轻质防火保护层
-        rho_i (float): 防火保护材料的密度 (kg/m³)，非轻质防火保护层时需要
-        c_i (float): 防火保护材料的比热容 (J/(kg·℃))，非轻质防火保护层时需要
-        F_V (float): 钢构件的截面系数 (m^-1)，非轻质防火保护层时需要
-        is_expanding (bool): 是否为膨胀型防火涂料，仅当insulation_type='lightweight'时有效
     
     返回:
         float: 综合传热系数 α (W/(m²·℃))
     
-    公式来源: GB 51249-2017 《建筑钢结构防火技术规范》 6.2.1-3, 6.2.2
+    公式来源: GB 51249-2017 《建筑钢结构防火技术规范》 6.2.1-3
     """
-    if di is None and lam_i is None:
-        # 无防火保护 - 公式6.2.1-3
-        # 获取综合辐射率
-        if epsilon is None:
-            epsilon = get_comprehensive_emissivity(emissivity_type)
-        
-        # 将温度转换为开尔文温度
-        Tg_K = Tg + 273
-        Ts_K = Ts + 273
-        
-        # 计算热辐射传热系数
-        if Tg == Ts:
-            raise ValueError("火灾温度Tg和钢构件温度Ts不能相等")
-        alpha_r = epsilon * sigma * (Tg_K ** 4 - Ts_K ** 4) / (Tg - Ts)
-        
-        # 计算综合传热系数
-        alpha = alpha_c + alpha_r
-        return alpha
-    elif di is not None and lam_i is not None:
-        # 有防火保护 - 根据6.2.2节计算综合传热系数
-        if insulation_type == 'non_lightweight':
-            # 非轻质防火保护层
-            if rho_i is None or c_i is None or F_V is None:
-                raise ValueError("非轻质防火保护层需要提供材料密度rho_i、比热容c_i和截面系数F_V")
-            # 公式：α=1/（1+ρi*ci*di*(Fi/V)/(2ρs*cs）)*（λi/di）
-            # 使用全局变量ρs和cs
-            denominator = 1 + rho_i * c_i * di * F_V / (2 * RHO_S * CS)
-            alpha = (lam_i / di) / denominator
-            return alpha
-        else:
-            # 轻质防火保护层
-            if is_expanding:
-                # 膨胀型防火涂料：α=1/Ri
-                R_i = di / lam_i
-                alpha = 1 / R_i
-                return alpha
-            else:
-                # 非膨胀型防火涂料：α=λi/di
-                alpha = lam_i / di
-                return alpha
-    else:
-        raise ValueError("防火保护参数错误：di和lam_i必须同时提供或同时为None")
+    # 获取综合辐射率
+    if epsilon is None:
+        epsilon = get_comprehensive_emissivity(emissivity_type)
+    
+    # 将温度转换为开尔文温度
+    Tg_K = Tg + 273
+    Ts_K = Ts + 273
+    
+    # 计算热辐射传热系数
+    if Tg == Ts:
+        raise ValueError("火灾温度Tg和钢构件温度Ts不能相等")
+    alpha_r = epsilon * SIGMA * (Tg_K ** 4 - Ts_K ** 4) / (Tg - Ts)
+    
+    # 计算综合传热系数
+    alpha = ALPHA_C + alpha_r
+    return alpha
 
 
-def get_steel_temperature_rate(Tg, Ts, F_V, cs=CS, rho_s=RHO_S, di=None, lam_i=None, epsilon=None, sigma=5.67e-8, alpha_c=25, emissivity_type=3, insulation_type='non_lightweight', rho_i=None, c_i=None, is_expanding=False):
+def _get_heat_transfer_non_lightweight(di, lam_i, rho_i, c_i, F_V):
+    """
+    计算非轻质防火保护层的综合传热系数
+    
+    参数:
+        di (float): 防火保护层厚度 (m)
+        lam_i (float): 防火保护材料的热传导系数 (W/(m·℃))
+        rho_i (float): 防火保护材料的密度 (kg/m³)
+        c_i (float): 防火保护材料的比热容 (J/(kg·℃))
+        F_V (float): 钢构件的截面系数 (m^-1)
+    
+    返回:
+        float: 综合传热系数 α (W/(m²·℃))
+    
+    公式来源: GB 51249-2017 《建筑钢结构防火技术规范》 6.2.2
+    """
+    if rho_i is None or c_i is None or F_V is None:
+        raise ValueError("非轻质防火保护层需要提供材料密度rho_i、比热容c_i和截面系数F_V")
+    # 公式：α=1/（1+ρi*ci*di*(Fi/V)/(2ρs*cs）)*(λi/di）
+    # 使用全局变量ρs和cs
+    denominator = 1 + rho_i * c_i * di * F_V / (2 * RHO_S * CS)
+    alpha = (lam_i / di) / denominator
+    return alpha
+
+
+def _get_heat_transfer_expanding(Ri):
+    """
+    计算膨胀型轻质防火保护层的综合传热系数
+    
+    参数:
+        Ri (float): 防火保护层的热阻 (m·℃/W)
+    
+    返回:
+        float: 综合传热系数 α (W/(m²·℃))
+    
+    公式来源: GB 51249-2017 《建筑钢结构防火技术规范》 6.2.2
+    """
+    # 膨胀型防火涂料：α=1/Ri
+    alpha = 1 / Ri
+    return alpha
+
+
+def _get_heat_transfer_non_expanding(di, lam_i):
+    """
+    计算非膨胀型轻质防火保护层的综合传热系数
+    
+    参数:
+        di (float): 防火保护层厚度 (m)
+        lam_i (float): 防火保护材料的热传导系数 (W/(m·℃))
+    
+    返回:
+        float: 综合传热系数 α (W/(m²·℃))
+    
+    公式来源: GB 51249-2017 《建筑钢结构防火技术规范》 6.2.2
+    """
+    # 非膨胀型防火涂料：α=λi/di
+    alpha = lam_i / di
+    return alpha
+
+
+def get_steel_temperature_rate(Tg, Ts, F_V, alpha):
     """
     计算钢构件在火灾下的温度变化速率
     
@@ -161,25 +182,7 @@ def get_steel_temperature_rate(Tg, Ts, F_V, cs=CS, rho_s=RHO_S, di=None, lam_i=N
         Tg (float): 火灾温度 (℃)
         Ts (float): 钢构件当前温度 (℃)
         F_V (float): 钢构件的截面系数 (m^-1)，即构件周长与截面面积之比
-        cs (float): 钢材比热容 (J/(kg·℃))，可取600
-        rho_s (float): 钢材密度 (kg/m³)，可取7850
-        di (float): 防火保护层厚度 (m)，无防火保护时为None
-        lam_i (float): 防火保护材料的热传导系数 (W/(m·℃))，无防火保护时为None
-        epsilon (float): 综合辐射率，若为None则根据构件类型编号自动获取
-        sigma (float): 斯蒂芬-玻尔兹曼常数，5.67×10⁻⁸ W/(m²·K⁴)
-        alpha_c (float): 热对流传热系数，可取25 W/(m²·℃)
-        emissivity_type (int): 构件类型编号 (1-5)，当epsilon为None时使用
-            1: 四面受火的钢柱
-            2: 上翼缘埋于混凝土楼板内，仅下翼缘、腹板受火的钢梁
-            3: 混凝土楼板放置在上翼缘，上翼缘的宽度与梁高之比≥0.5的钢梁
-            4: 混凝土楼板放置在上翼缘，上翼缘的宽度与梁高之比<0.5的钢梁
-            5: 箱梁、格构梁
-        insulation_type (str): 防火保护层类型
-            - 'non_lightweight': 非轻质防火保护层
-            - 'lightweight': 轻质防火保护层
-        rho_i (float): 防火保护材料的密度 (kg/m³)，非轻质防火保护层时需要
-        c_i (float): 防火保护材料的比热容 (J/(kg·℃))，非轻质防火保护层时需要
-        is_expanding (bool): 是否为膨胀型防火涂料，仅当insulation_type='lightweight'时有效
+        alpha (float): 综合传热系数 (W/(m²·℃))
     
     返回:
         float: 钢构件温度变化速率 (℃/s)
@@ -187,53 +190,28 @@ def get_steel_temperature_rate(Tg, Ts, F_V, cs=CS, rho_s=RHO_S, di=None, lam_i=N
     公式来源: GB 51249-2017 《建筑钢结构防火技术规范》 6.2.1-6.2.2
     
     说明:
-        - 无防火保护钢构件: dTs/dt = (α / (cs * ρs)) * (F/V) * (Tg - Ts)
-        - 有防火保护钢构件: dTs/dt = (α / (cs * ρs)) * (F/V) * (Tg - Ts)
+        - 无防火保护钢构件: dTs/dt = (α / (CS * RHO_S)) * (F/V) * (Tg - Ts)
+        - 有防火保护钢构件: dTs/dt = (α / (CS * RHO_S)) * (F/V) * (Tg - Ts)
         - α为综合传热系数，按6.2.1-3或6.2.2计算
     """
-    # 计算综合传热系数（考虑防火保护层的影响）
-    alpha = get_heat_transfer_parameter(Tg, Ts, di, lam_i, epsilon, sigma, alpha_c, emissivity_type, insulation_type, rho_i, c_i, F_V, is_expanding)
-    
     # 计算温度变化速率
-    temperature_rate = (alpha / (cs * rho_s)) * F_V * (Tg - Ts)
+    temperature_rate = (alpha / (CS * RHO_S)) * F_V * (Tg - Ts)
     
     return temperature_rate
 
 
-def get_steel_temperature_time_history(fire_type='fiber', Tg0=20, F_V=100, cs=CS, 
-                                        rho_s=RHO_S, di=None, lam_i=None, 
-                                        time_step=5, total_time=60, Ts0=20, 
-                                        epsilon=None, sigma=5.67e-8, alpha_c=25, 
-                                        emissivity_type=3, insulation_type='non_lightweight', 
-                                        rho_i=None, c_i=None, is_expanding=False):
+def get_steel_temperature_time_history(alpha, fire_type='fiber', Tg0=20, F_V=100, time_step=5, total_time=60, Ts0=20):
     """
     计算钢构件在火灾下的温度随时间变化
     
     参数:
+        alpha (float): 综合传热系数 (W/(m²·℃))
         fire_type (str): 火灾类型，'fiber'或'hydrocarbon'
         Tg0 (float): 火灾前室内环境的温度 (℃)
         F_V (float): 钢构件的截面系数 (m^-1)
-        cs (float): 钢材比热容 (J/(kg·℃))
-        rho_s (float): 钢材密度 (kg/m³)
-        di (float): 防火保护层厚度 (m)，无防火保护时为None
-        lam_i (float): 防火保护材料的热传导系数 (W/(m·℃))
         time_step (float): 时间步长 (s)
         total_time (float): 总计算时间 (min)
         Ts0 (float): 钢构件初始温度 (℃)
-        epsilon (float): 综合辐射率，若为None则根据构件类型编号自动获取
-        sigma (float): 斯蒂芬-玻尔兹曼常数，5.67×10⁻⁸ W/(m²·K⁴)
-        alpha_c (float): 热对流传热系数，可取25 W/(m²·℃)
-        emissivity_type (int): 构件类型编号 (1-5)，当epsilon为None时使用
-            1: 四面受火的钢柱
-            2: 上翼缘埋于混凝土楼板内，仅下翼缘、腹板受火的钢梁
-            3: 混凝土楼板放置在上翼缘，上翼缘的宽度与梁高之比≥0.5的钢梁
-            4: 混凝土楼板放置在上翼缘，上翼缘的宽度与梁高之比<0.5的钢梁
-            5: 箱梁、格构梁
-        insulation_type (str): 防火保护层类型
-            - 'non_lightweight': 非轻质防火保护层
-            - 'lightweight': 轻质防火保护层
-        rho_i (float): 防火保护材料的密度 (kg/m³)，非轻质防火保护层时需要
-        c_i (float): 防火保护材料的比热容 (J/(kg·℃))，非轻质防火保护层时需要
     
     返回:
         list: [(时间min, 钢构件温度℃), ...]
@@ -254,10 +232,7 @@ def get_steel_temperature_time_history(fire_type='fiber', Tg0=20, F_V=100, cs=CS
         Tg = get_fire_temperature(t_min, fire_type, Tg0)
         
         # 计算钢构件温度变化速率
-        temperature_rate = get_steel_temperature_rate(
-            Tg, Ts, F_V, cs, rho_s, di, lam_i, 
-            epsilon, sigma, alpha_c, emissivity_type, insulation_type, rho_i, c_i, is_expanding
-        )
+        temperature_rate = get_steel_temperature_rate(Tg, Ts, F_V, alpha)
         
         # 更新钢构件温度
         Ts += temperature_rate * time_step
@@ -290,7 +265,7 @@ def get_structural_steel_design_strength_at_high_temp(f, Ts):
     if 20 <= Ts <= 300:
         # 20℃-300℃：强度无折减
         η = 1.0
-    elif 300 < Ts <= 800:
+    elif 300 < Ts < 800:
         # 300℃-800℃：三次多项式公式
         η = 1.24 * 1e-8 * Ts ** 3 - 2.096 * 1e-5 * Ts ** 2 + 9.228 * 1e-3 * Ts - 0.2168
     elif 800 <= Ts <= 1000:
@@ -302,7 +277,3 @@ def get_structural_steel_design_strength_at_high_temp(f, Ts):
     
     # 返回折减系数和折减后的设计强度
     return (round(η, 3), round(η * f, 1))
-
-
-
-
