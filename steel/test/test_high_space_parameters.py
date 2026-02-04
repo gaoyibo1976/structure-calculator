@@ -66,7 +66,7 @@ def test_get_high_space_fire_parameters():
     
     # 测试用例10: 边界情况 - 不存在的距地高度
     print("\n测试用例10: 边界情况 - 不存在的距地高度")
-    params10 = get_high_space_fire_parameters(500, 15, 'small', 'slow')
+    params10 = get_high_space_fire_parameters(500, 25, 'small', 'slow')
     print(f"参数: {params10}")
     
     # 测试用例11: 边界情况 - 不存在的功率类型
