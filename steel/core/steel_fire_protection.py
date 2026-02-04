@@ -9,6 +9,7 @@
 
 import math
 import numpy as np
+from .high_space_fire_parameters import get_high_space_fire_parameters
 
 # 高温下钢材的物理参数（GB 51249-2017 表5.1.1）
 ALPHA_S = 1.4e-5  # 热膨胀系数 (m/(m·℃))
@@ -346,8 +347,10 @@ def get_steel_temperature_time_history_high_space(
     return time_history
 
 
-# 为了保持兼容性，保留原函数名作为别名
-get_steel_temperature_time_history = get_steel_temperature_time_history_standard
+
+
+
+
 
 
 def get_structural_steel_design_strength_at_high_temp(f, Ts):
