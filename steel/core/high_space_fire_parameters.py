@@ -13,7 +13,7 @@ def get_high_space_fire_parameters(area, height, power_type, growth_rate):
         area (float): 地面空间面积 (m²)
         height (float): 空间高度 (m)
         power_type (str): 火灾功率类型，可选值: 'small'（小功率）、'medium'（中功率）、'large'（大功率）
-        growth_rate (str): 火灾增长速度，可选值: 'slow'（慢速）、'medium'（中速）、'fast'（快速）、'ultra_fast'（极速）
+        growth_rate (str): 火灾增长速度，可选值: 'slow'（慢速）、'moderate'（中速）、'fast'（快速）、'ultra_fast'（极速）
     
     返回:
         dict: 包含 Tz、η、μ、β 的字典
@@ -36,9 +36,9 @@ def get_high_space_fire_parameters(area, height, power_type, growth_rate):
                         'large': {'Ts': 700, 'eta': 0.80, 'mu': 0.5}}
                 },
                 'beta': {  # 火灾增长速度对应的beta值
-                    'small': {'slow': 0.002, 'medium': 0.003, 'fast': 0.004, 'ultra_fast': 0.005},
-                    'medium': {'slow': 0.001, 'medium': 0.002, 'fast': 0.003, 'ultra_fast': 0.004},
-                    'large': {'slow': 0.0004, 'medium': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}
+                    'small': {'slow': 0.002, 'moderate': 0.003, 'fast': 0.004, 'ultra_fast': 0.005},
+                    'medium': {'slow': 0.001, 'moderate': 0.002, 'fast': 0.003, 'ultra_fast': 0.004},
+                    'large': {'slow': 0.0004, 'moderate': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}
                 }
             },
             6: {  # 空间高度6m
@@ -57,9 +57,9 @@ def get_high_space_fire_parameters(area, height, power_type, growth_rate):
                         'large': {'Ts': 500, 'eta': 1.00, 'mu': 0.5}}
                 },
                 'beta': {
-                    'small': {'slow': 0.002, 'medium': 0.003, 'fast': 0.004, 'ultra_fast': 0.005},
-                    'medium': {'slow': 0.001, 'medium': 0.002, 'fast': 0.003, 'ultra_fast': 0.004},
-                    'large': {'slow': 0.0004, 'medium': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}
+                    'small': {'slow': 0.002, 'moderate': 0.003, 'fast': 0.004, 'ultra_fast': 0.005},
+                    'medium': {'slow': 0.001, 'moderate': 0.002, 'fast': 0.003, 'ultra_fast': 0.004},
+                    'large': {'slow': 0.0004, 'moderate': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}
                 }
             },
             9: {  # 空间高度9m
@@ -78,9 +78,9 @@ def get_high_space_fire_parameters(area, height, power_type, growth_rate):
                         'large': {'Ts': 580, 'eta': 0.80, 'mu': 1.0}}
                 },
                 'beta': {
-                    'small': {'slow': 0.002, 'medium': 0.003, 'fast': 0.004, 'ultra_fast': 0.005},
-                    'medium': {'slow': 0.001, 'medium': 0.002, 'fast': 0.003, 'ultra_fast': 0.004},
-                    'large': {'slow': 0.0004, 'medium': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}
+                    'small': {'slow': 0.002, 'moderate': 0.003, 'fast': 0.004, 'ultra_fast': 0.005},
+                    'medium': {'slow': 0.001, 'moderate': 0.002, 'fast': 0.003, 'ultra_fast': 0.004},
+                    'large': {'slow': 0.0004, 'moderate': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}
                 }
             },
             12: {  # 空间高度12m
@@ -99,9 +99,9 @@ def get_high_space_fire_parameters(area, height, power_type, growth_rate):
                         'large': {'Ts': 660, 'eta': 0.80, 'mu': 0.5}}
                 },
                 'beta': {
-                    'small': {'slow': 0.002, 'medium': 0.003, 'fast': 0.004, 'ultra_fast': 0.005},
-                    'medium': {'slow': 0.001, 'medium': 0.002, 'fast': 0.003, 'ultra_fast': 0.004},
-                    'large': {'slow': 0.0004, 'medium': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}
+                    'small': {'slow': 0.002, 'moderate': 0.003, 'fast': 0.004, 'ultra_fast': 0.005},
+                    'medium': {'slow': 0.001, 'moderate': 0.002, 'fast': 0.003, 'ultra_fast': 0.004},
+                    'large': {'slow': 0.0004, 'moderate': 0.0008, 'fast': 0.0018, 'ultra_fast': 0.002}
                 }
             }
         }
