@@ -8,6 +8,7 @@
 """
 
 import math
+import numpy as np
 
 # 高温下钢材的物理参数（GB 51249-2017 表5.1.1）
 ALPHA_S = 1.4e-5  # 热膨胀系数 (m/(m·℃))
@@ -277,3 +278,40 @@ def get_structural_steel_design_strength_at_high_temp(f, Ts):
     
     # 返回折减系数和折减后的设计强度
     return (round(η, 3), round(η * f, 1))
+
+
+def get_critical_temperature_by_R(R, steel_type='structural'):
+    """
+    按截面强度荷载比R确定钢构件的临界温度
+    
+    参数:
+        R (float): 截面强度荷载比，取值范围0.30-0.90
+        steel_type (str): 钢材类型
+            - 'structural': 结构钢构件
+            - 'fire_resistant': 耐火钢构件
+    
+    返回:
+        float: 钢构件的临界温度 (℃)
+    
+    公式来源: GB 51249-2017 《建筑钢结构防火技术规范》 表7.2.1
+    """
+    # 定义R值和对应的临界温度数据
+    R_values = np.array([0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90])
+    
+    if steel_type == 'structural':
+        # 结构钢构件的临界温度
+        Td_values = np.array([663, 641, 621, 601, 581, 562, 542, 523, 502, 481, 459, 435, 407])
+    elif steel_type == 'fire_resistant':
+        # 耐火钢构件的临界温度
+        Td_values = np.array([718, 706, 694, 679, 661, 641, 618, 590, 557, 517, 466, 401, 313])
+    else:
+        raise ValueError("钢材类型输入错误，仅支持'structural'或'fire_resistant'")
+    
+    # 检查R值是否在有效范围内
+    if R < 0.30 or R > 0.90:
+        raise ValueError("截面强度荷载比R必须在0.30-0.90之间")
+    
+    # 使用线性插值计算临界温度
+    critical_temperature = np.interp(R, R_values, Td_values)
+    
+    return round(critical_temperature, 1)
