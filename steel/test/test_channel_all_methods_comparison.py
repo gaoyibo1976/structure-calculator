@@ -23,17 +23,12 @@ from inward_lipped_channel_data import (
 )
 
 
-def compare_all_methods():
-    """对比四种方法的截面特性"""
-    
-    # 截面参数
-    h = 200  # 高度
-    b = 70   # 翼缘宽度
-    a = 20   # 卷边长度
-    t = 2.5  # 壁厚
-    r = 1.5 * t  # 内圆角半径
+def compare_section(h, b, a, t, r, jgt380_key, gbt50018_key, section_name):
+    """对比四种方法计算单个截面的截面特性"""
     
     print("=" * 80)
+    print(f"【{section_name}】")
+    print("-" * 80)
     print(f"截面参数: h={h}mm, b={b}mm, a={a}mm, t={t}mm, r={r}mm")
     print("-" * 80)
     
@@ -52,7 +47,6 @@ def compare_all_methods():
     Iy_approx = props_approx['Iy']
     
     # 3. JGT 380-2012标准数据
-    jgt380_key = "C200×70×20×2.5"
     props_jgt380 = JGT380_INWARD_LIPPED_CHANNEL_DATA.get(jgt380_key)
     A_jgt380 = props_jgt380['A'] * 100
     z0_jgt380 = props_jgt380['x0'] * 10
@@ -60,7 +54,6 @@ def compare_all_methods():
     Iy_jgt380 = props_jgt380['Iy'] * 10000 if 'Iy' in props_jgt380 else None
     
     # 4. GBT 50018-2025标准数据
-    gbt50018_key = "C200×70×20×2.5"
     props_gbt50018 = GBT50018_INWARD_LIPPED_CHANNEL_DATA.get(gbt50018_key)
     A_gbt50018 = props_gbt50018['A'] * 100
     z0_gbt50018 = props_gbt50018['x0'] * 10
@@ -98,6 +91,30 @@ def compare_all_methods():
         print("4. GBT 50018-2025: Iy = %.1f mm4 (%.2f cm4), 差异: %+.2f%%" % (Iy_gbt50018, props_gbt50018['Iy'], (Iy_gbt50018 - Iy_precise)/Iy_precise*100))
     
     print("\n" + "=" * 80)
+
+
+def compare_all_methods():
+    """对比四种方法计算多个截面的截面特性"""
+    
+    # 第一个截面：C200×70×20×2.5
+    h1 = 200
+    b1 = 70
+    a1 = 20
+    t1 = 2.5
+    r1 = 1.5 * t1
+    jgt380_key1 = "C200×70×20×2.5"
+    gbt50018_key1 = "C200×70×20×2.5"
+    compare_section(h1, b1, a1, t1, r1, jgt380_key1, gbt50018_key1, "截面1: C200×70×20×2.5")
+    
+    # 第二个截面：C160×60×20×2.5
+    h2 = 160
+    b2 = 60
+    a2 = 20
+    t2 = 2.5
+    r2 = 1.5 * t2
+    jgt380_key2 = "C160×60×20×2.5"
+    gbt50018_key2 = "C160×60×20×2.5"
+    compare_section(h2, b2, a2, t2, r2, jgt380_key2, gbt50018_key2, "截面2: C160×60×20×2.5")
 
 
 if __name__ == "__main__":
