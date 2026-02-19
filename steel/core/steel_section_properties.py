@@ -536,19 +536,27 @@ def inward_lipped_channel_section_precise(h, b, a, t, r=None):
     z0 = numerator_z0 / denominator
     yc = 0.0
     
-    # 3. 对 x 轴（水平对称轴）的惯性矩 Ix
-    term_Ix1 = t * (h1 - 2 * r1) ** 3 / 12 + t ** 3 / 4 * (h1 - 2 * r1)
-    term_Ix2 = t ** 3 * (b1 - 2 * r1) / 6 + t * (b1 - 2 * r1) / 2 * (h1 ** 2 + t ** 2)
-    term_Ix3 = t * (a1 - r1) ** 3 / 6 + t * (a1 - r1) / 2 * (h1 - t - a1 - r1) ** 2
-    term_Ix4 = math.pi / 2 * t * r1 ** 3 * (1 - 8 / math.pi ** 2)
-    term_Ix5 = math.pi * t * r1 * (
-        2 * r1 ** 2 * (1 - 2 / math.pi) ** 2
-        - 2 * r1 * (1 - 2 / math.pi) * t
-        + (h1 ** 2 + t ** 2) / 2
-    )
-    Ix = term_Ix1 + term_Ix2 + term_Ix3 + term_Ix4 + term_Ix5
+    # 3. 对 x 轴（水平对称轴）的惯性矩 Ix（使用新方法，误差更小）
+    # 圆弧段基础常数
+    a_arc = (math.pi / 2) * r1 * t
+    c_arc = (2 * r1) / math.pi
+    i_arc_self = (math.pi / 8 - 2 / math.pi) * (r1**3) * t
+    y_bar = h1 / 2
     
-    # 4. 对 y 轴（竖直轴）的惯性矩 Iy
+    # 腹板
+    ix_web = (t * (h1 - 2 * r1)**3) / 12
+    # 翼缘（考虑移轴）
+    ix_flanges = 2 * (( (b1 - 2 * r1) * t**3 / 12 ) + (t * (b1 - 2 * r1) * (y_bar)**2))
+    # 卷边（考虑移轴）
+    dist_y_lip = (h1 - a1 - r1) / 2
+    ix_lips = 2 * (( t * (a1 - r1)**3 / 12 ) + (t * (a1 - r1) * dist_y_lip**2))
+    # 圆弧（考虑移轴）
+    dist_y_arc = h1 / 2 - r1 + c_arc
+    ix_arcs = 4 * (i_arc_self + a_arc * dist_y_arc**2)
+    
+    Ix = ix_web + ix_flanges + ix_lips + ix_arcs
+    
+    # 4. 对 y 轴（竖直轴）的惯性矩 Iy（保持旧方法，误差更小）
     # 先计算对腹板中心线（x=0）的惯性矩 Iy0
     term_Iy0_1 = t ** 3 / 12 * (h1 - 2 * r1)
     term_Iy0_2 = 2 * t * (b1 - 2 * r1) * (b1 ** 2 / 4 + (b1 - 2 * r1) ** 2 / 12)
