@@ -537,17 +537,16 @@ def inward_lipped_channel_section_precise(h, b, a, t, r=None):
     yc = 0.0
     
     # 3. 对 x 轴（水平对称轴）的惯性矩 Ix
-    term_Ix1 = t * (h1 - 2 * r1) ** 3 / 12
-    term_Ix2 = 2 * t * (b1 - 2 * r1) * t ** 2 / 12
-    term_Ix3 = 2 * t * (a1 - r1) ** 3 / 12
-    term_Ix4 = 4 * t * r1 ** 3 * (math.pi / 4 - 2 / math.pi)
-    term_Ix5 = 2 * t * (b1 - 2 * r1) * (h1 / 2) ** 2
-    term_Ix6 = 2 * t * (a1 - r1) * ((a1 + r1 - h1) / 2) ** 2
-    term_Ix7 = 2 * (math.pi / 2) * t * r1 * (
-        (r1 - 2 * r1 / math.pi - h1 / 2) ** 2
-        + (h1 / 2 + r1 - 2 * r1 / math.pi) ** 2
+    term_Ix1 = t * (h1 - 2 * r1) ** 3 / 12 + t ** 3 / 4 * (h1 - 2 * r1)
+    term_Ix2 = t ** 3 * (b1 - 2 * r1) / 6 + t * (b1 - 2 * r1) / 2 * (h1 ** 2 + t ** 2)
+    term_Ix3 = t * (a1 - r1) ** 3 / 6 + t * (a1 - r1) / 2 * (h1 - t - a1 - r1) ** 2
+    term_Ix4 = math.pi / 2 * t * r1 ** 3 * (1 - 8 / math.pi ** 2)
+    term_Ix5 = math.pi * t * r1 * (
+        2 * r1 ** 2 * (1 - 2 / math.pi) ** 2
+        - 2 * r1 * (1 - 2 / math.pi) * t
+        + (h1 ** 2 + t ** 2) / 2
     )
-    Ix = term_Ix1 + term_Ix2 + term_Ix3 + term_Ix4 + term_Ix5 + term_Ix6 + term_Ix7
+    Ix = term_Ix1 + term_Ix2 + term_Ix3 + term_Ix4 + term_Ix5
     
     # 4. 对 y 轴（竖直轴）的惯性矩 Iy
     # 先计算对腹板中心线（x=0）的惯性矩 Iy0
