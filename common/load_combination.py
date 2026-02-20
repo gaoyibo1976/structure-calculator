@@ -180,66 +180,134 @@ class LoadCombination:
             "note": note
         })
 
+    # ----------------------------------------------------------------------
+    # 规则定义（组合元数据）
+    # ----------------------------------------------------------------------
+
     def _get_basic_rules(self):
         """
-        生成基本组合的规则列表（用于承载能力极限状态）
-
-        每个规则为一个元组：(主导荷载, 伴随荷载列表)
-        注意：伴随荷载中的代码为荷载键名，组合值系数将在计算时自动乘以 psi_c
-
-        基本组合的一般形式：
-            S = γ_G × S_G + γ_Q1 × S_Q1 + Σ(γ_Qi × ψ_ci × S_Qi)
-        其中：
-            - γ_G: 永久荷载分项系数
-            - γ_Q1: 第一可变荷载分项系数（主导荷载）
-            - ψ_ci: 第 i 个可变荷载的组合值系数
-
-        返回:
-            基本组合规则列表
+        生成基本组合的规则列表（每个规则为 (主导荷载, 伴随荷载列表, 基础备注)）
+        注意：伴随荷载中的代码为荷载键名，组合值系数将自动乘以 psi_c
         """
         if self._basic_rules is not None:
             return self._basic_rules
+
         rules = [
-            ('L', []), ('L', ['Wp']), ('L', ['Wn']), ('L', ['Du']),
-            ('S', []), ('S', ['Wp']), ('S', ['Wn']), ('S', ['Du']),
-            ('Wp', []), ('Wp', ['L']), ('Wp', ['S']), ('Wp', ['Du']),
-            ('Wn', []), ('Wn', ['L']), ('Wn', ['S']), ('Wn', ['Du']),
-            ('Du', []), ('Du', ['L']), ('Du', ['S']), ('Du', ['Wp']), ('Du', ['Wn']),
-            ('Mtn', []), ('Fl', []), ('Fl', ['L']), ('Rf', []), ('Rf', ['Fl']),
+            # 活载主导
+            ('L', [], ''),
+            ('L', ['Wp'], ''),
+            ('L', ['Wn'], ''),
+            ('L', ['Du'], ''),
+            
+            # 雪载主导
+            ('S', [], ''),
+            ('S', ['Wp'], ''),
+            ('S', ['Wn'], ''),
+            ('S', ['Du'], ''),
+            
+            # 风荷载主导（Wp）
+            ('Wp', [], ''),
+            ('Wp', ['L'], '（风+活）'),
+            ('Wp', ['S'], '（风+雪）'),
+            ('Wp', ['Du'], '（风+积灰）'),
+            
+            # 风荷载主导（Wn）
+            ('Wn', [], ''),
+            ('Wn', ['L'], '（风+活）'),
+            ('Wn', ['S'], '（风+雪）'),
+            ('Wn', ['Du'], '（风+积灰）'),
+            
+            # 积灰荷载主导
+            ('Du', [], ''),
+            ('Du', ['L'], '（积灰+活）'),
+            ('Du', ['S'], '（积灰+雪）'),
+            ('Du', ['Wp'], '（积灰+风+）'),
+            ('Du', ['Wn'], '（积灰+风-）'),
+            
+            # 检修荷载单独
+            ('Mtn', [], '（检修）'),
+            
+            # 水浮力荷载
+            ('Fl', [], '（水浮）'),
+            ('Fl', ['L'], '（水浮+活）'),
+            
+            # 人防荷载（只与恒、水浮力组合）
+            ('Rf', [], '（人防）'),
+            ('Rf', ['Fl'], '（人防+水浮）'),
         ]
+
+        # 如果允许活载与雪载同时出现，增加相关规则
         if self.combine_LS:
-            rules.extend([('L', ['S']), ('S', ['L']), ('Wp', ['L', 'S']), ('Wn', ['L', 'S'])])
+            # 在活载主导基础上增加伴随雪
+            rules.extend([
+                ('L', ['S'], '（活+雪）'),
+                ('S', ['L'], '（雪+活）'),
+                ('Wp', ['L', 'S'], '（风+活+雪）'),
+                ('Wn', ['L', 'S'], '（风+活+雪）'),
+            ])
+
         self._basic_rules = rules
         return rules
 
     def _get_standard_rules(self):
-        """
-        生成标准组合的规则列表（用于正常使用极限状态）
-
-        标准组合的一般形式：
-            S = S_Gk + S_Q1k + Σ(ψ_ci × S_Qik)
-        其中：
-            - S_Gk: 永久荷载标准值
-            - S_Q1k: 第一可变荷载标准值
-            - ψ_ci: 第 i 个可变荷载的组合值系数
-
-        返回:
-            标准组合规则列表，格式同基本组合
-        """
+        """生成标准组合的规则列表（格式同基本组合）"""
         if self._standard_rules is not None:
             return self._standard_rules
+
         rules = [
-            ('L', []), ('L', ['Wp']), ('L', ['Wn']), ('L', ['Du']),
-            ('S', []), ('S', ['Wp']), ('S', ['Wn']), ('S', ['Du']),
-            ('Wp', []), ('Wp', ['L']), ('Wp', ['S']), ('Wp', ['Du']),
-            ('Wn', []), ('Wn', ['L']), ('Wn', ['S']), ('Wn', ['Du']),
-            ('Du', []), ('Du', ['L']), ('Du', ['S']), ('Du', ['Wp']), ('Du', ['Wn']),
-            ('Mtn', []), ('Fl', []), ('Fl', ['L']),
+            # 活载主导
+            ('L', [], '恒+活'),
+            ('L', ['Wp'], '恒+活+风(Wp)'),
+            ('L', ['Wn'], '恒+活+风(Wn)'),
+            ('L', ['Du'], '恒+活+积灰'),
+            
+            # 雪载主导
+            ('S', [], '恒+雪'),
+            ('S', ['Wp'], '恒+雪+风(Wp)'),
+            ('S', ['Wn'], '恒+雪+风(Wn)'),
+            ('S', ['Du'], '恒+雪+积灰'),
+            
+            # 风荷载主导（Wp）
+            ('Wp', [], '恒+风(Wp)'),
+            ('Wp', ['L'], '恒+风(Wp)+活'),
+            ('Wp', ['S'], '恒+风(Wp)+雪'),
+            ('Wp', ['Du'], '恒+风(Wp)+积灰'),
+            
+            # 风荷载主导（Wn）
+            ('Wn', [], '恒+风(Wn)'),
+            ('Wn', ['L'], '恒+风(Wn)+活'),
+            ('Wn', ['S'], '恒+风(Wn)+雪'),
+            ('Wn', ['Du'], '恒+风(Wn)+积灰'),
+            
+            # 积灰荷载主导
+            ('Du', [], '恒+积灰'),
+            ('Du', ['L'], '恒+积灰+活'),
+            ('Du', ['S'], '恒+积灰+雪'),
+            ('Du', ['Wp'], '恒+积灰+风(Wp)'),
+            ('Du', ['Wn'], '恒+积灰+风(Wn)'),
+            
+            # 检修荷载
+            ('Mtn', [], '恒+检修'),
+            
+            # 水浮力
+            ('Fl', [], '恒+水浮'),
+            ('Fl', ['L'], '恒+水浮+活'),
         ]
+
         if self.combine_LS:
-            rules.extend([('L', ['S']), ('S', ['L']), ('Wp', ['L', 'S']), ('Wn', ['L', 'S'])])
+            rules.extend([
+                ('L', ['S'], '恒+活+雪'),
+                ('S', ['L'], '恒+雪+活'),
+                ('Wp', ['L', 'S'], '恒+风+活+雪'),
+                ('Wn', ['L', 'S'], '恒+风+活+雪'),
+            ])
+
         self._standard_rules = rules
         return rules
+
+    # ----------------------------------------------------------------------
+    # 基本组合（承载能力极限状态）
+    # ----------------------------------------------------------------------
 
     def basic_2012(self):
         """
@@ -274,7 +342,7 @@ class LoadCombination:
         gamma_G_good_2012 = 1.0
         gamma_Q_2012 = 1.4
 
-        for lead, accompanies in rules:
+        for lead, accompanies, note_suffix in rules:
             if self.loads[lead] == 0:
                 continue
             terms = [('D', gamma_G_2012_135)]
@@ -287,11 +355,11 @@ class LoadCombination:
                 else:
                     psi = psi_c.get(acc, 1.0)
                 terms.append((acc, gamma_Q_2012 * psi))
-            note = self._build_note_with_coefs(terms)
+            note = self._build_note_with_coefs(terms) + note_suffix
             self._add_combination(items, combo_id, terms, note)
             combo_id += 1
 
-        for lead, accompanies in rules:
+        for lead, accompanies, note_suffix in rules:
             if self.loads[lead] == 0:
                 continue
             skip = False
@@ -314,11 +382,11 @@ class LoadCombination:
                 else:
                     psi = psi_c.get(acc, 1.0)
                 terms.append((acc, gamma_Q_2012 * psi))
-            note = self._build_note_with_coefs(terms)
+            note = self._build_note_with_coefs(terms) + note_suffix
             self._add_combination(items, combo_id, terms, note)
             combo_id += 1
 
-        for lead, accompanies in rules:
+        for lead, accompanies, note_suffix in rules:
             if self.loads[lead] == 0:
                 continue
             skip = False
@@ -341,7 +409,7 @@ class LoadCombination:
                 else:
                     psi = psi_c.get(acc, 1.0)
                 terms.append((acc, gamma_Q_2012 * psi))
-            note = self._build_note_with_coefs(terms)
+            note = self._build_note_with_coefs(terms) + note_suffix
             self._add_combination(items, combo_id, terms, note)
             combo_id += 1
 
@@ -378,7 +446,7 @@ class LoadCombination:
         psi_c = self.psi_c
 
         for gamma_G, prefix in [(self.gamma_G_bad, "恒载不利"), (self.gamma_G_good, "恒载有利")]:
-            for lead, accompanies in rules:
+            for lead, accompanies, note_suffix in rules:
                 if self.loads[lead] == 0:
                     continue
                 skip = False
@@ -401,7 +469,8 @@ class LoadCombination:
                     else:
                         psi = psi_c.get(acc, 1.0)
                     terms.append((acc, self.gamma_Q * psi))
-                note = self._build_note_with_coefs(terms)
+                note = prefix + note_suffix
+                note = self._build_note_with_coefs(terms) + note_suffix
                 self._add_combination(items, combo_id, terms, note)
                 combo_id += 1
 
@@ -410,6 +479,10 @@ class LoadCombination:
         for item in items:
             item["val"] = round(item["val"] * self.gamma_S, 2)
         return {"list": items, "max": max(items, key=lambda x: x["val"]), "min": min(items, key=lambda x: x["val"])}
+
+    # ----------------------------------------------------------------------
+    # 标准组合（正常使用极限状态）
+    # ----------------------------------------------------------------------
 
     def standard(self):
         """
@@ -429,7 +502,7 @@ class LoadCombination:
         rules = self._get_standard_rules()
         psi_c = self.psi_c
 
-        for lead, accompanies in rules:
+        for lead, accompanies, note in rules:
             if self.loads[lead] == 0:
                 continue
             skip = False
@@ -447,13 +520,16 @@ class LoadCombination:
                 else:
                     psi = psi_c.get(acc, 1.0)
                 terms.append((acc, psi))
-            note = self._build_note_with_coefs(terms)
             self._add_combination(items, combo_id, terms, note)
             combo_id += 1
 
         if not items:
             return {"list": [], "max": None, "min": None}
         return {"list": items, "max": max(items, key=lambda x: x["val"]), "min": min(items, key=lambda x: x["val"])}
+
+    # ----------------------------------------------------------------------
+    # 准永久组合
+    # ----------------------------------------------------------------------
 
     def quasi_permanent(self):
         """
@@ -496,6 +572,10 @@ class LoadCombination:
             self._add_combination(items, f"Q{combo_id}", terms, note)
             combo_id += 1
         return {"list": items}
+
+    # ----------------------------------------------------------------------
+    # 抗火组合（偶然组合示例）
+    # ----------------------------------------------------------------------
 
     def fire_combination(self):
         """
