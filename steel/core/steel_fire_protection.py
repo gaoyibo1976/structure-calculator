@@ -283,7 +283,7 @@ def get_steel_temperature_time_history_standard(
         
         Ts += temperature_rate * time_step  # 更新钢构件温度(℃)
         
-        time_history.append((round(t_min, 2), round(Ts, 1)))  # 记录当前时刻的温度数据
+        time_history.append((round(t_min, 2), round(Ts, 3)))  # 记录当前时刻的温度数据
     
     return time_history
 
@@ -342,16 +342,9 @@ def get_steel_temperature_time_history_high_space(
         
         Ts += temperature_rate * time_step  # 更新钢构件温度(℃)
         
-        time_history.append((round(t_min, 2), round(Ts, 1)))  # 记录当前时刻的温度数据
+        time_history.append((round(t_min, 2), round(Ts, 3)))  # 记录当前时刻的温度数据
     
     return time_history
-
-
-
-
-
-
-
 
 def get_structural_steel_design_strength_at_high_temp(f, Ts):
     """
@@ -371,6 +364,7 @@ def get_structural_steel_design_strength_at_high_temp(f, Ts):
         - 300℃ < Ts ≤ 800℃: 采用三次多项式计算折减系数
         - 800℃ ≤ Ts ≤ 1000℃: 采用线性公式计算折减系数
         - 超出上述范围: 程序终止并提示错误
+        公式来源: GB 51249-2017 《建筑钢结构防火技术规范》 5.1.2-1
     """
     # 根据温度范围计算折减系数η
     if 20 <= Ts <= 300:
@@ -417,9 +411,11 @@ def get_critical_temperature_by_R(R, steel_type='structural'):
     else:
         raise ValueError("钢材类型输入错误，仅支持'structural'或'fire_resistant'")
     
-    # 检查R值是否在有效范围内
-    if R < 0.30 or R > 0.90:
-        raise ValueError("截面强度荷载比R必须在0.30-0.90之间")
+    # 检查R值是否在有效范围内，超出范围时取边界值
+    if R < 0.30:
+        R = 0.30
+    elif R > 0.90:
+        R = 0.90
     
     # 使用线性插值计算临界温度
     critical_temperature = np.interp(R, R_values, Td_values)
@@ -499,9 +495,11 @@ def get_critical_temperature_by_R_prime(R_prime, lambda_fy, steel_type='structur
     else:
         raise ValueError("钢材类型输入错误，仅支持'structural'或'fire_resistant'")
     
-    # 检查R'值是否在有效范围内
-    if R_prime < 0.30 or R_prime > 0.90:
-        raise ValueError("稳定荷载比R'必须在0.30-0.90之间")
+    # 检查R'值是否在有效范围内，超出范围时取边界值
+    if R_prime < 0.30:
+        R_prime = 0.30
+    elif R_prime > 0.90:
+        R_prime = 0.90
     
     # 首先根据R'值进行内插，得到各λ√(fy/235)区间对应的临界温度
     # 提取各列数据
@@ -548,30 +546,44 @@ def get_critical_temperature_by_R_prime(R_prime, lambda_fy, steel_type='structur
     return round(critical_temperature, 1)
 
 
-def get_expanding_coating_equivalent_thermal_resistance(Td, Ts0, t, F_V):
+def get_expanding_coating_equivalent_thermal_resistance(Td, Ts0, tm, Fi_V):
     """
     计算膨胀型防火涂料的等效热阻
     
     参数:
         Td (float): 钢构件的临界温度 (℃)
-        Ts0 (float): 钢构件初始温度 (℃)
-        t (float): 火灾持续时间 (min)
-        F_V (float): 钢构件的截面系数 (m^-1)
+        Ts0 (float): 钢构件初始温度 (℃)，可取20℃
+        tm (float): 钢构件设计耐火极限 (s)
+        Fi_V (float): 钢构件的截面系数 (m^-1)
     
     返回:
         float: 膨胀型防火涂料的等效热阻 (m·℃/W)
     
     公式来源: GB 51249-2017 《建筑钢结构防火技术规范》 7.2.8
-    公式: R_i = (5 × 10^-5) / [( (T_d - T_d0) / t_m + 0.2 )² - 0.044] × (F_i / V)
+    公式: R_i = (5 × 10^-5) / [( (Td - Td0) / tm + 0.2 )² - 0.044] × (Fi_V)
     """
     import math
+    
+    # 参数验证
+    if tm <= 0:
+        raise ValueError("耐火时间tm必须为正数")
+    if Fi_V <= 0:
+        raise ValueError("截面系数Fi_V必须为正数")
+    
+    # 处理Ts0默认值
+    if Ts0 is None:
+        Ts0 = 20
+    
+    # 验证临界温度必须大于初始温度
+    if Td <= Ts0:
+        raise ValueError("临界温度Td必须大于初始温度Ts0")
     
     # 计算分子
     numerator = 5e-5
     
     # 计算分母
     temp_diff = Td - Ts0
-    term = (temp_diff / t) + 0.2
+    term = (temp_diff / tm) + 0.2
     denominator = (term ** 2) - 0.044
     
     # 检查分母是否为正值
@@ -579,7 +591,7 @@ def get_expanding_coating_equivalent_thermal_resistance(Td, Ts0, t, F_V):
         raise ValueError("计算得到的分母为负值或零，请检查输入参数")
     
     # 计算等效热阻
-    Ri = (numerator / denominator) * F_V
+    Ri = (numerator / denominator) * Fi_V
     
     # 确保热阻为正值
     if Ri < 0:
@@ -588,16 +600,16 @@ def get_expanding_coating_equivalent_thermal_resistance(Td, Ts0, t, F_V):
     return Ri
 
 
-def get_non_expanding_coating_equivalent_thermal_resistance(di, Ts, Ts0, t0, F_V):
+def get_non_expanding_coating_equivalent_thermal_resistance(di, Td, Ts0, tm, Fi_V):
     """
     计算非膨胀型防火涂料的等效热阻
     
     参数:
         di (float): 涂料厚度 (m)
-        Ts (float): 钢构件温度 (℃)
+        Td (float): 钢构件温度 (℃)
         Ts0 (float): 钢构件初始温度 (℃)
-        t0 (float): 火灾持续时间 (min)
-        F_V (float): 钢构件的截面系数 (m^-1)
+        tm (float): 火灾持续时间 (s)
+        Fi_V (float): 钢构件的截面系数 (m^-1)
     
     返回:
         float: 非膨胀型防火涂料的等效热阻 (m·℃/W)
@@ -606,17 +618,33 @@ def get_non_expanding_coating_equivalent_thermal_resistance(di, Ts, Ts0, t0, F_V
     """
     import math
     
+    # 参数验证
+    if di <= 0:
+        raise ValueError("涂料厚度di必须为正数")
+    if tm <= 0:
+        raise ValueError("耐火时间tm必须为正数")
+    if Fi_V <= 0:
+        raise ValueError("截面系数Fi_V必须为正数")
+    
+    # 处理Ts0默认值
+    if Ts0 is None:
+        Ts0 = 20
+    
+    # 验证临界温度必须大于初始温度
+    if Td <= Ts0:
+        raise ValueError("临界温度Td必须大于初始温度Ts0")
+    
     # 计算等效热传导系数
-    # 公式: λ_i = d_i / [ (5 × 10^-5) / ((T_s - T_s0)/t_0 + 0.2)^2 - 0.044) * (F_i/V) ]
+    # 公式: λi = di / [ (5 × 10^-5) / ((Td - Ts0)/tm + 0.2)^2 - 0.044) * (Fi_V) ]
     numerator = 5e-5
-    temp_diff = Ts - Ts0
-    term = (temp_diff / t0) + 0.2
+    temp_diff = Td - Ts0
+    term = (temp_diff / tm) + 0.2
     denominator = (term ** 2) - 0.044
     
     if denominator <= 0:
         raise ValueError("计算得到的分母为负值或零，请检查输入参数")
     
-    lam_i_denominator = (numerator / denominator) * F_V
+    lam_i_denominator = (numerator / denominator) * Fi_V
     
     if lam_i_denominator <= 0:
         raise ValueError("计算得到的等效热传导系数分母为负值或零，请检查输入参数")

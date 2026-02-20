@@ -170,11 +170,6 @@ def prepare_calculation_data(df_input):
             result_item["Asc_calc_col"] = section.asc
             
             # 构造计算参数
-            # 如果fyc是"自动"，使用fy的值
-            fyc_value = section.fyc
-            if isinstance(fyc_value, str) and fyc_value.strip() == "自动":
-                fyc_value = section.fy
-            
             param_item = {
                 "sec_num": section.sec_num,
                 "sec_type": section.get_sec_type_text(),
@@ -187,7 +182,7 @@ def prepare_calculation_data(df_input):
                 "flat_errors": [],
                 "calc_params": [
                     section.b, section.h, section.bf, section.hf,
-                    section.fcuk, section.fy, fyc_value,
+                    section.fcuk, section.fy, section.fyc,
                     section.ast, section.as_t,
                     section.asc, section.as_c, section.gamma0
                 ]
@@ -231,17 +226,13 @@ def prepare_calculation_data(df_input):
             fy_value = row.get("受拉钢筋强度设计值", row.get("受拉钢筋设计值fy", 360))
             fyc_value = row.get("受压钢筋强度设计值", row.get("受压钢筋设计值fyc", fy_value))
             
-            # 如果fyc是"自动"，使用fy的值
-            if isinstance(fyc_value, str) and fyc_value.strip() == "自动":
-                fyc_value = fy_value
-            
             # 如果是字符串形式的数值，转换为数值类型
-            if isinstance(fy_value, str) and fy_value.strip() != "自动":
+            if isinstance(fy_value, str):
                 try:
                     fy_value = float(fy_value)
                 except ValueError:
                     pass
-            if isinstance(fyc_value, str) and fyc_value.strip() != "自动":
+            if isinstance(fyc_value, str):
                 try:
                     fyc_value = float(fyc_value)
                 except ValueError:

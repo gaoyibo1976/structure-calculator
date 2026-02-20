@@ -41,6 +41,12 @@ def compare_section(h, b, a, t, r, jgt380_key, gbt50018_key, section_name):
     Wymax_precise = props_precise['Wymax']
     Wymin_precise = props_precise['Wymin']
     q_precise = props_precise['q']
+    It_precise = props_precise['It']
+    Iw_precise = props_precise['Iw']
+    Iy1_precise = props_precise['Iy1']
+    k_precise = props_precise['k']
+    Ww1_precise = props_precise['Ww1']
+    Ww2_precise = props_precise['Ww2']
     
     # JGT 380-2012 标准数据
     props_jgt380 = JGT380_INWARD_LIPPED_CHANNEL_DATA.get(jgt380_key)
@@ -54,6 +60,12 @@ def compare_section(h, b, a, t, r, jgt380_key, gbt50018_key, section_name):
     Wymax_jgt380 = props_jgt380['Wymax'] * 1000 if 'Wymax' in props_jgt380 else None
     Wymin_jgt380 = props_jgt380['Wymin'] * 1000 if 'Wymin' in props_jgt380 else None
     q_jgt380 = props_jgt380['q'] if 'q' in props_jgt380 else None
+    It_jgt380 = props_jgt380['It'] * 10000 if 'It' in props_jgt380 else None
+    Iw_jgt380 = props_jgt380['Iw'] * 1000000 if 'Iw' in props_jgt380 else None
+    Iy1_jgt380 = props_jgt380['Iy1'] * 10000 if 'Iy1' in props_jgt380 else None
+    k_jgt380 = props_jgt380['k'] if 'k' in props_jgt380 else None
+    Ww1_jgt380 = props_jgt380['Ww1'] * 10000 if 'Ww1' in props_jgt380 else None
+    Ww2_jgt380 = props_jgt380['Ww2'] * 10000 if 'Ww2' in props_jgt380 else None
     
     # GBT 50018-2025 标准数据
     props_gbt50018 = GBT50018_INWARD_LIPPED_CHANNEL_DATA.get(gbt50018_key)
@@ -67,6 +79,12 @@ def compare_section(h, b, a, t, r, jgt380_key, gbt50018_key, section_name):
     Wymax_gbt50018 = props_gbt50018['Wymax'] * 1000 if 'Wymax' in props_gbt50018 else None
     Wymin_gbt50018 = props_gbt50018['Wymin'] * 1000 if 'Wymin' in props_gbt50018 else None
     q_gbt50018 = props_gbt50018['q'] if 'q' in props_gbt50018 else None
+    It_gbt50018 = props_gbt50018['It'] * 10000 if 'It' in props_gbt50018 else None
+    Iw_gbt50018 = props_gbt50018['Iw'] * 1000000 if 'Iw' in props_gbt50018 else None
+    Iy1_gbt50018 = props_gbt50018['Iy1'] * 10000 if 'Iy1' in props_gbt50018 else None
+    k_gbt50018 = props_gbt50018['k'] if 'k' in props_gbt50018 else None
+    Ww1_gbt50018 = props_gbt50018['Ww1'] * 10000 if 'Ww1' in props_gbt50018 else None
+    Ww2_gbt50018 = props_gbt50018['Ww2'] * 10000 if 'Ww2' in props_gbt50018 else None
     
     print("\n【截面面积 A】")
     print("-" * 80)
@@ -141,6 +159,54 @@ def compare_section(h, b, a, t, r, jgt380_key, gbt50018_key, section_name):
         print("2. JGT 380    : Wymin = %.1f mm3 (%.2f cm3), 差异: %+.4f%%" % (Wymin_jgt380, props_jgt380['Wymin'], (Wymin_precise - Wymin_jgt380)/Wymin_jgt380*100))
     if Wymin_gbt50018 is not None:
         print("3. GBT 50018   : Wymin = %.1f mm3 (%.2f cm3), 差异: %+.4f%%" % (Wymin_gbt50018, props_gbt50018['Wymin'], (Wymin_precise - Wymin_gbt50018)/Wymin_gbt50018*100))
+    
+    print("\n【抗扭惯性矩 It】")
+    print("-" * 80)
+    print("1. 精确解      : It = %.4f mm4 (%.6f cm4)" % (It_precise, It_precise/10000))
+    if It_jgt380 is not None:
+        print("2. JGT 380    : It = %.4f mm4 (%.6f cm4), 差异: %+.4f%%" % (It_jgt380, props_jgt380['It'], (It_precise - It_jgt380)/It_jgt380*100))
+    if It_gbt50018 is not None:
+        print("3. GBT 50018   : It = %.4f mm4 (%.6f cm4), 差异: %+.4f%%" % (It_gbt50018, props_gbt50018['It'], (It_precise - It_gbt50018)/It_gbt50018*100))
+    
+    print("\n【扇性惯性矩 Iw】")
+    print("-" * 80)
+    print("1. 精确解      : Iw = %.4f mm6 (%.10f cm6)" % (Iw_precise, Iw_precise/1000000))
+    if Iw_jgt380 is not None:
+        print("2. JGT 380    : Iw = %.4f mm6 (%.10f cm6), 差异: %+.4f%%" % (Iw_jgt380, props_jgt380['Iw'], (Iw_precise - Iw_jgt380)/Iw_jgt380*100))
+    if Iw_gbt50018 is not None:
+        print("3. GBT 50018   : Iw = %.4f mm6 (%.10f cm6), 差异: %+.4f%%" % (Iw_gbt50018, props_gbt50018['Iw'], (Iw_precise - Iw_gbt50018)/Iw_gbt50018*100))
+    
+    print("\n【对y1轴惯性矩 Iy1】")
+    print("-" * 80)
+    print("1. 精确解      : Iy1 = %.1f mm4 (%.2f cm4)" % (Iy1_precise, Iy1_precise/10000))
+    if Iy1_jgt380 is not None:
+        print("2. JGT 380    : Iy1 = %.1f mm4 (%.2f cm4), 差异: %+.4f%%" % (Iy1_jgt380, props_jgt380['Iy1'], (Iy1_precise - Iy1_jgt380)/Iy1_jgt380*100))
+    if Iy1_gbt50018 is not None:
+        print("3. GBT 50018   : Iy1 = %.1f mm4 (%.2f cm4), 差异: %+.4f%%" % (Iy1_gbt50018, props_gbt50018['Iy1'], (Iy1_precise - Iy1_gbt50018)/Iy1_gbt50018*100))
+    
+    print("\n【翘曲刚度系数 k】")
+    print("-" * 80)
+    print("1. 精确解      : k = %.6f" % k_precise)
+    if k_jgt380 is not None:
+        print("2. JGT 380    : k = %.6f, 差异: %+.6f" % (k_jgt380, k_precise - k_jgt380))
+    if k_gbt50018 is not None:
+        print("3. GBT 50018   : k = %.6f, 差异: %+.6f" % (k_gbt50018, k_precise - k_gbt50018))
+    
+    print("\n【扇性截面模量 Ww1】")
+    print("-" * 80)
+    print("1. 精确解      : Ww1 = %.4f mm4 (%.6f cm4)" % (Ww1_precise, Ww1_precise/10000))
+    if Ww1_jgt380 is not None:
+        print("2. JGT 380    : Ww1 = %.4f mm4 (%.6f cm4), 差异: %+.4f%%" % (Ww1_jgt380, props_jgt380['Ww1'], (Ww1_precise - Ww1_jgt380)/Ww1_jgt380*100))
+    if Ww1_gbt50018 is not None:
+        print("3. GBT 50018   : Ww1 = %.4f mm4 (%.6f cm4), 差异: %+.4f%%" % (Ww1_gbt50018, props_gbt50018['Ww1'], (Ww1_precise - Ww1_gbt50018)/Ww1_gbt50018*100))
+    
+    print("\n【扇性截面模量 Ww2】")
+    print("-" * 80)
+    print("1. 精确解      : Ww2 = %.4f mm4 (%.6f cm4)" % (Ww2_precise, Ww2_precise/10000))
+    if Ww2_jgt380 is not None:
+        print("2. JGT 380    : Ww2 = %.4f mm4 (%.6f cm4), 差异: %+.4f%%" % (Ww2_jgt380, props_jgt380['Ww2'], (Ww2_precise - Ww2_jgt380)/Ww2_jgt380*100))
+    if Ww2_gbt50018 is not None:
+        print("3. GBT 50018   : Ww2 = %.4f mm4 (%.6f cm4), 差异: %+.4f%%" % (Ww2_gbt50018, props_gbt50018['Ww2'], (Ww2_precise - Ww2_gbt50018)/Ww2_gbt50018*100))
     
     print("\n" + "=" * 80)
 

@@ -11,7 +11,7 @@ import numpy as np
 # 将项目根目录添加到 Python 路径中
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from steel.core.steel_fire_protection import get_steel_temperature_time_history, _get_heat_transfer_no_insulation, _get_heat_transfer_non_expanding, _get_heat_transfer_expanding, get_standard_fire_temperature
+from steel.core.steel_fire_protection import get_steel_temperature_time_history_standard, _get_heat_transfer_no_insulation, _get_heat_transfer_non_expanding, _get_heat_transfer_expanding, get_standard_fire_temperature
 
 print("测试钢构件温度时间历史计算")
 print("=" * 60)
@@ -31,8 +31,8 @@ print("无防火保护钢构件温度随时间变化（纤维类火灾）:")
 # 计算无防火保护时的综合传热系数（使用初始温度）
 alpha_no_insulation = _get_heat_transfer_no_insulation(Tg0 + 100, Ts0)  # 使用一个初始温度差
 
-time_history = get_steel_temperature_time_history(
-    alpha_no_insulation, fire_type='fiber', Tg0=Tg0, F_V=F_V, time_step=time_step, total_time=total_time, Ts0=Ts0
+time_history = get_steel_temperature_time_history_standard(
+    alpha=alpha_no_insulation, fire_type='fiber', Tg0=Tg0, F_V=F_V, time_step=time_step, total_time=total_time, Ts0=Ts0
 )
 
 # 提取时间和温度数据
@@ -59,8 +59,8 @@ print()
 
 # 测试无防火保护钢构件温度随时间变化（烃类火灾）
 print("无防火保护钢构件温度随时间变化（烃类火灾）:")
-time_history = get_steel_temperature_time_history(
-    alpha_no_insulation, fire_type='hydrocarbon', Tg0=Tg0, F_V=F_V, time_step=time_step, total_time=total_time, Ts0=Ts0
+time_history = get_steel_temperature_time_history_standard(
+    alpha=alpha_no_insulation, fire_type='hydrocarbon', Tg0=Tg0, F_V=F_V, time_step=time_step, total_time=total_time, Ts0=Ts0
 )
 
 # 提取时间和温度数据
@@ -94,8 +94,8 @@ specified_alpha = 10.0  # 指定的综合热传递系数 W/(m²·℃)
 # 轻质防火保护层
 print("轻质防火保护层:")
 print(f"   综合传热系数: {specified_alpha:.2f}W/(m²·℃)")
-time_history = get_steel_temperature_time_history(
-    specified_alpha, fire_type='fiber', Tg0=Tg0, F_V=F_V, time_step=time_step, total_time=total_time, Ts0=Ts0
+time_history = get_steel_temperature_time_history_standard(
+    alpha=specified_alpha, fire_type='fiber', Tg0=Tg0, F_V=F_V, time_step=time_step, total_time=total_time, Ts0=Ts0
 )
 
 # 提取时间和温度数据

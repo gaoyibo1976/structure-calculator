@@ -28,7 +28,6 @@ EXCEL_OUTPUT_NAME = "梁抗弯承载力计算结果.xlsx"
 EXCEL_OUTPUT_PATH = os.path.join(OUTPUT_DIR, EXCEL_OUTPUT_NAME)
 GAMMA_RE = 0.75  # 抗震承载力调整系数
 
-<<<<<<< HEAD
 # Excel列定义（输出文件包含23列：18列输入数据+2列计算钢筋面积+3列计算结果）
 OUTPUT_COLS = {
     "sec_num_col": "截面编号",
@@ -86,83 +85,6 @@ COL_MAPPING = {
     "mue_col": 24,  # S列
     "rs_col": 25  # T列
 }
-=======
-def calculate_single_item(item, index, total_count):
-    """
-    计算单个数据项
-    :param item: 计算参数项
-    :param index: 索引
-    :param total_count: 总数量
-    :return: tuple - (x, xb, Mu, M, rs_ratio, report, error_msg)
-    """
-    sec_num = item["sec_num"]
-    # 处理sec_num，避免对非字符串类型调用strip方法
-    if pd.isna(sec_num):
-        sec_num = ""
-    elif not isinstance(sec_num, str):
-        sec_num = str(sec_num)
-    gamma_0 = item["γ0"]
-    M = item["M"]  # 弯矩设计值
-    rebar_pos = item.get('rebar_pos', '梁底')
-    sec_num_display = f"序号：{index + 1}  编号：{sec_num}  截面类型：{item['sec_type']}  受拉钢筋位置：{rebar_pos}"
-    calc_p = item["calc_params"]
-
-    try:
-        # 处理截面类型：支持数字和文本两种形式
-        sec_type = item["sec_type"]
-        is_rect = False
-        is_t = False
-        
-        if sec_type in [1, "1", "矩形"]:
-            is_rect = True
-        elif sec_type in [2, "2", "T形"]:
-            is_t = True
-        
-        if is_rect:
-            rect_calc_p = calc_p[0:2] + calc_p[4:]  # 跳过bf和hf
-            result = beam_rect_fc(*rect_calc_p)
-            x = result[0]
-            xb = result[1]  # 界限受压区高度
-            ξ = result[2]  # 相对受压区高度
-            ξb = result[3]  # 界限相对受压区高度
-            Mu = result[4]
-            # 计算抗力效应比R/S：地震作用组合时使用MuE/M，否则使用Mu/M
-            is_seismic = item["is_seismic"]
-            MuE = Mu / GAMMA_RE
-            rs_ratio = (MuE / M if is_seismic == 1 else Mu / M) if M > 0 else 0
-            # 创建包含M和rs_ratio的扩展结果
-            extended_result = result + (M, rs_ratio)
-            # 将is_seismic和rebar_pos参数传递给报告生成函数
-            report = report_beam_rect_fc(sec_num_display, rect_calc_p, extended_result, is_seismic, rebar_pos=item.get('rebar_pos', '梁底'))
-            return x, xb, ξ, ξb, Mu, M, rs_ratio, report, None
-
-        elif is_t:
-            result = beam_t_fc(*calc_p)
-            x = result[1]
-            xb = result[2]  # 界限受压区高度
-            ξ = result[3]  # 相对受压区高度
-            ξb = result[4]  # 界限相对受压区高度
-            Mu = result[5]
-            # 计算抗力效应比R/S：地震作用组合时使用MuE/M，否则使用Mu/M
-            is_seismic = item["is_seismic"]
-            MuE = Mu / GAMMA_RE
-            rs_ratio = (MuE / M if is_seismic == 1 else Mu / M) if M > 0 else 0
-            # 创建包含M和rs_ratio的扩展结果
-            extended_result = result + (M, rs_ratio)
-            # 将is_seismic和rebar_pos参数传递给报告生成函数
-            report = report_beam_t_fc(sec_num_display, calc_p, extended_result, is_seismic, rebar_pos=item.get('rebar_pos', '梁底'))
-            return x, xb, ξ, ξb, Mu, M, rs_ratio, report, None
-
-        else:
-            error_msg = f"第{index + 1}行：截面类型'{sec_type}'不支持"
-            report = f"【错误】{error_msg}"
-            return 0, 0, 0, 0, 0, 0, 0, report, error_msg
-
-    except Exception as e:
-        error_msg = f"第{index + 1}行：{str(e)}"
-        report = f"【错误】{error_msg}"
-        return 0, 0, 0, 0, 0, 0, 0, report, error_msg
->>>>>>> 4e88e306a9a9c657bcab40f0273ecf88827fdcac
 
 
 def main():

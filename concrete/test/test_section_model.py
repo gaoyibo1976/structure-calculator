@@ -13,7 +13,7 @@ from concrete.models.section import Section
 
 # 测试1: 创建Section对象
 print("测试1: 创建Section对象")
-section = Section()
+section = Section(0)
 section.sec_num = "L-1"
 section.b = 300
 section.h = 600
@@ -60,7 +60,7 @@ data_dict = {
     "箍筋直径dv": 10.0
 }
 
-section2 = Section.from_dict(data_dict)
+section2 = Section.from_dict(data_dict, 1)
 print(f"  截面编号: {section2.sec_num}")
 print(f"  截面类型: {section2.get_sec_type_text()}")
 print(f"  列表文本: {section2.get_list_text()}")
@@ -89,7 +89,7 @@ print()
 
 # 测试5: 地震作用
 print("测试5: 地震作用")
-section3 = Section()
+section3 = Section(2)
 section3.sec_num = "L-3"
 section3.M = 100.0
 section3.Mu = 120.0
