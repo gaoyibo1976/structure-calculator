@@ -463,7 +463,7 @@ def welded_i_section(h, b, tw, tf):
     }
 
 
-def inward_lipped_channel_section_precise(h, b, a, t, r=None):
+def inward_lipped_channel_section_precise(h, b, a, t, r):
     """
     计算向内卷边槽钢截面特性（考虑转角圆弧的精确公式）
     
@@ -472,7 +472,7 @@ def inward_lipped_channel_section_precise(h, b, a, t, r=None):
         b (float): 翼缘宽度 (mm)
         a (float): 卷边高度 (mm)
         t (float): 壁厚 (mm)
-        r (float, optional): 内圆角半径 (mm)，默认为 2*t
+        r (float): 内圆角半径 (mm)，建议最小值为 0.5*t
     
     返回:
         dict: 包含截面特性的字典
@@ -484,8 +484,17 @@ def inward_lipped_channel_section_precise(h, b, a, t, r=None):
             - Wx: 绕x轴截面模量 (mm³)
             - Wymin: 绕y轴的最小截面模量 (mm³)
             - Wymax: 绕y轴的最大截面模量 (mm³)
+            - It: 抗扭惯性矩 (mm⁴)
+            - Iw: 扇性惯性矩 (mm⁶)
+            - Uy: 扇性静矩 (mm⁵)
+            - Iy1: 对平行于y轴的轴的惯性矩 (mm⁴)
+            - k: 翘曲刚度系数
+            - Ww1: 扇性截面模量1 (mm⁴)
+            - Ww2: 扇性截面模量2 (mm⁴)
             - q: 每延米重量 (kg/m)
             - z0: 形心z坐标（以腹板中心线为z=0）(mm)
+            - d: 扇性特性参数 (mm)
+            - e0: 扇心到形心的距离 (mm)
             - yc: 形心y坐标（以截面中心为y=0）(mm)
             - h: 截面高度 (mm)
             - b: 翼缘宽度 (mm)
@@ -508,10 +517,16 @@ def inward_lipped_channel_section_precise(h, b, a, t, r=None):
         raise ValueError(f"壁厚必须大于0，当前输入: {t}")
     
     if r is None:
-        r = 2 * t
+        raise ValueError(f"内圆角半径r不能为空，必须传入有效值")
     
-    if r < 0:
-        raise ValueError(f"内圆角半径不能为负，当前输入: {r}")
+    if r < 0.5 * t:
+        raise ValueError(f"内圆角半径r不能小于 0.5*t，当前输入: r={r}, t={t}, 建议最小值: {0.5*t}")
+    
+    if r > b / 2:
+        raise ValueError(f"内圆角半径r不能大于 b/2，当前输入: r={r}, b={b}, 最大值: {b/2}")
+    
+    if r > a - t / 2:
+        raise ValueError(f"内圆角半径r不能大于 a-t/2，当前输入: r={r}, a={a}, t={t}, 最大值: {a-t/2}")
     
     # 验证各直线段长度为正
     if h <= 2 * r + t:
@@ -580,6 +595,54 @@ def inward_lipped_channel_section_precise(h, b, a, t, r=None):
     # 每延米重量
     q = A * 7850 / 1000000
     
+    # 抗扭惯性矩 It
+    It = (1 / 3) * (h1 + 2 * b1 + 2 * a1) * t ** 3
+    
+    # 扇性特性参数 d
+    term_d = (1 / 4) * b1 * h1 ** 2 + (1 / 2) * a1 * h1 ** 2 - (2 / 3) * a1 ** 3
+    d = b1 * (term_d * t) / Ix
+    
+    # 扇心到形心的距离 e0
+    e0 = d + z0
+    
+    # 扇性静矩 Uy
+    term_uy_part1 = (
+        ((b1 - z0) ** 4) / 2
+        - (z0 ** 4) / 2
+        - (z0 ** 3) * h1
+        + ((b1 - z0) ** 2) * (h1 ** 2) / 4
+        - (z0 ** 2) * (h1 ** 2) / 4
+        - (z0) * (h1 ** 3) / 12
+    )
+    term_uy_part2 = (
+        2 * a1 * ((b1 - z0) ** 3)
+        + 2 * (b1 - z0) * (
+            (a1 ** 3) / 3
+            - (a1 ** 2) * h1 / 2
+            + a1 * (h1 ** 2) / 4
+        )
+    )
+    Uy = t * (term_uy_part1 + term_uy_part2)
+    
+    # 扇性惯性矩 Iw
+    term1 = (d ** 2 * h1 ** 3 * t) / 12
+    term2 = (h1 ** 2 * t / 6) * (d ** 3 + (b1 - d) ** 3)
+    term3_part1 = 3 * h1 ** 2 * (d - b1) ** 2
+    term3_part2 = 6 * h1 * a1 * (d ** 2 - b1 ** 2)
+    term3_part3 = 4 * a1 ** 2 * (d + b1) ** 2
+    term3 = (a1 / 6) * (term3_part1 - term3_part2 + term3_part3) * t
+    Iw = term1 + term2 + term3
+    
+    # 对 y1 轴的惯性矩 Iy1（用于计算翘曲刚度系数 k）
+    Iy1 = Iy0
+    
+    # 翘曲刚度系数 k
+    k = Iy / Iy1
+    
+    # 扇性截面模量 Ww1, Ww2
+    Ww1 = Iw / e0
+    Ww2 = Iw / (b1 - e0)
+    
     return {
         'A': A,
         'Ix': Ix,
@@ -589,8 +652,17 @@ def inward_lipped_channel_section_precise(h, b, a, t, r=None):
         'Wx': Wx,
         'Wymin': Wymin,
         'Wymax': Wymax,
+        'It': It,
+        'Iw': Iw,
+        'Uy': Uy,
+        'Iy1': Iy1,
+        'k': k,
+        'Ww1': Ww1,
+        'Ww2': Ww2,
         'q': q,
         'z0': z0,
+        'd': d,
+        'e0': e0,
         'yc': yc,
         'h': h,
         'b': b,
