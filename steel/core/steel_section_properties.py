@@ -155,10 +155,10 @@ def circular_hollow_section(D: float, t: float) -> Dict:
     # 创建网格，网格大小为壁厚的 1/2
     geom.create_mesh(mesh_sizes=[t / 2])
     sec = Section(geometry=geom)
-    # 计算各项特性
-    sec.calculate_geometric_properties()
-    sec.calculate_plastic_properties()
-    sec.calculate_warping_properties()
+    # 计算截面特性
+    sec.calculate_geometric_properties()   # 几何特性：面积、形心、惯性矩、回转半径等
+    sec.calculate_plastic_properties()     # 塑性特性：塑性截面模量等
+    sec.calculate_warping_properties()     # 翘曲特性：扭转常数、翘曲常数等
 
     # 获取基本几何特性
     A = sec.get_area()
@@ -256,10 +256,10 @@ def inward_lipped_channel_section(
     geom = cee_section(d=h, b=b, l=a, t=t, r_out=r_out, n_r=8)
     geom.create_mesh(mesh_sizes=0)
     sec = Section(geometry=geom)
-    # 计算各项特性
-    sec.calculate_geometric_properties()
-    sec.calculate_plastic_properties()
-    sec.calculate_warping_properties()
+    # 计算截面特性
+    sec.calculate_geometric_properties()   # 几何特性：面积、形心、惯性矩、回转半径等
+    sec.calculate_plastic_properties()     # 塑性特性：塑性截面模量等
+    sec.calculate_warping_properties()     # 翘曲特性：扭转常数、翘曲常数等
 
     # 获取基本几何特性
     A = sec.get_area()
@@ -385,10 +385,10 @@ def welded_i_section(h: float, b: float, tw: float, tf: float) -> Dict:
     # 创建网格，网格大小为最小壁厚的 1/2
     geom.create_mesh(mesh_sizes=[min(tw, tf) / 2])
     sec = Section(geometry=geom)
-    # 计算各项特性
-    sec.calculate_geometric_properties()
-    sec.calculate_plastic_properties()
-    sec.calculate_warping_properties()
+    # 计算截面特性
+    sec.calculate_geometric_properties()   # 几何特性：面积、形心、惯性矩、回转半径等
+    sec.calculate_plastic_properties()     # 塑性特性：塑性截面模量等
+    sec.calculate_warping_properties()     # 翘曲特性：扭转常数、翘曲常数等
 
     # 获取基本几何特性
     A = sec.get_area()
