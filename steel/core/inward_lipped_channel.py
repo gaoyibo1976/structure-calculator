@@ -133,17 +133,49 @@ def inward_lipped_channel_section(
     # 计算翘曲截面模量 Ww1 和 Ww2
     Ww1 = None
     Ww2 = None
+    Uy = None
     
     # 使用 sectionproperties 计算，并加上经验修正系数 1/3.3
     # 说明：
     # - 教材要求扇性坐标以剪心为极点
-    # - sectionproperties 的 omega 以形心为极点，且值约为标准值的3.36倍
+    # - sectionproperties 的 omega 以形心为极点（源代码第 429 行明确说明），且值约为标准值的3.36倍
     # - 使用经验修正系数 1/3.3 后，Ww1 与标准数据误差仅约 +0.41%
     if gamma and gamma > 0 and hasattr(sec.section_props, 'omega'):
         import numpy as np
         omega = np.array(sec.section_props.omega)
         tol = 1e-6  # 忽略接近零的值
         correction_factor = 1.0 / 3.3
+        
+        # 计算翘曲静矩 Uy（扇性静矩）：Uy = ∫ω dA
+        # 首先获取网格单元
+        if hasattr(geom.mesh, 'vertices'):
+            nodes = np.array(geom.mesh.vertices)
+            elements = np.array(geom.mesh.elements)
+        else:
+            nodes = np.array(geom.mesh["vertices"])
+            elements = np.array(geom.mesh["triangles"])
+        
+        # 计算三角形面积
+        def triangle_area(p1, p2, p3):
+            p1_3d = np.array([p1[0], p1[1], 0.0])
+            p2_3d = np.array([p2[0], p2[1], 0.0])
+            p3_3d = np.array([p3[0], p3[1], 0.0])
+            return 0.5 * np.abs(np.cross(p2_3d - p1_3d, p3_3d - p1_3d)[2])
+        
+        # 计算积分 ∫ω dA
+        total_integral = 0.0
+        for elem in elements:
+            if len(elem) >= 3:
+                i1, i2, i3 = elem[0], elem[1], elem[2]
+                p1 = nodes[i1]
+                p2 = nodes[i2]
+                p3 = nodes[i3]
+                area_elem = triangle_area(p1, p2, p3)
+                omega_elem_center = (omega[i1] + omega[i2] + omega[i3]) / 3.0
+                integral_elem = omega_elem_center * area_elem
+                total_integral += integral_elem
+        
+        Uy = total_integral  # 翘曲静矩（扇性静矩）
 
         # 分别提取正负扇性坐标
         pos = omega[omega > tol]
@@ -169,10 +201,10 @@ def inward_lipped_channel_section(
         "Wx": min(zx_p, zx_m), "Wymin": min(zy_p, zy_m), "Wymax": max(zy_p, zy_m),
         "It": J, "Iw": gamma, "q": q, "xc": xc, "yc": yc, "z0": xc,
         "F_V": F_V, "Iy1": Iy1, "x1_se": x1_se, "y2_se": y2_se, "e0": e0, "k": k,
-        "Ww1": Ww1, "Ww2": Ww2,
+        "Ww1": Ww1, "Ww2": Ww2, "Uy": Uy,
         "h": h, "b": b, "a": a, "t": t, "r_out": r_out, "d": xc,
         "Zx": min(Zx_p, Zx_m), "Zy": min(Zy_p, Zy_m), "Sx": Sx, "Sy": Sy,
-        "Uy": gamma, "geometry": geom, "section": sec,
+        "geometry": geom, "section": sec,
     }
 
 
@@ -204,6 +236,8 @@ def print_inward_lipped_channel_section(
     print(f"z0={p['z0']/L:.4f} {u}  x1_se={p['x1_se']/L:.4f} {u}  y2_se={p['y2_se']/L:.4f} {u}  e0={p['e0']/L:.4f} {u}  It={p['It']/I:.6f} {u}⁴  Iw={p['Iw']/(I*A):.4f} {u}⁶")
     if p.get("Ww1") is not None and p.get("Ww2") is not None:
         print(f"Ww1={p['Ww1']/I:.4f} {u}⁴  Ww2={p['Ww2']/I:.4f} {u}⁴", end="  ")
+    if p.get("Uy") is not None:
+        print(f"Uy={p['Uy']/(I*L):.4f} {u}⁵", end="  ")
     if p.get("k") is not None:
         print(f"k={p['k']:.6f} cm⁻¹", end="")
         print()

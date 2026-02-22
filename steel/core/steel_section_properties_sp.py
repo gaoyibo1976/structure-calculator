@@ -8,7 +8,6 @@
 import math
 from typing import Dict, Optional, Tuple
 
-
 try:
     import sectionproperties as sp
     from sectionproperties.analysis import Section
@@ -20,6 +19,16 @@ try:
     SECTIONPROPERTIES_AVAILABLE = True
 except ImportError:
     SECTIONPROPERTIES_AVAILABLE = False
+
+
+try:
+    import matplotlib
+    matplotlib.use('TkAgg')
+    import matplotlib.pyplot as plt
+    plt.rcParams['font.sans-serif'] = ['SimHei']
+    MATPLOTLIB_AVAILABLE = True
+except ImportError:
+    MATPLOTLIB_AVAILABLE = False
 
 
 def c_channel_section_sp(
@@ -385,6 +394,12 @@ def plot_section_sp(
             "请运行: pip install sectionproperties"
         )
     
+    if not MATPLOTLIB_AVAILABLE:
+        raise ImportError(
+            "需要安装matplotlib库才能使用此功能。\n"
+            "请运行: pip install matplotlib"
+        )
+    
     geom = props.get("geometry")
     if geom:
         geom.plot_geometry(title=title)
@@ -396,7 +411,6 @@ def plot_section_sp(
             raise ValueError("props字典中没有找到geometry对象")
     
     if show:
-        import matplotlib.pyplot as plt
         plt.show()
 
 
