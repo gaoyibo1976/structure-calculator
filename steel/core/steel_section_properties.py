@@ -187,9 +187,9 @@ def inward_lipped_channel_section(
             - q: 线密度 (kg/m)
             - xc, yc: 形心坐标 (mm)
             - z0, d: 剪心到 y 轴的距离 (mm)
-            - x1_se: 剪切中心在主惯性轴1上的坐标 (mm)
-            - y2_se: 剪切中心在主惯性轴2上的坐标 (mm)
-            - e0: 剪切中心 x 坐标 (mm)，x1_se 的别名，用于兼容旧代码
+            - x1_se: 剪切中心在主惯性轴1上的坐标 (mm)（相对于形心）
+            - y2_se: 剪切中心在主惯性轴2上的坐标 (mm)（相对于形心）
+            - e0: 剪切中心相对于腹板边缘的距离 (mm)，用于兼容旧代码
             - Iy1: 对剪心 y 轴的惯性矩 (mm⁴)
             - h, b, a, t, r_out: 几何参数 (mm)
             - geometry: sectionproperties 几何对象
@@ -232,7 +232,7 @@ def inward_lipped_channel_section(
 
     # 获取剪切中心坐标
     x1_se, y2_se = sec.get_sc()  # 剪切中心在主惯性轴上的坐标 (x1_se, y2_se)
-    e0 = x1_se  # e0 是 x1_se 的别名，用于兼容旧代码
+    e0 = x1_se + z0  # e0 是剪心相对于腹板边缘的距离，用于兼容旧代码
 
     # 计算扭转屈曲系数 k = sqrt(G*It/(E*Iw))
     k_mm = math.sqrt(G * J / (E * gamma)) if (J and gamma and gamma > 0) else None
