@@ -187,7 +187,8 @@ def inward_lipped_channel_section(
             - q: 线密度 (kg/m)
             - xc, yc: 形心坐标 (mm)
             - z0, d: 剪心到 y 轴的距离 (mm)
-            - e0: 剪心 x 坐标 (mm)
+            - x1_se: 剪切中心在主惯性轴1上的坐标 (mm)
+            - y2_se: 剪切中心在主惯性轴2上的坐标 (mm)
             - Iy1: 对剪心 y 轴的惯性矩 (mm⁴)
             - h, b, a, t, r_out: 几何参数 (mm)
             - geometry: sectionproperties 几何对象
@@ -228,9 +229,8 @@ def inward_lipped_channel_section(
     q = A * DENSITY_STEEL / 1e6
     F_V = (2 * h + 2 * b + 2 * a) / A * 1000
 
-    # 获取剪心坐标
-    x_se, _ = sec.get_sc()        # 剪心坐标 (x_se, y_se)
-    e0 = x_se
+    # 获取剪切中心坐标
+    x1_se, y2_se = sec.get_sc()  # 剪切中心在主惯性轴上的坐标 (x1_se, y2_se)
 
     # 计算扭转屈曲系数 k = sqrt(G*It/(E*Iw))
     k_mm = math.sqrt(G * J / (E * gamma)) if (J and gamma and gamma > 0) else None
@@ -240,7 +240,7 @@ def inward_lipped_channel_section(
         "A": A, "Ix": Ix, "Iy": Iy, "ix": ix, "iy": iy,
         "Wx": min(zx_p, zx_m), "Wymin": min(zy_p, zy_m), "Wymax": max(zy_p, zy_m),
         "It": J, "Iw": gamma, "q": q, "xc": xc, "yc": yc, "z0": z0,
-        "F_V": F_V, "Iy1": Iy1, "e0": e0, "k": k,
+        "F_V": F_V, "Iy1": Iy1, "x1_se": x1_se, "y2_se": y2_se, "k": k,
         "h": h, "b": b, "a": a, "t": t, "r_out": r_out, "d": z0,
         "Zx": min(Zx_p, Zx_m), "Zy": min(Zy_p, Zy_m), "Sx": Sx, "Sy": Sy,
         "Uy": gamma, "geometry": geom, "section": sec,
@@ -272,13 +272,9 @@ def print_inward_lipped_channel_section(
     print(f"A={p['A']/A:.4f} {u}²  Ix={p['Ix']/I:.4f} {u}⁴  Iy={p['Iy']/I:.4f} {u}⁴")
     print(f"ix={p['ix']/L:.4f} {u}  iy={p['iy']/L:.4f} {u}")
     print(f"Wx={p['Wx']/(A*L):.4f}  Wymin={p['Wymin']/(A*L):.4f}  Wymax={p['Wymax']/(A*L):.4f} {u}³")
-    print(f"z0={p['z0']/L:.4f} {u}  e0={p['e0']/L:.4f} {u}  It={p['It']/I:.6f} {u}⁴  Iw={p['Iw']/(I*A):.4f} {u}⁶")
+    print(f"z0={p['z0']/L:.4f} {u}  x1_se={p['x1_se']/L:.4f} {u}  y2_se={p['y2_se']/L:.4f} {u}  It={p['It']/I:.6f} {u}⁴  Iw={p['Iw']/(I*A):.4f} {u}⁶")
     if p.get("k") is not None:
         print(f"k={p['k']:.6f} cm⁻¹", end="")
-        if p.get("Ww1") is not None:
-            print(f"  Wω1={p['Ww1']/1e4:.4f} {u}⁴", end="")
-        if p.get("Ww2") is not None:
-            print(f"  Wω2={p['Ww2']/1e4:.4f} {u}⁴", end="")
         print()
     print(f"q={p['q']:.4f} kg/m  F_V={p['F_V']:.3f} m⁻¹")
     print("=" * 70)
