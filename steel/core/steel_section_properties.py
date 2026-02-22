@@ -34,6 +34,7 @@ SECTIONPROPERTIES_AVAILABLE = _SP  # 兼容旧引用，指示 sectionproperties 
 
 E = 206000.0  # 钢材弹性模量，单位：MPa
 G = 79000.0   # 钢材剪切模量，单位：MPa
+DENSITY_STEEL = 7850.0  # 钢材密度，单位：kg/m³
 
 
 def _section_require():
@@ -182,7 +183,7 @@ def circular_hollow_section(D: float, t: float) -> Dict:
         "A": A, "Ix": Ix, "Iy": Iy, "ix": ix, "iy": iy,
         "Wx": min(zx_p, zx_m), "Wy": min(zy_p, zy_m),
         "Ip": Ix + Iy, "It": J, "Wt": J / t if t else 0,
-        "q": A * 7850 / 1e6, "xc": xc, "yc": yc, "Av": A,
+        "q": A * DENSITY_STEEL / 1e6, "xc": xc, "yc": yc, "Av": A,
         "F_V": (math.pi * D / A) * 1000,
         "D": D, "t": t, "d": d,
         "Zx": min(Zx_p, Zx_m), "Zy": min(Zy_p, Zy_m),
@@ -281,8 +282,8 @@ def inward_lipped_channel_section(
     z0 = xc
     Iy1 = Iy + A * z0**2
 
-    # 线密度（钢材密度 7850 kg/m³）
-    q = A * 7850 / 1e6
+    # 线密度
+    q = A * DENSITY_STEEL / 1e6
     F_V = (2 * h + 2 * b + 2 * a) / A * 1000
 
     # 获取剪心坐标
@@ -418,7 +419,7 @@ def welded_i_section(h: float, b: float, tw: float, tf: float) -> Dict:
     return {
         "A": A, "Ix": Ix, "Iy": Iy, "ix": ix, "iy": iy,
         "Wx": min(zx_p, zx_m), "Wy": min(zy_p, zy_m),
-        "Ip": Ix + Iy, "It": J, "Wt": Wt, "q": A * 7850 / 1e6,
+        "Ip": Ix + Iy, "It": J, "Wt": Wt, "q": A * DENSITY_STEEL / 1e6,
         "xc": xc, "yc": yc, "Av": Av, "F_V": u / A * 1000,
         "h": h, "b": b, "tw": tw, "tf": tf,
         "Zx": min(Zx_p, Zx_m), "Zy": min(Zy_p, Zy_m), "Sx": Sx, "Sy": Sy,
