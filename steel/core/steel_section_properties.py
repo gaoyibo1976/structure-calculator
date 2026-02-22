@@ -64,63 +64,6 @@ def _scale(unit: str):
     return L, A, I, unit
 
 
-def _get_warping_omega(sec: "Section") -> Optional[List[float]]:
-    """
-    从 Section 对象中获取翘曲函数 ω 在各节点的值
-
-    由于 sectionproperties 不同版本的 API 可能不同，本函数尝试多种方式获取翘曲函数。
-
-    参数：
-        sec: sectionproperties.analysis.Section 对象
-
-    返回：
-        翘曲函数值列表，或 None（如果无法获取）
-    """
-
-    def to_list(v):
-        """内部辅助函数：将值转换为列表，失败返回 None"""
-        if v is None or not hasattr(v, "__len__") or len(v) == 0:
-            return None
-        try:
-            return list(v)
-        except Exception:
-            return None
-
-    # 尝试从 section_props 属性获取
-    sp = getattr(sec, "section_props", None)
-    if sp is not None:
-        # 尝试常见的属性名
-        for name in ("omega", "psi", "warping_function"):
-            o = getattr(sp, name, None)
-            out = to_list(o)
-            if out is not None:
-                return out
-        # 遍历字典查找包含关键字的属性
-        for key, val in getattr(sp, "__dict__", {}).items():
-            if ("omega" in key or "warp" in key or "psi" in key) and val is not None:
-                out = to_list(val)
-                if out is not None:
-                    return out
-
-    # 尝试从 warping_analysis 属性获取
-    wa = getattr(sec, "warping_analysis", None)
-    if wa is not None:
-        # 如果是字典类型
-        if isinstance(wa, dict):
-            for key in ("omega", "psi", "warping"):
-                if key in wa:
-                    out = to_list(wa[key])
-                    if out is not None:
-                        return out
-        # 尝试常见的属性名
-        for name in ("omega", "psi", "warping_values"):
-            o = getattr(wa, name, None)
-            out = to_list(o)
-            if out is not None:
-                return out
-
-    return None
-
 
 # ===== 圆管截面 =====
 def circular_hollow_section(D: float, t: float) -> Dict:
@@ -241,7 +184,6 @@ def inward_lipped_channel_section(
             - It: 圣维南扭转常数 (mm⁴)
             - Iw: 翘曲常数 (mm⁶)
             - k: 扭转屈曲系数 (cm⁻¹)
-            - Ww1, Ww2: 翘曲截面模量 (mm⁴)
             - q: 线密度 (kg/m)
             - xc, yc: 形心坐标 (mm)
             - z0, d: 剪心到 y 轴的距离 (mm)
@@ -294,21 +236,11 @@ def inward_lipped_channel_section(
     k_mm = math.sqrt(G * J / (E * gamma)) if (J and gamma and gamma > 0) else None
     k = (k_mm / 10.0) if k_mm is not None else None  # 单位转换：mm⁻¹ → cm⁻¹
 
-    # 计算翘曲截面模量 Wω1 = Iw/|ω_max|，Wω2 = Iw/|ω_min|
-    Ww1, Ww2 = None, None
-    omega_vals = _get_warping_omega(sec)
-    if omega_vals and gamma and gamma > 0:
-        om_max, om_min = max(omega_vals), min(omega_vals)
-        if abs(om_max) > 1e-12:
-            Ww1 = gamma / abs(om_max)
-        if abs(om_min) > 1e-12:
-            Ww2 = gamma / abs(om_min)
-
     return {
         "A": A, "Ix": Ix, "Iy": Iy, "ix": ix, "iy": iy,
         "Wx": min(zx_p, zx_m), "Wymin": min(zy_p, zy_m), "Wymax": max(zy_p, zy_m),
         "It": J, "Iw": gamma, "q": q, "xc": xc, "yc": yc, "z0": z0,
-        "F_V": F_V, "Iy1": Iy1, "e0": e0, "k": k, "Ww1": Ww1, "Ww2": Ww2,
+        "F_V": F_V, "Iy1": Iy1, "e0": e0, "k": k,
         "h": h, "b": b, "a": a, "t": t, "r_out": r_out, "d": z0,
         "Zx": min(Zx_p, Zx_m), "Zy": min(Zy_p, Zy_m), "Sx": Sx, "Sy": Sy,
         "Uy": gamma, "geometry": geom, "section": sec,
