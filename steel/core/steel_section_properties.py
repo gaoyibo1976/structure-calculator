@@ -1,728 +1,446 @@
 """
 钢构件截面特性计算模块
 
-本模块根据GB 50017-2017《钢结构设计标准》，
-计算各种钢构件的截面特性。
+本模块基于 sectionproperties 库计算常用钢构件的截面几何特性、塑性特性和翘曲特性。
+
+支持的截面类型：
+    - 圆管 (Circular Hollow Section, CHS)
+    - 向内卷边槽钢 (Inward Lipped Channel Section)
+    - 焊接工字钢 (Welded I-Section)
+
+主要计算内容：
+    - 几何特性：面积 A、形心坐标 (xc, yc)、惯性矩 Ix/Iy、回转半径 ix/iy
+    - 截面模量：弹性截面模量 Wx/Wy、塑性截面模量 Zx/Zy
+    - 扭转特性：圣维南扭转常数 It、翘曲常数 Iw
+    - 扭转屈曲系数：k = sqrt(G*It/(E*Iw))
+    - 翘曲截面模量：Wω1 = Iw/|ω_max|，Wω2 = Iw/|ω_min|
 """
 
 import math
+from typing import Dict, List, Optional
+
+try:
+    from sectionproperties.analysis import Section
+    from sectionproperties.pre.library import (
+        circular_hollow_section as sp_chs,
+        cee_section,
+        i_section,
+    )
+    _SP = True
+except ImportError:
+    _SP = False
+
+SECTIONPROPERTIES_AVAILABLE = _SP  # 兼容旧引用，指示 sectionproperties 库是否可用
+
+E = 206000.0  # 钢材弹性模量，单位：MPa
+G = 79000.0   # 钢材剪切模量，单位：MPa
 
 
-def circular_hollow_section(D, t):
+def _section_require():
+    """内部辅助函数：检查 sectionproperties 库是否可用，不可用时抛出 ImportError"""
+    if not _SP:
+        raise ImportError("需要 sectionproperties，请运行: pip install sectionproperties")
+
+
+# ===== 单位换算（打印用） =====
+_UNIT = {
+    "mm": (1, 1, 1),           # 毫米：长度、面积、惯性矩的换算系数均为 1
+    "cm": (10, 100, 10000)    # 厘米：长度×10，面积×100，惯性矩×10000
+}
+
+
+def _scale(unit: str):
     """
-    计算圆管截面特性
-    
-    参数:
-        D (float): 外径 (mm)
-        t (float): 壁厚 (mm)
-    
-    返回:
-        dict: 包含截面特性的字典
-            - A: 截面面积 (mm²)
-            - Ix: 绕x轴惯性矩 (mm⁴)
-            - Iy: 绕y轴惯性矩 (mm⁴)
-            - ix: 绕x轴回转半径 (mm)
-            - iy: 绕y轴回转半径 (mm)
-            - Wx: 绕x轴截面模量 (mm³)
-            - Wy: 绕y轴截面模量 (mm³)
+    内部辅助函数：获取单位换算系数
+
+    参数：
+        unit: 单位名称，支持 "mm" 或 "cm"
+
+    返回：
+        tuple: (长度系数, 面积系数, 惯性矩系数, 单位名称)
+    """
+    L, A, I = _UNIT.get(unit, _UNIT["cm"])
+    return L, A, I, unit
+
+
+def _get_warping_omega(sec: "Section") -> Optional[List[float]]:
+    """
+    从 Section 对象中获取翘曲函数 ω 在各节点的值
+
+    由于 sectionproperties 不同版本的 API 可能不同，本函数尝试多种方式获取翘曲函数。
+
+    参数：
+        sec: sectionproperties.analysis.Section 对象
+
+    返回：
+        翘曲函数值列表，或 None（如果无法获取）
+    """
+
+    def to_list(v):
+        """内部辅助函数：将值转换为列表，失败返回 None"""
+        if v is None or not hasattr(v, "__len__") or len(v) == 0:
+            return None
+        try:
+            return list(v)
+        except Exception:
+            return None
+
+    # 尝试从 section_props 属性获取
+    sp = getattr(sec, "section_props", None)
+    if sp is not None:
+        # 尝试常见的属性名
+        for name in ("omega", "psi", "warping_function"):
+            o = getattr(sp, name, None)
+            out = to_list(o)
+            if out is not None:
+                return out
+        # 遍历字典查找包含关键字的属性
+        for key, val in getattr(sp, "__dict__", {}).items():
+            if ("omega" in key or "warp" in key or "psi" in key) and val is not None:
+                out = to_list(val)
+                if out is not None:
+                    return out
+
+    # 尝试从 warping_analysis 属性获取
+    wa = getattr(sec, "warping_analysis", None)
+    if wa is not None:
+        # 如果是字典类型
+        if isinstance(wa, dict):
+            for key in ("omega", "psi", "warping"):
+                if key in wa:
+                    out = to_list(wa[key])
+                    if out is not None:
+                        return out
+        # 尝试常见的属性名
+        for name in ("omega", "psi", "warping_values"):
+            o = getattr(wa, name, None)
+            out = to_list(o)
+            if out is not None:
+                return out
+
+    return None
+
+
+# ===== 圆管截面 =====
+def circular_hollow_section(D: float, t: float) -> Dict:
+    """
+    计算圆管（CHS）的截面特性
+
+    参数：
+        D: 外径，单位：mm
+        t: 壁厚，单位：mm
+
+    返回：
+        包含截面特性的字典，键包括：
+            - A: 截面积 (mm²)
+            - Ix, Iy: 对 x/y 轴的惯性矩 (mm⁴)
+            - ix, iy: 对 x/y 轴的回转半径 (mm)
+            - Wx, Wy: 弹性截面模量 (mm³)
+            - Zx, Zy: 塑性截面模量 (mm³)
+            - Sx, Sy: 静矩 (mm³)
             - Ip: 极惯性矩 (mm⁴)
-            - It: 抗扭惯性矩 (mm⁴)
-            - Wt: 抗扭截面模量 (mm³)
-            - q: 每延米重量 (kg/m)
-            - xc: 形心x坐标 (mm)
-            - yc: 形心y坐标 (mm)
-            - Av: 剪切面积 (mm²)
-            - F_V: 截面形状系数
-            - D: 外径 (mm)
-            - t: 壁厚 (mm)
-            - d: 内径 (mm)
-    
-    异常:
-        ValueError: 外径或壁厚无效
+            - It: 圣维南扭转常数 (mm⁴)
+            - Wt: 扭转截面模量 (mm³)
+            - Iw: 翘曲常数 (mm⁶)
+            - q: 线密度 (kg/m)
+            - xc, yc: 形心坐标 (mm)
+            - D, t, d: 外径、壁厚、内径 (mm)
+            - geometry: sectionproperties 几何对象
+            - section: sectionproperties Section 对象
     """
-    if D <= 0:
-        raise ValueError(f"外径必须大于0，当前输入: {D}")
-    
-    if t <= 0:
-        raise ValueError(f"壁厚必须大于0，当前输入: {t}")
-    
-    if t >= D / 2:
-        raise ValueError(f"壁厚不能大于或等于外径的一半，当前输入: D={D}, t={t}")
-    
-    d = D - 2 * t
-    
-    A = math.pi * (D ** 2 - d ** 2) / 4
-    Ix = math.pi * (D ** 4 - d ** 4) / 64
-    Iy = Ix
-    ix = math.sqrt(Ix / A)
-    iy = ix
-    Wx = 2 * Ix / D
-    Wy = Wx
-    Ip = 2 * Ix
-    It = Ip
-    Wt = 2 * Ix / t
-    q = A * 7850 / 1000000
-    xc = D / 2
-    yc = D / 2
-    Av = A
-    u = math.pi * D
-    F_V = u / A * 1000
-    
+    _section_require()
+    d = D - 2 * t  # 内径
+    # 创建几何模型，使用 64 个点进行离散
+    geom = sp_chs(d=D, t=t, n=64)
+    # 创建网格，网格大小为壁厚的 1/2
+    geom.create_mesh(mesh_sizes=[t / 2])
+    sec = Section(geometry=geom)
+    # 计算各项特性
+    sec.calculate_geometric_properties()
+    sec.calculate_plastic_properties()
+    sec.calculate_warping_properties()
+
+    # 获取基本几何特性
+    A = sec.get_area()
+    xc, yc = sec.get_c()
+    Ix, Iy, _ = sec.get_ic()
+    # 弹性截面模量（正负方向）
+    zx_p, zx_m, zy_p, zy_m = sec.get_z()
+    # 塑性截面模量（正负方向）
+    Zx_p, Zx_m, Zy_p, Zy_m = sec.get_zp()
+    # 静矩
+    Sx, Sy = sec.get_as()
+    # 扭转特性
+    J = sec.get_j()          # 圣维南扭转常数 It
+    gamma = sec.get_gamma()  # 翘曲常数 Iw
+
+    # 计算回转半径
+    ix = math.sqrt(Ix / A) if A else 0.0
+    iy = math.sqrt(Iy / A) if A else 0.0
+
     return {
-        'A': A,
-        'Ix': Ix,
-        'Iy': Iy,
-        'ix': ix,
-        'iy': iy,
-        'Wx': Wx,
-        'Wy': Wy,
-        'Ip': Ip,
-        'It': It,
-        'Wt': Wt,
-        'q': q,
-        'xc': xc,
-        'yc': yc,
-        'Av': Av,
-        'F_V': F_V,
-        'D': D,
-        't': t,
-        'd': d
+        "A": A, "Ix": Ix, "Iy": Iy, "ix": ix, "iy": iy,
+        "Wx": min(zx_p, zx_m), "Wy": min(zy_p, zy_m),
+        "Ip": Ix + Iy, "It": J, "Wt": J / t if t else 0,
+        "q": A * 7850 / 1e6, "xc": xc, "yc": yc, "Av": A,
+        "F_V": (math.pi * D / A) * 1000,
+        "D": D, "t": t, "d": d,
+        "Zx": min(Zx_p, Zx_m), "Zy": min(Zy_p, Zy_m),
+        "Sx": Sx, "Sy": Sy, "Iw": gamma,
+        "geometry": geom, "section": sec,
     }
 
 
-def print_circular_hollow_section(D, t, unit='cm'):
+def print_circular_hollow_section(D: float, t: float, unit: str = "cm") -> None:
     """
     打印圆管截面特性
-    
-    参数:
-        D (float): 外径 (mm)
-        t (float): 壁厚 (mm)
-        unit (str): 输出单位，可选 'mm' 或 'cm'，默认 'cm'
+
+    参数：
+        D: 外径，单位：mm
+        t: 壁厚，单位：mm
+        unit: 打印时使用的单位，支持 "mm" 或 "cm"，默认 "cm"
     """
-    props = circular_hollow_section(D, t)
-    
-    if unit == 'mm':
-        len_scale = 1
-        area_scale = 1
-        moment_scale = 1
-        unit_str = 'mm'
-    elif unit == 'cm':
-        len_scale = 10
-        area_scale = 100
-        moment_scale = 10000
-        unit_str = 'cm'
-    else:
-        raise ValueError(f"单位无效，可选值为 'mm' 或 'cm'，当前输入: {unit}")
-    
-    print("=" * 60)
-    print("圆管截面特性")
-    print("=" * 60)
-    print(f"外径 D = {D:.1f} mm")
-    print(f"壁厚 t = {t:.1f} mm")
-    print(f"内径 d = {props['d']:.1f} mm")
-    print("-" * 60)
-    print(f"截面面积 A = {props['A']/area_scale:.1f} {unit_str}²")
-    print(f"惯性矩 Ix = {props['Ix']/moment_scale:.1f} {unit_str}⁴")
-    print(f"惯性矩 Iy = {props['Iy']/moment_scale:.1f} {unit_str}⁴")
-    print(f"回转半径 ix = {props['ix']/len_scale:.1f} {unit_str}")
-    print(f"回转半径 iy = {props['iy']/len_scale:.1f} {unit_str}")
-    print(f"截面模量 Wx = {props['Wx']/(area_scale*len_scale):.1f} {unit_str}³")
-    print(f"截面模量 Wy = {props['Wy']/(area_scale*len_scale):.1f} {unit_str}³")
-    print(f"极惯性矩 Ip = {props['Ip']/moment_scale:.1f} {unit_str}⁴")
-    print(f"抗扭惯性矩 It = {props['It']/moment_scale:.1f} {unit_str}⁴")
-    print(f"抗扭截面模量 Wt = {props['Wt']/(area_scale*len_scale):.1f} {unit_str}³")
-    print(f"每延米重量 q = {props['q']:.1f} kg/m")
-    print(f"形心坐标 xc = {props['xc']/len_scale:.1f} {unit_str}")
-    print(f"形心坐标 yc = {props['yc']/len_scale:.1f} {unit_str}")
-    print(f"剪切面积 Av = {props['Av']/area_scale:.1f} {unit_str}²")
-    print(f"截面形状系数 F_V = {props['F_V']:.3f} m⁻¹")
-    print("=" * 60)
+    p = circular_hollow_section(D, t)
+    L, A, I, u = _scale(unit)
+    print("=" * 70)
+    print("圆管截面特性（sectionproperties）")
+    print("=" * 70)
+    print(f"D={D:.1f} mm, t={t:.1f} mm, d={p['d']:.1f} mm")
+    print("-" * 70)
+    print(f"A={p['A']/A:.4f} {u}²  Ix={p['Ix']/I:.4f} {u}⁴  Iy={p['Iy']/I:.4f} {u}⁴")
+    print(f"ix={p['ix']/L:.4f} {u}  iy={p['iy']/L:.4f} {u}")
+    print(f"Wx={p['Wx']/(A*L):.4f} {u}³  Wy={p['Wy']/(A*L):.4f} {u}³")
+    print(f"It={p['It']/I:.6f} {u}⁴  Iw={p['Iw']/(I*A):.4f} {u}⁶  q={p['q']:.4f} kg/m")
+    print("=" * 70)
 
 
-def inward_lipped_channel_section(h, b, a, t):
+# ===== 向内卷边槽钢截面 =====
+def inward_lipped_channel_section(
+    h: float, b: float, a: float, t: float, r_out: Optional[float] = None
+) -> Dict:
     """
-    计算向内卷边槽钢截面特性
-    
-    参数:
-        h (float): 截面高度 (mm)
-        b (float): 翼缘宽度 (mm)
-        a (float): 卷边高度 (mm)
-        t (float): 壁厚 (mm)
-    
-    返回:
-        dict: 包含截面特性的字典
-            - A: 截面面积 (mm²)
-            - Ix: 绕x轴惯性矩 (mm⁴)
-            - Iy: 绕y轴惯性矩 (mm⁴)
-            - ix: 绕x轴回转半径 (mm)
-            - iy: 绕y轴回转半径 (mm)
-            - Wx: 绕x轴截面模量 (mm³)
-            - Wymin: 绕y轴的最小截面模量 (mm³)
-            - Wymax: 绕y轴的最大截面模量 (mm³)
-            - It: 抗扭惯性矩 (mm⁴)
-            - Iw: 扇性惯性矩 (mm⁶)
-            - Uy: 扇性静矩 (mm⁵)
-            - q: 每延米重量 (kg/m)
-            - xc: 形心x坐标 (mm)
-            - yc: 形心y坐标 (mm)
-            - z0: 形心到腹板左边缘的距离 (mm)
-            - d: 扇性特性参数 (mm)
-            - e0: 扇心到形心的距离 (mm)
-            - F_V: 截面形状系数
-            - h: 截面高度 (mm)
-            - b: 翼缘宽度 (mm)
-            - a: 卷边高度 (mm)
-            - t: 壁厚 (mm)
-    
-    公式来源: GB/T 50018-2025 《冷弯型钢结构技术标准》 附录D.2.6、6.2.2
-    
-    异常:
-        ValueError: 参数无效
+    计算向内卷边 C 型钢的截面特性
+
+    参数：
+        h: 截面高度，单位：mm
+        b: 翼缘宽度，单位：mm
+        a: 卷边长度，单位：mm
+        t: 壁厚，单位：mm
+        r_out: 外圆角半径，单位：mm，默认 2.5*t
+
+    返回：
+        包含截面特性的字典，键包括：
+            - A: 截面积 (mm²)
+            - Ix, Iy: 对 x/y 轴的惯性矩 (mm⁴)
+            - ix, iy: 对 x/y 轴的回转半径 (mm)
+            - Wx: x 方向弹性截面模量 (mm³)
+            - Wymin, Wymax: y 方向最小/最大弹性截面模量 (mm³)
+            - Zx, Zy: 塑性截面模量 (mm³)
+            - Sx, Sy: 静矩 (mm³)
+            - It: 圣维南扭转常数 (mm⁴)
+            - Iw: 翘曲常数 (mm⁶)
+            - k: 扭转屈曲系数 (cm⁻¹)
+            - Ww1, Ww2: 翘曲截面模量 (mm⁴)
+            - q: 线密度 (kg/m)
+            - xc, yc: 形心坐标 (mm)
+            - z0, d: 剪心到 y 轴的距离 (mm)
+            - e0: 剪心 x 坐标 (mm)
+            - Iy1: 对剪心 y 轴的惯性矩 (mm⁴)
+            - h, b, a, t, r_out: 几何参数 (mm)
+            - geometry: sectionproperties 几何对象
+            - section: sectionproperties Section 对象
     """
-    if h <= 0:
-        raise ValueError(f"截面高度必须大于0，当前输入: {h}")
-    
-    if b <= 0:
-        raise ValueError(f"翼缘宽度必须大于0，当前输入: {b}")
-    
-    if a <= 0:
-        raise ValueError(f"卷边高度必须大于0，当前输入: {a}")
-    
-    if t <= 0:
-        raise ValueError(f"壁厚必须大于0，当前输入: {t}")
-    
-    if a >= b:
-        raise ValueError(f"卷边高度不能大于或等于翼缘宽度，当前输入: b={b}, a={a}")
-    
-    if t >= b:
-        raise ValueError(f"壁厚不能大于或等于翼缘宽度，当前输入: b={b}, t={t}")
-    
-    if t >= h/2:
-        raise ValueError(f"壁厚不能大于或等于截面高度的一半，当前输入: h={h}, t={t}")
-    
-    if t >= a:
-        raise ValueError(f"壁厚不能大于或等于卷边高度，当前输入: a={a}, t={t}")
-    
-    # 外轮廓尺寸转中线尺寸
-    h1 = h - t
-    b1 = b - t
-    a1 = a - 0.5 * t
-    
-    # 计算截面面积（规范算法）
-    A = (h1 + 2 * b1 + 2 * a1) * t
-        
-    # 公式 (D.2.6-2) 形心到腹板左边缘的距离 z0
-    z0 = b1 * (b1 + 2 * a1) / (h1 + 2 * b1 + 2 * a1)
-    xc = z0  # 形心x坐标
-    yc = h / 2  # 形心y坐标
-    
-    # 公式 (D.2.6-3) 绕x轴惯性矩 Ix
-    Ix = (
-        (1 / 12) * h1 ** 3 * t
-        + (1 / 2) * b1 * h1 ** 2 * t
-        + (1 / 6) * a1 ** 3 * t
-        + (1 / 2) * a1 * (h1 - a1) ** 2 * t
-    )
-    
-    # 公式 (D.2.6-4) 绕y轴惯性矩 Iy（绕形心轴）
-    Iy = (
-        h1 * z0 ** 2 * t
-        + (1 / 6) * b1 ** 3 * t
-        + 2 * b1 * (b1 / 2 - z0) ** 2 * t
-        + 2 * a1 * (b1 - z0) ** 2 * t
-    )
-    
-    # 回转半径计算
-    ix = math.sqrt(Ix / A)
-    iy = math.sqrt(Iy / A)
-    
-    # 截面模量计算
-    Wx = 2 * Ix / h
-    Wymin = min(Iy / z0, Iy / (b1 - z0))  # 绕y轴的最小截面模量
-    Wymax = max(Iy / z0, Iy / (b1 - z0))  # 绕y轴的最大截面模量
-    
-    # 公式 (D.2.6-5) 抗扭惯性矩 It
-    It = (1 / 3) * (h1 + 2 * b1 + 2 * a1) * t ** 3
-    
-    # 公式 (D.2.6-7) 扇性特性参数 d
-    term_d = (1 / 4) * b1 * h1 ** 2 + (1 / 2) * a1 * h1 ** 2 - (2 / 3) * a1 ** 3
-    d = b1 * (term_d * t) / Ix
-    
-    # 公式 (D.2.6-8) 扇心到形心的距离 e0
-    e0 = d + z0
-    
-    # 公式 (D.2.6-9) 扇性静矩 Uy
-    term_uy_part1 = (
-        ((b1 - z0) ** 4) / 2
-        - (z0 ** 4) / 2
-        - (z0 ** 3) * h1
-        + ((b1 - z0) ** 2) * (h1 ** 2) / 4
-        - (z0 ** 2) * (h1 ** 2) / 4
-        - (z0) * (h1 ** 3) / 12
-    )
-    term_uy_part2 = (
-        2 * a1 * ((b1 - z0) ** 3)
-        + 2 * (b1 - z0) * (
-            (a1 ** 3) / 3
-            - (a1 ** 2) * h1 / 2
-            + a1 * (h1 ** 2) / 4
-        )
-    )
-    Uy = t * (term_uy_part1 + term_uy_part2)
-    
-    # 公式 (D.2.6-6) 扇性惯性矩 Iw
-    term1 = (d ** 2 * h1 ** 3 * t) / 12
-    term2 = (h1 ** 2 * t / 6) * (d ** 3 + (b1 - d) ** 3)
-    term3_part1 = 3 * h1 ** 2 * (d - b1) ** 2
-    term3_part2 = 6 * h1 * a1 * (d ** 2 - b1 ** 2)
-    term3_part3 = 4 * a1 ** 2 * (d + b1) ** 2
-    term3 = (a1 / 6) * (term3_part1 - term3_part2 + term3_part3) * t
-    Iw = term1 + term2 + term3
-    
-    # 每延米重量
-    q = A * 7850 / 1000000
-    
-    # 截面形状系数（截面周长/面积）
-    u = 2 * h + 2 * b + 2 * a
-    F_V = u / A * 1000
-    
+    _section_require()
+    r_out = r_out if r_out is not None else 2.5 * t  # 默认圆角半径
+    # 创建 C 型钢几何模型
+    geom = cee_section(d=h, b=b, l=a, t=t, r_out=r_out, n_r=8)
+    geom.create_mesh(mesh_sizes=0)
+    sec = Section(geometry=geom)
+    # 计算各项特性
+    sec.calculate_geometric_properties()
+    sec.calculate_plastic_properties()
+    sec.calculate_warping_properties()
+
+    # 获取基本几何特性
+    A = sec.get_area()
+    xc, yc = sec.get_c()
+    Ix, Iy, _ = sec.get_ic()
+    zx_p, zx_m, zy_p, zy_m = sec.get_z()
+    Zx_p, Zx_m, Zy_p, Zy_m = sec.get_zp()
+    Sx, Sy = sec.get_as()
+    J = sec.get_j()
+    gamma = sec.get_gamma()
+
+    # 计算回转半径
+    ix = math.sqrt(Ix / A) if A else 0.0
+    iy = math.sqrt(Iy / A) if A else 0.0
+
+    # 计算对剪心轴的惯性矩
+    z0 = xc
+    Iy1 = Iy + A * z0**2
+
+    # 线密度（钢材密度 7850 kg/m³）
+    q = A * 7850 / 1e6
+    F_V = (2 * h + 2 * b + 2 * a) / A * 1000
+
+    # 获取剪心坐标
+    x_se, _ = sec.get_sc()
+    e0 = x_se
+
+    # 计算扭转屈曲系数 k = sqrt(G*It/(E*Iw))
+    k_mm = math.sqrt(G * J / (E * gamma)) if (J and gamma and gamma > 0) else None
+    k = (k_mm / 10.0) if k_mm is not None else None  # 单位转换：mm⁻¹ → cm⁻¹
+
+    # 计算翘曲截面模量 Wω1 = Iw/|ω_max|，Wω2 = Iw/|ω_min|
+    Ww1, Ww2 = None, None
+    omega_vals = _get_warping_omega(sec)
+    if omega_vals and gamma and gamma > 0:
+        om_max, om_min = max(omega_vals), min(omega_vals)
+        if abs(om_max) > 1e-12:
+            Ww1 = gamma / abs(om_max)
+        if abs(om_min) > 1e-12:
+            Ww2 = gamma / abs(om_min)
+
     return {
-        'A': A,
-        'Ix': Ix,
-        'Iy': Iy,
-        'ix': ix,
-        'iy': iy,
-        'Wx': Wx,
-        'Wymin': Wymin,
-        'Wymax': Wymax,
-        'It': It,
-        'Iw': Iw,
-        'Uy': Uy,
-        'q': q,
-        'xc': xc,
-        'yc': yc,
-        'z0': z0,
-        'd': d,
-        'e0': e0,
-        'F_V': F_V,
-        'h': h,
-        'b': b,
-        'a': a,
-        't': t
+        "A": A, "Ix": Ix, "Iy": Iy, "ix": ix, "iy": iy,
+        "Wx": min(zx_p, zx_m), "Wymin": min(zy_p, zy_m), "Wymax": max(zy_p, zy_m),
+        "It": J, "Iw": gamma, "q": q, "xc": xc, "yc": yc, "z0": z0,
+        "F_V": F_V, "Iy1": Iy1, "e0": e0, "k": k, "Ww1": Ww1, "Ww2": Ww2,
+        "h": h, "b": b, "a": a, "t": t, "r_out": r_out, "d": z0,
+        "Zx": min(Zx_p, Zx_m), "Zy": min(Zy_p, Zy_m), "Sx": Sx, "Sy": Sy,
+        "Uy": gamma, "geometry": geom, "section": sec,
     }
 
 
-def print_inward_lipped_channel_section(h, b, a, t, unit='cm'):
+def print_inward_lipped_channel_section(
+    h: float, b: float, a: float, t: float,
+    r_out: Optional[float] = None, unit: str = "cm",
+) -> None:
     """
     打印向内卷边槽钢截面特性
-    
-    参数:
-        h (float): 截面高度 (mm)
-        b (float): 翼缘宽度 (mm)
-        a (float): 卷边高度 (mm)
-        t (float): 壁厚 (mm)
-        unit (str): 输出单位，可选 'mm' 或 'cm'，默认 'cm'
+
+    参数：
+        h: 截面高度，单位：mm
+        b: 翼缘宽度，单位：mm
+        a: 卷边长度，单位：mm
+        t: 壁厚，单位：mm
+        r_out: 外圆角半径，单位：mm，默认 2.5*t
+        unit: 打印时使用的单位，支持 "mm" 或 "cm"，默认 "cm"
     """
-    props = inward_lipped_channel_section(h, b, a, t)
-    
-    if unit == 'mm':
-        len_scale = 1
-        area_scale = 1
-        moment_scale = 1
-        unit_str = 'mm'
-    elif unit == 'cm':
-        len_scale = 10
-        area_scale = 100
-        moment_scale = 10000
-        unit_str = 'cm'
-    else:
-        raise ValueError(f"单位无效，可选值为 'mm' 或 'cm'，当前输入: {unit}")
-    
-    print("=" * 60)
-    print("向内卷边槽钢截面特性")
-    print("公式来源: GB/T 50018-2025 附录D.2.6、6.2.2")
-    print("=" * 60)
-    print(f"截面高度 h = {h:.1f} mm")
-    print(f"翼缘宽度 b = {b:.1f} mm")
-    print(f"卷边高度 a = {a:.1f} mm")
-    print(f"壁厚 t = {t:.1f} mm")
-    print("-" * 60)
-    print(f"截面面积 A = {props['A']/area_scale:.2f} {unit_str}²")
-    print(f"惯性矩 Ix = {props['Ix']/moment_scale:.1f} {unit_str}⁴")
-    print(f"惯性矩 Iy = {props['Iy']/moment_scale:.1f} {unit_str}⁴")
-    print(f"回转半径 ix = {props['ix']/len_scale:.1f} {unit_str}")
-    print(f"回转半径 iy = {props['iy']/len_scale:.1f} {unit_str}")
-    print(f"截面模量 Wx = {props['Wx']/(area_scale*len_scale):.1f} {unit_str}³")
-    print(f"截面模量 Wymin (最小值) = {props['Wymin']/(area_scale*len_scale):.1f} {unit_str}³")
-    print(f"截面模量 Wymax (最大值) = {props['Wymax']/(area_scale*len_scale):.1f} {unit_str}³")
-    print(f"抗扭惯性矩 It = {props['It']/moment_scale:.4f} {unit_str}⁴")
-    print(f"扇性惯性矩 Iw = {props['Iw']/(moment_scale*area_scale):.1f} {unit_str}⁶")
-    print(f"扇性静矩 Uy = {props['Uy']/(moment_scale*len_scale):.1f} {unit_str}⁵")
-    print(f"每延米重量 q = {props['q']:.2f} kg/m")
-    print(f"形心坐标 xc = {props['xc']/len_scale:.3f} {unit_str}")
-    print(f"形心坐标 yc = {props['yc']/len_scale:.1f} {unit_str}")
-    print(f"形心到腹板边缘 z0 = {props['z0']/len_scale:.3f} {unit_str}")
-    print(f"扇性参数 d = {props['d']/len_scale:.3f} {unit_str}")
-    print(f"扇心到形心 e0 = {props['e0']/len_scale:.3f} {unit_str}")
-    print(f"截面形状系数 F_V = {props['F_V']:.3f} m⁻¹")
-    print("=" * 60)
+    p = inward_lipped_channel_section(h, b, a, t, r_out=r_out)
+    L, A, I, u = _scale(unit)
+    print("=" * 70)
+    print("向内卷边槽钢截面特性（sectionproperties）")
+    print("=" * 70)
+    print(f"h={p['h']:.1f} b={p['b']:.1f} a={p['a']:.1f} t={p['t']:.1f} r_out={p['r_out']:.1f} mm")
+    print("-" * 70)
+    print(f"A={p['A']/A:.4f} {u}²  Ix={p['Ix']/I:.4f} {u}⁴  Iy={p['Iy']/I:.4f} {u}⁴")
+    print(f"ix={p['ix']/L:.4f} {u}  iy={p['iy']/L:.4f} {u}")
+    print(f"Wx={p['Wx']/(A*L):.4f}  Wymin={p['Wymin']/(A*L):.4f}  Wymax={p['Wymax']/(A*L):.4f} {u}³")
+    print(f"z0={p['z0']/L:.4f} {u}  e0={p['e0']/L:.4f} {u}  It={p['It']/I:.6f} {u}⁴  Iw={p['Iw']/(I*A):.4f} {u}⁶")
+    if p.get("k") is not None:
+        print(f"k={p['k']:.6f} cm⁻¹", end="")
+        if p.get("Ww1") is not None:
+            print(f"  Wω1={p['Ww1']/1e4:.4f} {u}⁴", end="")
+        if p.get("Ww2") is not None:
+            print(f"  Wω2={p['Ww2']/1e4:.4f} {u}⁴", end="")
+        print()
+    print(f"q={p['q']:.4f} kg/m  F_V={p['F_V']:.3f} m⁻¹")
+    print("=" * 70)
 
 
-def welded_i_section(h, b, tw, tf):
+# ===== 焊接工字钢截面 =====
+def welded_i_section(h: float, b: float, tw: float, tf: float) -> Dict:
     """
-    计算焊接工字钢截面特性
-    
-    参数:
-        h (float): 截面高度 (mm)
-        b (float): 翼缘宽度 (mm)
-        tw (float): 腹板厚度 (mm)
-        tf (float): 翼缘厚度 (mm)
-    
-    返回:
-        dict: 包含截面特性的字典
-            - A: 截面面积 (mm²)
-            - Ix: 绕x轴惯性矩 (mm⁴)
-            - Iy: 绕y轴惯性矩 (mm⁴)
-            - ix: 绕x轴回转半径 (mm)
-            - iy: 绕y轴回转半径 (mm)
-            - Wx: 绕x轴截面模量 (mm³)
-            - Wy: 绕y轴截面模量 (mm³)
+    计算焊接工字钢的截面特性
+
+    参数：
+        h: 截面高度，单位：mm
+        b: 翼缘宽度，单位：mm
+        tw: 腹板厚度，单位：mm
+        tf: 翼缘厚度，单位：mm
+
+    返回：
+        包含截面特性的字典，键包括：
+            - A: 截面积 (mm²)
+            - Ix, Iy: 对 x/y 轴的惯性矩 (mm⁴)
+            - ix, iy: 对 x/y 轴的回转半径 (mm)
+            - Wx, Wy: 弹性截面模量 (mm³)
+            - Zx, Zy: 塑性截面模量 (mm³)
+            - Sx, Sy: 静矩 (mm³)
             - Ip: 极惯性矩 (mm⁴)
-            - It: 抗扭惯性矩 (mm⁴)
-            - Wt: 抗扭截面模量 (mm³)
-            - q: 每延米重量 (kg/m)
-            - xc: 形心x坐标 (mm)
-            - yc: 形心y坐标 (mm)
-            - Av: 剪切面积 (mm²)
-            - F_V: 截面形状系数
-            - h: 截面高度 (mm)
-            - b: 翼缘宽度 (mm)
-            - tw: 腹板厚度 (mm)
-            - tf: 翼缘厚度 (mm)
-    
-    异常:
-        ValueError: 参数无效
+            - It: 圣维南扭转常数 (mm⁴)
+            - Wt: 扭转截面模量 (mm³)
+            - Iw: 翘曲常数 (mm⁶)
+            - q: 线密度 (kg/m)
+            - xc, yc: 形心坐标 (mm)
+            - Av: 腹板剪切面积 (mm²)
+            - h, b, tw, tf: 几何参数 (mm)
+            - geometry: sectionproperties 几何对象
+            - section: sectionproperties Section 对象
     """
-    if h <= 0:
-        raise ValueError(f"截面高度必须大于0，当前输入: {h}")
-    
-    if b <= 0:
-        raise ValueError(f"翼缘宽度必须大于0，当前输入: {b}")
-    
-    if tw <= 0:
-        raise ValueError(f"腹板厚度必须大于0，当前输入: {tw}")
-    
-    if tf <= 0:
-        raise ValueError(f"翼缘厚度必须大于0，当前输入: {tf}")
-    
-    if tw >= b:
-        raise ValueError(f"腹板厚度不能大于或等于翼缘宽度，当前输入: b={b}, tw={tw}")
-    
-    if 2 * tf >= h:
-        raise ValueError(f"2倍翼缘厚度不能大于或等于截面高度，当前输入: h={h}, tf={tf}")
-    
-    A = 2 * b * tf + (h - 2 * tf) * tw
-    Ix = (b * h ** 3 - (b - tw) * (h - 2 * tf) ** 3) / 12
-    Iy = (2 * tf * b ** 3 + (h - 2 * tf) * tw ** 3) / 12
-    ix = math.sqrt(Ix / A)
-    iy = math.sqrt(Iy / A)
-    Wx = 2 * Ix / h
-    Wy = 2 * Iy / b
-    Ip = Ix + Iy
-    
-    It = (1 / 3) * (2 * b * tf ** 3 + (h - 2 * tf) * tw ** 3)
-    Wt = It / max(tf, tw)
-    
-    q = A * 7850 / 1000000
-    xc = b / 2
-    yc = h / 2
+    _section_require()
+    # 创建工字钢几何模型，圆角半径 r=0（焊接截面）
+    geom = i_section(d=h, b=b, t_f=tf, t_w=tw, r=0, n_r=8)
+    # 创建网格，网格大小为最小壁厚的 1/2
+    geom.create_mesh(mesh_sizes=[min(tw, tf) / 2])
+    sec = Section(geometry=geom)
+    # 计算各项特性
+    sec.calculate_geometric_properties()
+    sec.calculate_plastic_properties()
+    sec.calculate_warping_properties()
+
+    # 获取基本几何特性
+    A = sec.get_area()
+    xc, yc = sec.get_c()
+    Ix, Iy, _ = sec.get_ic()
+    zx_p, zx_m, zy_p, zy_m = sec.get_z()
+    Zx_p, Zx_m, Zy_p, Zy_m = sec.get_zp()
+    Sx, Sy = sec.get_as()
+    J = sec.get_j()
+    gamma = sec.get_gamma()
+
+    # 计算回转半径
+    ix = math.sqrt(Ix / A) if A else 0.0
+    iy = math.sqrt(Iy / A) if A else 0.0
+
+    # 扭转截面模量
+    Wt = J / max(tf, tw) if J else 0
+    # 腹板剪切面积
     Av = (h - 2 * tf) * tw
+    # 周长
     u = 4 * b + 2 * (h - 2 * tf)
-    F_V = u / A * 1000
-    
+
     return {
-        'A': A,
-        'Ix': Ix,
-        'Iy': Iy,
-        'ix': ix,
-        'iy': iy,
-        'Wx': Wx,
-        'Wy': Wy,
-        'Ip': Ip,
-        'It': It,
-        'Wt': Wt,
-        'q': q,
-        'xc': xc,
-        'yc': yc,
-        'Av': Av,
-        'F_V': F_V,
-        'h': h,
-        'b': b,
-        'tw': tw,
-        'tf': tf
+        "A": A, "Ix": Ix, "Iy": Iy, "ix": ix, "iy": iy,
+        "Wx": min(zx_p, zx_m), "Wy": min(zy_p, zy_m),
+        "Ip": Ix + Iy, "It": J, "Wt": Wt, "q": A * 7850 / 1e6,
+        "xc": xc, "yc": yc, "Av": Av, "F_V": u / A * 1000,
+        "h": h, "b": b, "tw": tw, "tf": tf,
+        "Zx": min(Zx_p, Zx_m), "Zy": min(Zy_p, Zy_m), "Sx": Sx, "Sy": Sy,
+        "Iw": gamma, "geometry": geom, "section": sec,
     }
 
 
-def inward_lipped_channel_section_precise(h, b, a, t, r):
-    """
-    计算向内卷边槽钢截面特性（考虑转角圆弧的精确公式）
-    
-    参数:
-        h (float): 截面高度 (mm)
-        b (float): 翼缘宽度 (mm)
-        a (float): 卷边高度 (mm)
-        t (float): 壁厚 (mm)
-        r (float): 内圆角半径 (mm)，建议最小值为 0.5*t
-    
-    返回:
-        dict: 包含截面特性的字典
-            - A: 截面面积 (mm²)
-            - Ix: 绕x轴惯性矩 (mm⁴)
-            - Iy: 绕y轴惯性矩 (mm⁴)
-            - ix: 绕x轴回转半径 (mm)
-            - iy: 绕y轴回转半径 (mm)
-            - Wx: 绕x轴截面模量 (mm³)
-            - Wymin: 绕y轴的最小截面模量 (mm³)
-            - Wymax: 绕y轴的最大截面模量 (mm³)
-            - It: 抗扭惯性矩 (mm⁴)
-            - Iw: 扇性惯性矩 (mm⁶)
-            - Uy: 扇性静矩 (mm⁵)
-            - Iy1: 对平行于y轴的轴的惯性矩 (mm⁴)
-            - k: 翘曲刚度系数
-            - Ww1: 扇性截面模量1 (mm⁴)
-            - Ww2: 扇性截面模量2 (mm⁴)
-            - q: 每延米重量 (kg/m)
-            - z0: 形心z坐标（以腹板中心线为z=0）(mm)
-            - d: 扇性特性参数 (mm)
-            - e0: 扇心到形心的距离 (mm)
-            - yc: 形心y坐标（以截面中心为y=0）(mm)
-            - h: 截面高度 (mm)
-            - b: 翼缘宽度 (mm)
-            - a: 卷边高度 (mm)
-            - t: 壁厚 (mm)
-            - r: 内圆角半径 (mm)
-    
-    公式来源: 用户提供的精确计算公式
-    """
-    if h <= 0:
-        raise ValueError(f"截面高度必须大于0，当前输入: {h}")
-    
-    if b <= 0:
-        raise ValueError(f"翼缘宽度必须大于0，当前输入: {b}")
-    
-    if a <= 0:
-        raise ValueError(f"卷边高度必须大于0，当前输入: {a}")
-    
-    if t <= 0:
-        raise ValueError(f"壁厚必须大于0，当前输入: {t}")
-    
-    if r is None:
-        raise ValueError(f"内圆角半径r不能为空，必须传入有效值")
-    
-    if r < 0.5 * t:
-        raise ValueError(f"内圆角半径r不能小于 0.5*t，当前输入: r={r}, t={t}, 建议最小值: {0.5*t}")
-    
-    if r > b / 2:
-        raise ValueError(f"内圆角半径r不能大于 b/2，当前输入: r={r}, b={b}, 最大值: {b/2}")
-    
-    if r > a - t / 2:
-        raise ValueError(f"内圆角半径r不能大于 a-t/2，当前输入: r={r}, a={a}, t={t}, 最大值: {a-t/2}")
-    
-    # 验证各直线段长度为正
-    if h <= 2 * r + t:
-        raise ValueError(f"截面高度必须大于 2r+t，当前输入: h={h}, r={r}, t={t}")
-    if b <= 2 * r + t:
-        raise ValueError(f"翼缘宽度必须大于 2r+t，当前输入: b={b}, r={r}, t={t}")
-    if a <= r + t / 2:
-        raise ValueError(f"卷边高度必须大于 r+t/2，当前输入: a={a}, r={r}, t={t}")
-    
-    # 外轮廓尺寸转中线尺寸
-    h1 = h - t
-    b1 = b - t
-    a1 = a - t / 2
-    r1 = r + t / 2
-    
-    # 1. 截面面积 A
-    A = t * (h + 2 * b + 2 * a + (2 * math.pi - 8) * r + (math.pi - 8) * t)
-    
-    # 2. 形心坐标 z0（至腹板中心线的距离，yc=0）
-    numerator_z0 = b1 * (b1 + 2 * a1 + (math.pi - 4) * r1)
-    denominator = h1 + 2 * b1 + 2 * a1 + (2 * math.pi - 8) * r1
-    z0 = numerator_z0 / denominator
-    yc = 0.0
-    
-    # 3. 对 x 轴（水平对称轴）的惯性矩 Ix（使用新方法，误差更小）
-    # 圆弧段基础常数
-    a_arc = (math.pi / 2) * r1 * t
-    c_arc = (2 * r1) / math.pi
-    i_arc_self = (math.pi / 8 - 2 / math.pi) * (r1**3) * t
-    y_bar = h1 / 2
-    
-    # 腹板
-    ix_web = (t * (h1 - 2 * r1)**3) / 12
-    # 翼缘（考虑移轴）
-    ix_flanges = 2 * (( (b1 - 2 * r1) * t**3 / 12 ) + (t * (b1 - 2 * r1) * (y_bar)**2))
-    # 卷边（考虑移轴）
-    dist_y_lip = (h1 - a1 - r1) / 2
-    ix_lips = 2 * (( t * (a1 - r1)**3 / 12 ) + (t * (a1 - r1) * dist_y_lip**2))
-    # 圆弧（考虑移轴）
-    dist_y_arc = h1 / 2 - r1 + c_arc
-    ix_arcs = 4 * (i_arc_self + a_arc * dist_y_arc**2)
-    
-    Ix = ix_web + ix_flanges + ix_lips + ix_arcs
-    
-    # 4. 对 y 轴（竖直轴）的惯性矩 Iy（保持旧方法，误差更小）
-    # 先计算对腹板中心线（x=0）的惯性矩 Iy0
-    term_Iy0_1 = t ** 3 / 12 * (h1 - 2 * r1)
-    term_Iy0_2 = 2 * t * (b1 - 2 * r1) * (b1 ** 2 / 4 + (b1 - 2 * r1) ** 2 / 12)
-    term_Iy0_3 = 2 * t * (a1 - r1) * (b1 ** 2 + t ** 2 / 12)
-    term_Iy0_4 = 2 * t * r1 ** 3 * (3 * math.pi / 4 - 2)
-    term_Iy0_5 = 2 * t * r1 * (math.pi / 2 * (b1 - r1) ** 2 + 2 * (b1 - r1) * r1 + math.pi / 4 * r1 ** 2)
-    Iy0 = term_Iy0_1 + term_Iy0_2 + term_Iy0_3 + term_Iy0_4 + term_Iy0_5
-    Iy = Iy0 - A * z0 ** 2
-    
-    # 5. 回转半径
-    ix = math.sqrt(Ix / A)
-    iy = math.sqrt(Iy / A)
-    
-    # 6. 截面模量
-    Wx = 2 * Ix / h
-    x_max = t / 2 + b - z0
-    x_min = z0 + t / 2
-    Wymax = Iy / x_min
-    Wymin = Iy / x_max
-    
-    # 每延米重量
-    q = A * 7850 / 1000000
-    
-    # 抗扭惯性矩 It
-    It = (1 / 3) * (h1 + 2 * b1 + 2 * a1) * t ** 3
-    
-    # 扇性特性参数 d
-    term_d = (1 / 4) * b1 * h1 ** 2 + (1 / 2) * a1 * h1 ** 2 - (2 / 3) * a1 ** 3
-    d = b1 * (term_d * t) / Ix
-    
-    # 扇心到形心的距离 e0
-    e0 = d + z0
-    
-    # 扇性静矩 Uy
-    term_uy_part1 = (
-        ((b1 - z0) ** 4) / 2
-        - (z0 ** 4) / 2
-        - (z0 ** 3) * h1
-        + ((b1 - z0) ** 2) * (h1 ** 2) / 4
-        - (z0 ** 2) * (h1 ** 2) / 4
-        - (z0) * (h1 ** 3) / 12
-    )
-    term_uy_part2 = (
-        2 * a1 * ((b1 - z0) ** 3)
-        + 2 * (b1 - z0) * (
-            (a1 ** 3) / 3
-            - (a1 ** 2) * h1 / 2
-            + a1 * (h1 ** 2) / 4
-        )
-    )
-    Uy = t * (term_uy_part1 + term_uy_part2)
-    
-    # 扇性惯性矩 Iw
-    term1 = (d ** 2 * h1 ** 3 * t) / 12
-    term2 = (h1 ** 2 * t / 6) * (d ** 3 + (b1 - d) ** 3)
-    term3_part1 = 3 * h1 ** 2 * (d - b1) ** 2
-    term3_part2 = 6 * h1 * a1 * (d ** 2 - b1 ** 2)
-    term3_part3 = 4 * a1 ** 2 * (d + b1) ** 2
-    term3 = (a1 / 6) * (term3_part1 - term3_part2 + term3_part3) * t
-    Iw = term1 + term2 + term3
-    
-    # 对 y1 轴的惯性矩 Iy1（用于计算翘曲刚度系数 k）
-    Iy1 = Iy0
-    
-    # 翘曲刚度系数 k
-    k = Iy / Iy1
-    
-    # 扇性截面模量 Ww1, Ww2
-    Ww1 = Iw / e0
-    Ww2 = Iw / (b1 - e0)
-    
-    return {
-        'A': A,
-        'Ix': Ix,
-        'Iy': Iy,
-        'ix': ix,
-        'iy': iy,
-        'Wx': Wx,
-        'Wymin': Wymin,
-        'Wymax': Wymax,
-        'It': It,
-        'Iw': Iw,
-        'Uy': Uy,
-        'Iy1': Iy1,
-        'k': k,
-        'Ww1': Ww1,
-        'Ww2': Ww2,
-        'q': q,
-        'z0': z0,
-        'd': d,
-        'e0': e0,
-        'yc': yc,
-        'h': h,
-        'b': b,
-        'a': a,
-        't': t,
-        'r': r
-    }
-
-
-
-
-
-def print_welded_i_section(h, b, tw, tf, unit='cm'):
+def print_welded_i_section(h: float, b: float, tw: float, tf: float, unit: str = "cm") -> None:
     """
     打印焊接工字钢截面特性
-    
-    参数:
-        h (float): 截面高度 (mm)
-        b (float): 翼缘宽度 (mm)
-        tw (float): 腹板厚度 (mm)
-        tf (float): 翼缘厚度 (mm)
-        unit (str): 输出单位，可选 'mm' 或 'cm'，默认 'cm'
-    """
-    props = welded_i_section(h, b, tw, tf)
-    
-    if unit == 'mm':
-        len_scale = 1
-        area_scale = 1
-        moment_scale = 1
-        unit_str = 'mm'
-    elif unit == 'cm':
-        len_scale = 10
-        area_scale = 100
-        moment_scale = 10000
-        unit_str = 'cm'
-    else:
-        raise ValueError(f"单位无效，可选值为 'mm' 或 'cm'，当前输入: {unit}")
-    
-    print("=" * 60)
-    print("焊接工字钢截面特性")
-    print("=" * 60)
-    print(f"截面高度 h = {h:.1f} mm")
-    print(f"翼缘宽度 b = {b:.1f} mm")
-    print(f"腹板厚度 tw = {tw:.1f} mm")
-    print(f"翼缘厚度 tf = {tf:.1f} mm")
-    print("-" * 60)
-    print(f"截面面积 A = {props['A']/area_scale:.1f} {unit_str}²")
-    print(f"惯性矩 Ix = {props['Ix']/moment_scale:.1f} {unit_str}⁴")
-    print(f"惯性矩 Iy = {props['Iy']/moment_scale:.1f} {unit_str}⁴")
-    print(f"回转半径 ix = {props['ix']/len_scale:.1f} {unit_str}")
-    print(f"回转半径 iy = {props['iy']/len_scale:.1f} {unit_str}")
-    print(f"截面模量 Wx = {props['Wx']/(area_scale*len_scale):.1f} {unit_str}³")
-    print(f"截面模量 Wy = {props['Wy']/(area_scale*len_scale):.1f} {unit_str}³")
-    print(f"极惯性矩 Ip = {props['Ip']/moment_scale:.1f} {unit_str}⁴")
-    print(f"抗扭惯性矩 It = {props['It']/moment_scale:.1f} {unit_str}⁴")
-    print(f"抗扭截面模量 Wt = {props['Wt']/(area_scale*len_scale):.1f} {unit_str}³")
-    print(f"每延米重量 q = {props['q']:.1f} kg/m")
-    print(f"形心坐标 xc = {props['xc']/len_scale:.1f} {unit_str}")
-    print(f"形心坐标 yc = {props['yc']/len_scale:.1f} {unit_str}")
-    print(f"剪切面积 Av = {props['Av']/area_scale:.1f} {unit_str}²")
-    print(f"截面形状系数 F_V = {props['F_V']:.3f} m⁻¹")
-    print("=" * 60)
 
+    参数：
+        h: 截面高度，单位：mm
+        b: 翼缘宽度，单位：mm
+        tw: 腹板厚度，单位：mm
+        tf: 翼缘厚度，单位：mm
+        unit: 打印时使用的单位，支持 "mm" 或 "cm"，默认 "cm"
+    """
+    p = welded_i_section(h, b, tw, tf)
+    L, A, I, u = _scale(unit)
+    print("=" * 70)
+    print("焊接工字钢截面特性（sectionproperties）")
+    print("=" * 70)
+    print(f"h={p['h']:.1f} b={p['b']:.1f} tw={p['tw']:.1f} tf={p['tf']:.1f} mm")
+    print("-" * 70)
+    print(f"A={p['A']/A:.4f} {u}²  Ix={p['Ix']/I:.4f} {u}⁴  Iy={p['Iy']/I:.4f} {u}⁴")
+    print(f"ix={p['ix']/L:.4f} {u}  iy={p['iy']/L:.4f} {u}")
+    print(f"Wx={p['Wx']/(A*L):.4f}  Wy={p['Wy']/(A*L):.4f} {u}³  It={p['It']/I:.6f} {u}⁴  q={p['q']:.4f} kg/m")
+    print("=" * 70)
