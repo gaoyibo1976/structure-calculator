@@ -190,8 +190,7 @@ def inward_lipped_channel_section(
         upper_half_indices = y_coords >= yc - tol
         omega_n_upper = omega_n[upper_half_indices]
         
-        # 在上半截面中找到不同的极值点
-        # 需要找到两个不同的极值，通常是翼缘端点和卷边端点
+        # 在上半截面找扇性坐标的绝对值，取最大的两个不同值
         omega1 = 0.0
         omega2 = 0.0
         
@@ -199,34 +198,22 @@ def inward_lipped_channel_section(
             valid_omega = omega_n_upper[np.abs(omega_n_upper) > tol]
             
             if len(valid_omega) > 0:
-                # 按绝对值排序
                 abs_omega = np.abs(valid_omega)
-                sorted_by_abs = np.sort(abs_omega)
+                sorted_abs = np.sort(abs_omega)[::-1]  # 从大到小排序
                 
-                if len(sorted_by_abs) >= 2:
-                    omega2 = sorted_by_abs[-1]
-                    
-                    # 尝试找到一个明显不同的极值
-                    # 从后往前找第一个比最大值小一定比例的值
-                    found = False
-                    for i in range(len(sorted_by_abs) - 2, -1, -1):
-                        if sorted_by_abs[i] < omega2 * 0.95:
-                            omega1 = sorted_by_abs[i]
-                            found = True
+                if len(sorted_abs) >= 2:
+                    # 找到两个明显不同的值，跳过接近最大值的（因为网格点之间差异很小）
+                    omega2 = sorted_abs[0]
+                    # 找到第一个与最大值差异超过10%的值
+                    for val in sorted_abs[1:]:
+                        if val < omega2 * 0.9:
+                            omega1 = val
                             break
-                    
-                    # 如果没找到明显不同的，就用第二大的
-                    if not found:
-                        omega1 = sorted_by_abs[-2]
-                elif len(sorted_by_abs) == 1:
-                    omega1 = sorted_by_abs[0]
-                    omega2 = omega1
+                    else:
+                        # 如果找不到差异足够大的，就取第二个
+                        omega1 = sorted_abs[1]
         
-        # 确保 omega1 <= omega2
-        if omega1 > omega2:
-            omega1, omega2 = omega2, omega1
-        
-        # 计算 Ww1 和 Ww2
+        # 计算 Ww1 和 Ww2（Ww1 = Iw/较小|ω|，Ww2 = Iw/较大|ω|）
         if omega1 > 0:
             Ww1 = gamma / omega1
         if omega2 > 0:
