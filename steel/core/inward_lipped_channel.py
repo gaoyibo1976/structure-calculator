@@ -90,7 +90,7 @@ def inward_lipped_channel_section(
     r_out = r_out if r_out is not None else 2.5 * t  # 默认圆角半径
     # 创建 C 型钢几何模型
     geom = cee_section(d=h, b=b, l=a, t=t, r_out=r_out, n_r=8)
-    geom.create_mesh(mesh_sizes=5.0)  # 使用更细的网格提高精度
+    geom.create_mesh(mesh_sizes=1.0)  # 使用更细的网格提高精度
     sec = Section(geometry=geom)
     # 计算截面特性
     sec.calculate_geometric_properties()   # 几何特性：面积、形心、惯性矩、回转半径等
