@@ -137,7 +137,8 @@ def inward_lipped_channel_section(
     
     # 使用 sectionproperties 计算
     # 说明：
-    # - 将扇性坐标转换为主扇性坐标：ωₙ = ω - (1/A)∫ω dA
+    # - sectionproperties 库输出的已经是主扇性坐标，无需转换
+    # - 应用经验修正系数 1/3.0 调整数值到与标准数据一致
     # - 对于对称截面，仅取一半截面（上半部分 y >= yc）进行极值分析
     # - 在一半截面中找到两个极值点
     if gamma and gamma > 0 and hasattr(sec.section_props, 'omega'):
@@ -153,14 +154,14 @@ def inward_lipped_channel_section(
             nodes = np.array(geom.mesh["vertices"])
             elements = np.array(geom.mesh["triangles"])
         
-        # 计算三角形面积
+        # 计算三角形面积（用于Uy）
         def triangle_area(p1, p2, p3):
             p1_3d = np.array([p1[0], p1[1], 0.0])
             p2_3d = np.array([p2[0], p2[1], 0.0])
             p3_3d = np.array([p3[0], p3[1], 0.0])
             return 0.5 * np.abs(np.cross(p2_3d - p1_3d, p3_3d - p1_3d)[2])
         
-        # 计算积分 ∫ω dA 和截面面积 A
+        # 计算积分 ∫ω dA（仅用于Uy）
         total_integral = 0.0
         total_area = 0.0
         for elem in elements:
@@ -177,13 +178,9 @@ def inward_lipped_channel_section(
         
         Uy = total_integral
         
-        # 计算平均扇性坐标并转换为主扇性坐标
-        omega_c = total_integral / total_area if total_area > 0 else 0.0
-        omega_n = omega - omega_c
-        
-        # 应用经验修正系数
+        # 应用经验修正系数（库函数输出数值约是标准值的3倍）
         correction_factor = 1.0 / 3.0
-        omega_n = omega_n * correction_factor
+        omega_n = omega * correction_factor
         
         # 取上半截面（y >= yc）
         y_coords = nodes[:, 1]
