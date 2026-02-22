@@ -262,14 +262,16 @@ def inward_lipped_channel_section(
     sec.calculate_warping_properties()     # 翘曲特性：扭转常数、翘曲常数等
 
     # 获取基本几何特性
-    A = sec.get_area()
-    xc, yc = sec.get_c()
-    Ix, Iy, _ = sec.get_ic()
+    A = sec.get_area()              # 截面积
+    xc, yc = sec.get_c()           # 形心坐标 (xc, yc)
+    Ix, Iy, _ = sec.get_ic()       # 对形心轴的惯性矩 (Ix, Iy)
+    # 弹性截面模量（正负方向：zx_p/zx_m 为 x 方向，zy_p/zy_m 为 y 方向）
     zx_p, zx_m, zy_p, zy_m = sec.get_z()
+    # 塑性截面模量（正负方向：Zx_p/Zx_m 为 x 方向，Zy_p/Zy_m 为 y 方向）
     Zx_p, Zx_m, Zy_p, Zy_m = sec.get_zp()
-    Sx, Sy = sec.get_as()
-    J = sec.get_j()
-    gamma = sec.get_gamma()
+    Sx, Sy = sec.get_as()          # 静矩 (Sx, Sy)
+    J = sec.get_j()                 # 圣维南扭转常数 It
+    gamma = sec.get_gamma()         # 翘曲常数 Iw
 
     # 计算回转半径
     ix = math.sqrt(Ix / A) if A else 0.0
@@ -284,7 +286,7 @@ def inward_lipped_channel_section(
     F_V = (2 * h + 2 * b + 2 * a) / A * 1000
 
     # 获取剪心坐标
-    x_se, _ = sec.get_sc()
+    x_se, _ = sec.get_sc()        # 剪心坐标 (x_se, y_se)
     e0 = x_se
 
     # 计算扭转屈曲系数 k = sqrt(G*It/(E*Iw))
@@ -391,14 +393,16 @@ def welded_i_section(h: float, b: float, tw: float, tf: float) -> Dict:
     sec.calculate_warping_properties()     # 翘曲特性：扭转常数、翘曲常数等
 
     # 获取基本几何特性
-    A = sec.get_area()
-    xc, yc = sec.get_c()
-    Ix, Iy, _ = sec.get_ic()
+    A = sec.get_area()              # 截面积
+    xc, yc = sec.get_c()           # 形心坐标 (xc, yc)
+    Ix, Iy, _ = sec.get_ic()       # 对形心轴的惯性矩 (Ix, Iy)
+    # 弹性截面模量（正负方向：zx_p/zx_m 为 x 方向，zy_p/zy_m 为 y 方向）
     zx_p, zx_m, zy_p, zy_m = sec.get_z()
+    # 塑性截面模量（正负方向：Zx_p/Zx_m 为 x 方向，Zy_p/Zy_m 为 y 方向）
     Zx_p, Zx_m, Zy_p, Zy_m = sec.get_zp()
-    Sx, Sy = sec.get_as()
-    J = sec.get_j()
-    gamma = sec.get_gamma()
+    Sx, Sy = sec.get_as()          # 静矩 (Sx, Sy)
+    J = sec.get_j()                 # 圣维南扭转常数 It
+    gamma = sec.get_gamma()         # 翘曲常数 Iw
 
     # 计算回转半径
     ix = math.sqrt(Ix / A) if A else 0.0
