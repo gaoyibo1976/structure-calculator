@@ -89,7 +89,7 @@ def inward_lipped_channel_section(
     r_out = r_out if r_out is not None else 2.5 * t  # 默认圆角半径
     # 创建 C 型钢几何模型
     geom = cee_section(d=h, b=b, l=a, t=t, r_out=r_out, n_r=8)
-    geom.create_mesh(mesh_sizes=0)
+    geom.create_mesh(mesh_sizes=5.0)  # 使用更细的网格提高精度
     sec = Section(geometry=geom)
     # 计算截面特性
     sec.calculate_geometric_properties()   # 几何特性：面积、形心、惯性矩、回转半径等
@@ -134,25 +134,22 @@ def inward_lipped_channel_section(
     Ww2 = None
     if gamma and gamma > 0 and hasattr(sec.section_props, 'omega'):
         import numpy as np
-        
-        # 从 sectionproperties 获取扇性坐标（单位：mm²）
         omega = np.array(sec.section_props.omega)
-        
-        # 找出最大正扇性坐标和最小负扇性坐标
-        omega_max = np.max(omega)      # 最大正值（或最大值）
-        omega_min = np.min(omega)      # 最小负值（或最小值）
-        
-        # 避免除零，取绝对值
-        abs_max = abs(omega_max)
-        abs_min = abs(omega_min)
         tol = 1e-6  # 忽略接近零的值
-        
-        if abs_max > tol:
-            Ww1 = gamma / abs_max      # 对应最大正翘曲应力的模量
-        if abs_min > tol:
-            Ww2 = gamma / abs_min      # 对应最大负翘曲应力的模量
-        
-        # 如果两者相等或只有单个有效值，可适当调整
+
+        # 分别提取正负扇性坐标
+        pos = omega[omega > tol]
+        neg = omega[omega < -tol]
+
+        if len(pos) > 0:
+            omega_max_pos = np.max(pos)          # 最大正值
+            Ww1 = gamma / omega_max_pos           # 对应最大正翘曲应力
+
+        if len(neg) > 0:
+            omega_min_neg = np.min(neg)           # 最小负值（最负）
+            Ww2 = gamma / abs(omega_min_neg)      # 对应最大负翘曲应力（取绝对值）
+
+        # 若只有一侧有值，则两个模量取相同（仅适用于对称情况，但C型钢不对称，一般不会发生）
         if Ww1 is None and Ww2 is not None:
             Ww1 = Ww2
         elif Ww2 is None and Ww1 is not None:
