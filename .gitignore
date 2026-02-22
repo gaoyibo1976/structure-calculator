@@ -182,8 +182,14 @@ dmypy.json
 
 # Cython debug symbols
 cython_debug/
-<<<<<<< HEAD
-=======
+
+# Debug and visualization files
+visualize_omega.py
+visualize_omega_detailed.py
+compare_textbook_vs_library.py
+omega_distribution.png
+omega_sign_analysis.png
+omega_upper_half.png
 
 # PyCharm
 #  JetBrains specific template is maintained in a separate JetBrains.gitignore that can
@@ -222,4 +228,3 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
->>>>>>> 5d420f63c7aeb9436838ed5f9a59bfdbd511309a
