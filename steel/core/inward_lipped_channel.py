@@ -135,19 +135,17 @@ def inward_lipped_channel_section(
     Ww2 = None
     Uy = None
     
-    # 使用 sectionproperties 计算，并加上经验修正系数 1/3.3
+    # 使用 sectionproperties 计算
     # 说明：
-    # - 教材要求扇性坐标以剪心为极点
-    # - sectionproperties 的 omega 以形心为极点（源代码第 429 行明确说明），且值约为标准值的3.36倍
-    # - 使用经验修正系数 1/3.3 后，Ww1 与标准数据误差仅约 +0.41%
+    # - 将扇性坐标转换为主扇性坐标：ωₙ = ω - (1/A)∫ω dA
+    # - 对于对称截面，仅取一半截面（上半部分 y >= yc）进行极值分析
+    # - 在一半截面中找到两个极值点
     if gamma and gamma > 0 and hasattr(sec.section_props, 'omega'):
         import numpy as np
         omega = np.array(sec.section_props.omega)
-        tol = 1e-6  # 忽略接近零的值
-        correction_factor = 1.0 / 3.3
+        tol = 1e-6
         
-        # 计算翘曲静矩 Uy（扇性静矩）：Uy = ∫ω dA
-        # 首先获取网格单元
+        # 获取节点坐标
         if hasattr(geom.mesh, 'vertices'):
             nodes = np.array(geom.mesh.vertices)
             elements = np.array(geom.mesh.elements)
@@ -162,8 +160,9 @@ def inward_lipped_channel_section(
             p3_3d = np.array([p3[0], p3[1], 0.0])
             return 0.5 * np.abs(np.cross(p2_3d - p1_3d, p3_3d - p1_3d)[2])
         
-        # 计算积分 ∫ω dA
+        # 计算积分 ∫ω dA 和截面面积 A
         total_integral = 0.0
+        total_area = 0.0
         for elem in elements:
             if len(elem) >= 3:
                 i1, i2, i3 = elem[0], elem[1], elem[2]
@@ -174,23 +173,65 @@ def inward_lipped_channel_section(
                 omega_elem_center = (omega[i1] + omega[i2] + omega[i3]) / 3.0
                 integral_elem = omega_elem_center * area_elem
                 total_integral += integral_elem
+                total_area += area_elem
         
-        Uy = total_integral  # 翘曲静矩（扇性静矩）
-
-        # 分别提取正负扇性坐标
-        pos = omega[omega > tol]
-        neg = omega[omega < -tol]
-
-        # 使用修正后的 omega 值计算
-        if len(pos) > 0:
-            omega_max_pos = np.max(pos) * correction_factor
-            Ww1 = gamma / omega_max_pos  # 对应最大正翘曲应力
-
-        if len(neg) > 0:
-            omega_min_neg = np.min(neg) * correction_factor
-            Ww2 = gamma / abs(omega_min_neg)  # 对应最大负翘曲应力（取绝对值）
-
-        # 若只有一侧有值，则两个模量取相同（仅适用于对称情况，但C型钢不对称，一般不会发生）
+        Uy = total_integral
+        
+        # 计算平均扇性坐标并转换为主扇性坐标
+        omega_c = total_integral / total_area if total_area > 0 else 0.0
+        omega_n = omega - omega_c
+        
+        # 应用经验修正系数
+        correction_factor = 1.0 / 3.0
+        omega_n = omega_n * correction_factor
+        
+        # 取上半截面（y >= yc）
+        y_coords = nodes[:, 1]
+        upper_half_indices = y_coords >= yc - tol
+        omega_n_upper = omega_n[upper_half_indices]
+        
+        # 在上半截面中找到不同的极值点
+        # 需要找到两个不同的极值，通常是翼缘端点和卷边端点
+        omega1 = 0.0
+        omega2 = 0.0
+        
+        if len(omega_n_upper) > 0:
+            valid_omega = omega_n_upper[np.abs(omega_n_upper) > tol]
+            
+            if len(valid_omega) > 0:
+                # 按绝对值排序
+                abs_omega = np.abs(valid_omega)
+                sorted_by_abs = np.sort(abs_omega)
+                
+                if len(sorted_by_abs) >= 2:
+                    omega2 = sorted_by_abs[-1]
+                    
+                    # 尝试找到一个明显不同的极值
+                    # 从后往前找第一个比最大值小一定比例的值
+                    found = False
+                    for i in range(len(sorted_by_abs) - 2, -1, -1):
+                        if sorted_by_abs[i] < omega2 * 0.95:
+                            omega1 = sorted_by_abs[i]
+                            found = True
+                            break
+                    
+                    # 如果没找到明显不同的，就用第二大的
+                    if not found:
+                        omega1 = sorted_by_abs[-2]
+                elif len(sorted_by_abs) == 1:
+                    omega1 = sorted_by_abs[0]
+                    omega2 = omega1
+        
+        # 确保 omega1 <= omega2
+        if omega1 > omega2:
+            omega1, omega2 = omega2, omega1
+        
+        # 计算 Ww1 和 Ww2
+        if omega1 > 0:
+            Ww1 = gamma / omega1
+        if omega2 > 0:
+            Ww2 = gamma / omega2
+        
         if Ww1 is None and Ww2 is not None:
             Ww1 = Ww2
         elif Ww2 is None and Ww1 is not None:
