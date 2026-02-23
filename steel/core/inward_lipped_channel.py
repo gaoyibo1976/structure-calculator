@@ -282,3 +282,7 @@ def print_inward_lipped_channel_section(
     print(f"扭转系数 k = {p['k']:.6f} cm⁻¹")
     print(f"F_V = {p['F_V']:.3f} m⁻¹")
     print("=" * 80)
+
+
+if __name__ == "__main__":
+    print_inward_lipped_channel_section(100, 50, 15, 2.0, unit="mm")
