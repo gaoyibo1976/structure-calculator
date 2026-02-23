@@ -19,7 +19,7 @@ except NameError:
     pass
 
 import math
-from typing import Dict, Optional, Tuple
+from typing import Dict, Optional, Tuple, Union, List
 
 try:
     from sectionproperties.analysis import Section
@@ -521,7 +521,7 @@ def inward_lipped_channel_section(
 def print_inward_lipped_channel_section(
     h: float, b: float, a: float, t: float,
     r_out: Optional[float] = None, unit: str = "cm",
-    web_hole: Optional[Dict] = None,
+    web_hole: Optional[Union[Dict, List[Dict]]] = None,
     top_flange_hole: Optional[Dict] = None,
     bottom_flange_hole: Optional[Dict] = None,
     plot: bool = True
@@ -577,13 +577,21 @@ def print_inward_lipped_channel_section(
             plt.rcParams['font.sans-serif'] = ['SimHei']  # 使用黑体显示中文
             plt.rcParams['axes.unicode_minus'] = False  # 解决负号显示问题
             
-            # 调用 plot_geometry() 方法，它返回的是 Axes 对象
-            ax = p["geometry"].plot_geometry()
-            # 使用 set_title() 而不是 suptitle()，因为 suptitle 是 Figure 对象的方法
-            if web_hole or top_flange_hole or bottom_flange_hole:
-                ax.set_title("带孔向内卷边槽钢截面")
+            # 确定使用哪个几何对象来绘制图形
+            has_holes = web_hole or top_flange_hole or bottom_flange_hole
+            if has_holes and 'geometry_n' in p:
+                # 如果有孔洞且存在净截面几何对象，使用净截面几何对象
+                geometry_to_plot = p["geometry_n"]
+                title = "带孔向内卷边槽钢截面"
             else:
-                ax.set_title("向内卷边槽钢截面")
+                # 否则使用毛截面几何对象
+                geometry_to_plot = p["geometry"]
+                title = "向内卷边槽钢截面"
+            
+            # 调用 plot_geometry() 方法，它返回的是 Axes 对象
+            ax = geometry_to_plot.plot_geometry()
+            # 使用 set_title() 而不是 suptitle()，因为 suptitle 是 Figure 对象的方法
+            ax.set_title(title)
             # 获取 Figure 对象并调整布局
             fig = ax.get_figure()
             fig.tight_layout()
@@ -610,7 +618,10 @@ def print_inward_lipped_channel_section(
     
     # 打印孔洞信息
     if web_hole:
-        print(f"腹板孔洞: 起始位置={web_hole['start']:.1f} mm, 长度={web_hole['length']:.1f} mm")
+        # 将单个孔洞转换为列表
+        web_holes = web_hole if isinstance(web_hole, list) else [web_hole]
+        for i, hole_info in enumerate(web_holes):
+            print(f"腹板孔洞 {i+1}: 起始位置={hole_info['start']:.1f} mm, 长度={hole_info['length']:.1f} mm")
     if top_flange_hole:
         print(f"上翼缘孔洞: 起始位置={top_flange_hole['start']:.1f} mm, 长度={top_flange_hole['length']:.1f} mm")
     if bottom_flange_hole:
@@ -682,7 +693,7 @@ if __name__ == "__main__":
             a=15, 
             t=2.0, 
             unit="cm",
-            plot=False
+            plot=True
         )
         
         print("\n" + "=" * 80 + "\n")
@@ -696,7 +707,7 @@ if __name__ == "__main__":
             t=2.0, 
             web_hole={"start": 20, "length": 40},
             unit="cm",
-            plot=False
+            plot=True
         )
         
         print("\n" + "=" * 80 + "\n")
@@ -717,7 +728,7 @@ if __name__ == "__main__":
             top_flange_hole={"start": 10, "length": 20},
             bottom_flange_hole={"start": 10, "length": 20},
             unit="cm",
-            plot=False
+            plot=True
         )
     except Exception as e:
         print(f"测试过程中出错: {e}")
