@@ -704,14 +704,18 @@ if __name__ == "__main__":
         
         print("\n" + "=" * 80 + "\n")
         
-        # 测试用例2：仅腹板带孔
-        print("测试用例2：仅腹板带孔")
+        # 测试用例2：仅腹板带孔（三个孔洞）
+        print("测试用例2：仅腹板带孔（三个孔洞）")
         print_inward_lipped_channel_section(
             h=100, 
             b=50, 
             a=15, 
             t=2.0, 
-            web_hole={"start": 20, "length": 40},
+            web_hole=[
+                {"start": 15, "length": 10},
+                {"start": 45, "length": 20},
+                {"start": 75, "length": 10}
+            ],
             unit="cm",
             plot=True
         )
