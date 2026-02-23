@@ -8,6 +8,16 @@
     - print_inward_lipped_channel_section: 打印 C 型钢的截面特性
 """
 
+import sys
+import os
+try:
+    current_dir = os.path.dirname(__file__)
+    project_root = os.path.dirname(os.path.dirname(current_dir))
+    if project_root not in sys.path:
+        sys.path.insert(0, project_root)
+except NameError:
+    pass
+
 import math
 from typing import Dict, Optional
 
