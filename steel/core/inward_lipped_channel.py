@@ -184,7 +184,7 @@ def _scale(unit: str):
 
 def inward_lipped_channel_section(
     h: float, b: float, a: float, t: float, r_out: Optional[float] = None,
-    web_hole: Optional[Dict] = None,
+    web_hole: Optional[Union[Dict, List[Dict]]] = None,
     top_flange_hole: Optional[Dict] = None,
     bottom_flange_hole: Optional[Dict] = None
 ) -> Dict:
@@ -201,9 +201,10 @@ def inward_lipped_channel_section(
         a: 卷边长度（单位：mm）
         t: 壁厚（单位：mm）
         r_out: 外圆角半径（单位：mm），默认值为 2.5*t
-        web_hole: 腹板孔洞参数，字典格式：{"start": float, "length": float}，
+        web_hole: 腹板孔洞参数，字典格式或字典列表：{"start": float, "length": float}，
                   start 为孔洞起始位置（距离下翼缘的距离，单位：mm），
-                  length 为孔洞长度（单位：mm）
+                  length 为孔洞长度（单位：mm），
+                  支持多个孔洞（传入字典列表）
         top_flange_hole: 上翼缘孔洞参数，字典格式：{"start": float, "length": float}，
                         start 为孔洞起始位置（距离腹板的距离，单位：mm），
                         length 为孔洞长度（单位：mm）
@@ -401,23 +402,28 @@ def inward_lipped_channel_section(
         # 处理腹板孔洞
         if web_hole:
             try:
-                # 计算孔洞的边界坐标
-                x1, y1, x2, y2 = _create_hole(
-                    "web", 
-                    web_hole["start"], 
-                    web_hole["length"], 
-                    t, h, b, a, r_out
-                )
-                print(f"腹板孔洞坐标: ({x1}, {y1}) - ({x2}, {y2})")
+                # 确保web_hole是列表格式
+                web_holes = web_hole if isinstance(web_hole, list) else [web_hole]
                 
-                # 创建孔洞多边形
-                hole = Polygon([(x1, y1), (x2, y1), (x2, y2), (x1, y2)])
-                print(f"孔洞多边形: {hole}")
-                
-                # 从基础几何中减去孔洞
-                print(f"基础几何类型: {type(base_shapely_geom)}")
-                base_shapely_geom = base_shapely_geom.difference(hole)
-                print(f"差集后的几何类型: {type(base_shapely_geom)}")
+                # 遍历处理每个孔洞
+                for i, hole_data in enumerate(web_holes):
+                    # 计算孔洞的边界坐标
+                    x1, y1, x2, y2 = _create_hole(
+                        "web", 
+                        hole_data["start"], 
+                        hole_data["length"], 
+                        t, h, b, a, r_out
+                    )
+                    print(f"腹板孔洞 {i+1} 坐标: ({x1}, {y1}) - ({x2}, {y2})")
+                    
+                    # 创建孔洞多边形
+                    hole = Polygon([(x1, y1), (x2, y1), (x2, y2), (x1, y2)])
+                    print(f"孔洞 {i+1} 多边形: {hole}")
+                    
+                    # 从基础几何中减去孔洞
+                    print(f"基础几何类型: {type(base_shapely_geom)}")
+                    base_shapely_geom = base_shapely_geom.difference(hole)
+                    print(f"差集后的几何类型: {type(base_shapely_geom)}")
             except Exception as e:
                 print(f"处理腹板孔洞时出错: {e}")
                 import traceback
