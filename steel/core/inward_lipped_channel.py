@@ -82,7 +82,7 @@ def inward_lipped_channel_section(
             - z0, d: 剪心到 y 轴的距离 (mm)
             - x1_se: 剪切中心在主惯性轴1上的坐标 (mm)（相对于形心）
             - y2_se: 剪切中心在主惯性轴2上的坐标 (mm)（相对于形心）
-            - e0: 剪心到腹板边缘的距离 (mm)（取正值），用于兼容旧代码
+            - e0: 剪心到形心轴的距离 (mm)（取正值）
             - Iy1: 对剪心 y 轴的惯性矩 (mm⁴)
             - h, b, a, t, r_out: 几何参数 (mm)
             - geometry: sectionproperties 几何对象
