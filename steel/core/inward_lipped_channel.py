@@ -139,8 +139,7 @@ def inward_lipped_channel_section(
     # 说明：
     # - sectionproperties 库输出的已经是主扇性坐标，无需转换
     # - 应用经验修正系数 1/3.0 调整数值到与标准数据一致
-    # - 对于对称截面，仅取一半截面（上半部分 y >= yc）进行极值分析
-    # - 在一半截面中找到两个极值点
+    # - 对于对称截面，在上半截面找扇性坐标的绝对值，取最大的两个不同值
     if gamma and gamma > 0 and hasattr(sec.section_props, 'omega'):
         import numpy as np
         omega = np.array(sec.section_props.omega)
