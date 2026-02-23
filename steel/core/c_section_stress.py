@@ -68,39 +68,32 @@ def calculate_c_section_stress(
 
     # 从截面特性中获取需要的参数
     A = section_props['A']      # 截面面积 (mm²)
-    Ix = section_props['Ix']    # 绕x轴惯性矩 (mm⁴)
-    Iy = section_props['Iy']    # 绕y轴惯性矩 (mm⁴)
-    xc = section_props['xc']    # 形心x坐标 (mm)
-    yc = section_props['yc']    # 形心y坐标 (mm)
-
-    # 计算四个角的坐标（相对于形心坐标系）
-    # 假设坐标系：x轴向右，y轴向上，形心为原点
-    # C型钢截面形状：腹板在左侧，翼缘向右伸出，卷边向上/向下
-    
-    # 左上角坐标
-    x1 = -xc  # 腹板左侧到形心的距离
-    y1 = h/2 - yc  # 顶部到形心的距离
-    
-    # 右上角坐标
-    x2 = b - xc  # 右侧翼缘到形心的距离
-    y2 = h/2 - yc  # 顶部到形心的距离
-    
-    # 左下角坐标
-    x3 = -xc  # 腹板左侧到形心的距离
-    y3 = -h/2 - yc  # 底部到形心的距离
-    
-    # 右下角坐标
-    x4 = b - xc  # 右侧翼缘到形心的距离
-    y4 = -h/2 - yc  # 底部到形心的距离
+    Wx1 = section_props['Wx1']  # 绕x轴截面模量1 (mm³)
+    Wx2 = section_props['Wx2']  # 绕x轴截面模量2 (mm³)
+    Wy1 = section_props['Wy1']  # 绕y轴截面模量1 (mm³)
+    Wy2 = section_props['Wy2']  # 绕y轴截面模量2 (mm³)
 
     # 计算四个角的正应力 (MPa)
-    # 正应力公式：σ = N/A + Mx*y/Ix + My*x/Iy
+    # 正应力公式：σ = N/A ± Mx/Wx ± My/Wy
     # 注意单位转换：1 MPa = 1 N/mm²
     
-    sigma1 = (N / A) + (Mx * y1 / Ix) + (My * x1 / Iy)  # 左上角
-    sigma2 = (N / A) + (Mx * y2 / Ix) + (My * x2 / Iy)  # 右上角
-    sigma3 = (N / A) + (Mx * y3 / Ix) + (My * x3 / Iy)  # 左下角
-    sigma4 = (N / A) + (Mx * y4 / Ix) + (My * x4 / Iy)  # 右下角
+    # 轴力产生的应力
+    sigma_N = N / A
+    
+    # 弯矩产生的应力
+    # 绕x轴弯矩：上边缘受拉，下边缘受压
+    sigma_Mx_top = Mx / Wx1  # 顶部应力
+    sigma_Mx_bottom = -Mx / Wx2  # 底部应力（负号表示压应力）
+    
+    # 绕y轴弯矩：右侧受拉，左侧受压
+    sigma_My_right = My / Wy1  # 右侧应力
+    sigma_My_left = -My / Wy2  # 左侧应力（负号表示压应力）
+    
+    # 计算四个角的总应力
+    sigma1 = sigma_N + sigma_Mx_top + sigma_My_left  # 左上角：轴力 + 顶部弯矩 + 左侧弯矩
+    sigma2 = sigma_N + sigma_Mx_top + sigma_My_right  # 右上角：轴力 + 顶部弯矩 + 右侧弯矩
+    sigma3 = sigma_N + sigma_Mx_bottom + sigma_My_left  # 左下角：轴力 + 底部弯矩 + 左侧弯矩
+    sigma4 = sigma_N + sigma_Mx_bottom + sigma_My_right  # 右下角：轴力 + 底部弯矩 + 右侧弯矩
 
     # 返回结果
     return {
