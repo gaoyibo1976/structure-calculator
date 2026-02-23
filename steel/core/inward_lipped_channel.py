@@ -19,7 +19,6 @@ except ImportError:
     _SP = False
 
 from steel.core.steel_section_properties import E, G, DENSITY_STEEL
-from steel.data.inward_lipped_channel_data import GBT50018_INWARD_LIPPED_CHANNEL_DATA
 
 
 def _section_require():
@@ -67,9 +66,13 @@ def inward_lipped_channel_section(
             - A: 截面积 (mm²)
             - Ix, Iy: 对 x/y 轴的惯性矩 (mm⁴)
             - ix, iy: 对 x/y 轴的回转半径 (mm)
-            - Wx: x 方向弹性截面模量 (mm³)
+            - Wx1, Wx2: x 方向弹性截面模量 (mm³)
+            - Wy1, Wy2: y 方向弹性截面模量 (mm³)
             - Wymin, Wymax: y 方向最小/最大弹性截面模量 (mm³)
-            - Zx, Zy: 塑性截面模量 (mm³)
+            - Wpx1, Wpx2: x 方向塑性截面模量 (mm³)
+            - Wpxmin, Wpxmax: x 方向最小/最大塑性截面模量 (mm³)
+            - Wpy1, Wpy2: y 方向塑性截面模量 (mm³)
+            - Wpymin, Wpymax: y 方向最小/最大塑性截面模量 (mm³)
             - Sx, Sy: 静矩 (mm³)
             - It: 圣维南扭转常数 (mm⁴)
             - Iw: 翘曲常数 (mm⁶)
@@ -85,6 +88,7 @@ def inward_lipped_channel_section(
             - geometry: sectionproperties 几何对象
             - section: sectionproperties Section 对象
             - Ww1, Ww2: 翘曲截面模量 (mm⁴)
+            - F_V: 形状系数 (m⁻¹)
     """
     _section_require()
     r_out = r_out if r_out is not None else 2.5 * t  # 默认圆角半径
@@ -101,13 +105,13 @@ def inward_lipped_channel_section(
     A = sec.get_area()              # 截面积
     xc, yc = sec.get_c()           # 形心坐标 (xc, yc)
     Ix, Iy, _ = sec.get_ic()       # 对形心轴的惯性矩 (Ix, Iy)
-    # 弹性截面模量（正负方向：zx_p/zx_m 为 x 方向，zy_p/zy_m 为 y 方向）
-    zx_p, zx_m, zy_p, zy_m = sec.get_z()
-    # 塑性截面模量（正负方向：Zx_p/Zx_m 为 x 方向，Zy_p/Zy_m 为 y 方向）
-    Zx_p, Zx_m, Zy_p, Zy_m = sec.get_zp()
+    # 弹性截面模量（正负方向：Wx1/Wx2 为 x 方向，Wy1/Wy2 为 y 方向）
+    Wx1, Wx2, Wy1, Wy2 = sec.get_z()
+    # 塑性截面模量（正负方向：Wpx1/Wpx2 为 x 方向，Wpy1/Wpy2 为 y 方向）
+    Wpx1, Wpx2, Wpy1, Wpy2 = sec.get_zp()
     Sx, Sy = sec.get_as()          # 静矩 (Sx, Sy)
-    J = sec.get_j()                 # 圣维南扭转常数 It
-    gamma = sec.get_gamma()         # 翘曲常数 Iw
+    It = sec.get_j()                 # 圣维南扭转常数 It
+    Iw = sec.get_gamma()         # 翘曲常数 Iw
 
     # 计算回转半径
     ix = math.sqrt(Ix / A) if A else 0.0
@@ -127,108 +131,100 @@ def inward_lipped_channel_section(
     e0 = -x1_se                  # e0 是剪心到腹板边缘的距离
 
     # 计算扭转屈曲系数 k = sqrt(G*It/(E*Iw))
-    k_mm = math.sqrt(G * J / (E * gamma)) if (J and gamma and gamma > 0) else None
-    k = (k_mm * 10.0) if k_mm is not None else None  # 单位转换：mm⁻¹ → cm⁻¹
+    k_mm = math.sqrt(G * It / (E * Iw)) if (It and Iw and Iw > 0) else 0.0
+    k = (k_mm * 10.0)  # 单位转换：mm⁻¹ → cm⁻¹
+    
+    # 计算截面模量的最大最小值
+    Wymin = min(Wy1, Wy2)
+    Wymax = max(Wy1, Wy2)
+    Wpxmin = min(Wpx1, Wpx2)
+    Wpxmax = max(Wpx1, Wpx2)
+    Wpymin = min(Wpy1, Wpy2)
+    Wpymax = max(Wpy1, Wpy2)
     
     # 计算翘曲截面模量 Ww1 和 Ww2
-    Ww1 = None
-    Ww2 = None
-    Uy = None
+    Ww1 = 0.0
+    Ww2 = 0.0
     
     # 使用 sectionproperties 计算
     # 说明：
     # - sectionproperties 库输出的已经是主扇性坐标，无需转换
-    # - 应用经验修正系数 1/3.0 调整数值到与标准数据一致
-    # - 对于对称截面，在上半截面找扇性坐标的绝对值，取最大的两个不同值
-    if gamma and gamma > 0 and hasattr(sec.section_props, 'omega'):
+    # - 在全截面找扇性坐标的正值最大值和负值最小值
+    if Iw and Iw > 0 and hasattr(sec.section_props, 'omega'):
         import numpy as np
         omega = np.array(sec.section_props.omega)
         tol = 1e-6
         
-        # 获取节点坐标
-        if hasattr(geom.mesh, 'vertices'):
-            nodes = np.array(geom.mesh.vertices)
-            elements = np.array(geom.mesh.elements)
-        else:
-            nodes = np.array(geom.mesh["vertices"])
-            elements = np.array(geom.mesh["triangles"])
-        
-        # 计算三角形面积（用于Uy）
-        def triangle_area(p1, p2, p3):
-            p1_3d = np.array([p1[0], p1[1], 0.0])
-            p2_3d = np.array([p2[0], p2[1], 0.0])
-            p3_3d = np.array([p3[0], p3[1], 0.0])
-            return 0.5 * np.abs(np.cross(p2_3d - p1_3d, p3_3d - p1_3d)[2])
-        
-        # 计算积分 ∫ω dA（仅用于Uy）
-        total_integral = 0.0
-        total_area = 0.0
-        for elem in elements:
-            if len(elem) >= 3:
-                i1, i2, i3 = elem[0], elem[1], elem[2]
-                p1 = nodes[i1]
-                p2 = nodes[i2]
-                p3 = nodes[i3]
-                area_elem = triangle_area(p1, p2, p3)
-                omega_elem_center = (omega[i1] + omega[i2] + omega[i3]) / 3.0
-                integral_elem = omega_elem_center * area_elem
-                total_integral += integral_elem
-                total_area += area_elem
-        
-        Uy = total_integral
-        
-        # 应用经验修正系数（库函数输出数值约是标准值的3倍）
-        correction_factor = 1.0 / 3.0
-        omega_n = omega * correction_factor
-        
-        # 取上半截面（y >= yc）
-        y_coords = nodes[:, 1]
-        upper_half_indices = y_coords >= yc - tol
-        omega_n_upper = omega_n[upper_half_indices]
-        
-        # 在上半截面找扇性坐标的绝对值，取最大的两个不同值
+        # 在全截面找正值最大值和负值最小值
         omega1 = 0.0
         omega2 = 0.0
         
-        if len(omega_n_upper) > 0:
-            valid_omega = omega_n_upper[np.abs(omega_n_upper) > tol]
-            
-            if len(valid_omega) > 0:
-                abs_omega = np.abs(valid_omega)
-                sorted_abs = np.sort(abs_omega)[::-1]  # 从大到小排序
-                
-                if len(sorted_abs) >= 2:
-                    # 找到两个明显不同的值，跳过接近最大值的（因为网格点之间差异很小）
-                    omega2 = sorted_abs[0]
-                    # 找到第一个与最大值差异超过10%的值
-                    for val in sorted_abs[1:]:
-                        if val < omega2 * 0.9:
-                            omega1 = val
-                            break
-                    else:
-                        # 如果找不到差异足够大的，就取第二个
-                        omega1 = sorted_abs[1]
+        valid_omega = omega[np.abs(omega) > tol]
+        omega_pos = valid_omega[valid_omega > 0]
+        omega_neg = valid_omega[valid_omega < 0]
+        
+        if len(omega_pos) > 0 and len(omega_neg) > 0:
+            max_pos = np.max(omega_pos)
+            min_neg = np.min(omega_neg)
+            abs_values = sorted([np.abs(max_pos), np.abs(min_neg)])
+            omega1 = abs_values[0]  # 较小的绝对值
+            omega2 = abs_values[1]  # 较大的绝对值
         
         # 计算 Ww1 和 Ww2（Ww1 = Iw/较小|ω|，Ww2 = Iw/较大|ω|）
         if omega1 > 0:
-            Ww1 = gamma / omega1
+            Ww1 = Iw / omega1
         if omega2 > 0:
-            Ww2 = gamma / omega2
+            Ww2 = Iw / omega2
         
-        if Ww1 is None and Ww2 is not None:
+        if Ww1 == 0.0 and Ww2 != 0.0:
             Ww1 = Ww2
-        elif Ww2 is None and Ww1 is not None:
+        elif Ww2 == 0.0 and Ww1 != 0.0:
             Ww2 = Ww1
 
     return {
-        "A": A, "Ix": Ix, "Iy": Iy, "ix": ix, "iy": iy,
-        "Wx": min(zx_p, zx_m), "Wymin": min(zy_p, zy_m), "Wymax": max(zy_p, zy_m),
-        "It": J, "Iw": gamma, "q": q, "xc": xc, "yc": yc, "z0": xc,
-        "F_V": F_V, "Iy1": Iy1, "x1_se": x1_se, "y2_se": y2_se, "e0": e0, "k": k,
-        "Ww1": Ww1, "Ww2": Ww2, "Uy": Uy,
-        "h": h, "b": b, "a": a, "t": t, "r_out": r_out, "d": xc,
-        "Zx": min(Zx_p, Zx_m), "Zy": min(Zy_p, Zy_m), "Sx": Sx, "Sy": Sy,
-        "geometry": geom, "section": sec,
+        "A": A,
+        "Ix": Ix,
+        "Iy": Iy,
+        "ix": ix,
+        "iy": iy,
+        "Wx1": Wx1,
+        "Wx2": Wx2,
+        "Wy1": Wy1,
+        "Wy2": Wy2,
+        "Wymin": Wymin,
+        "Wymax": Wymax,
+        "It": It,
+        "Iw": Iw,
+        "q": q,
+        "xc": xc,
+        "yc": yc,
+        "z0": xc,
+        "F_V": F_V,
+        "Iy1": Iy1,
+        "x1_se": x1_se,
+        "y2_se": y2_se,
+        "e0": e0,
+        "k": k,
+        "Ww1": Ww1,
+        "Ww2": Ww2,
+        "h": h,
+        "b": b,
+        "a": a,
+        "t": t,
+        "r_out": r_out,
+        "d": xc,
+        "Wpx1": Wpx1,
+        "Wpx2": Wpx2,
+        "Wpxmin": Wpxmin,
+        "Wpxmax": Wpxmax,
+        "Wpy1": Wpy1,
+        "Wpy2": Wpy2,
+        "Wpymin": Wpymin,
+        "Wpymax": Wpymax,
+        "Sx": Sx,
+        "Sy": Sy,
+        "geometry": geom,
+        "section": sec,
     }
 
 
@@ -249,23 +245,41 @@ def print_inward_lipped_channel_section(
     """
     p = inward_lipped_channel_section(h, b, a, t, r_out=r_out)
     L, A, I, u = _scale(unit)
-    print("=" * 70)
+    print("=" * 80)
     print("向内卷边槽钢截面特性（sectionproperties）")
-    print("=" * 70)
-    print(f"h={p['h']:.1f} b={p['b']:.1f} a={p['a']:.1f} t={p['t']:.1f} r_out={p['r_out']:.1f} mm")
-    print("-" * 70)
-    print(f"A={p['A']/A:.4f} {u}²  Ix={p['Ix']/I:.4f} {u}⁴  Iy={p['Iy']/I:.4f} {u}⁴")
-    print(f"ix={p['ix']/L:.4f} {u}  iy={p['iy']/L:.4f} {u}")
-    print(f"Wx={p['Wx']/(A*L):.4f}  Wymin={p['Wymin']/(A*L):.4f}  Wymax={p['Wymax']/(A*L):.4f} {u}³")
-    print(f"z0={p['z0']/L:.4f} {u}  x1_se={p['x1_se']/L:.4f} {u}  y2_se={p['y2_se']/L:.4f} {u}  e0={p['e0']/L:.4f} {u}  It={p['It']/I:.6f} {u}⁴  Iw={p['Iw']/(I*A):.4f} {u}⁶")
-    if p.get("Ww1") is not None and p.get("Ww2") is not None:
-        print(f"Ww1={p['Ww1']/I:.4f} {u}⁴  Ww2={p['Ww2']/I:.4f} {u}⁴", end="  ")
-    if p.get("Uy") is not None:
-        print(f"Uy={p['Uy']/(I*L):.4f} {u}⁵", end="  ")
-    if p.get("k") is not None:
-        print(f"k={p['k']:.6f} cm⁻¹", end="")
-        print()
-    else:
-        print()
-    print(f"q={p['q']:.4f} kg/m  F_V={p['F_V']:.3f} m⁻¹")
-    print("=" * 70)
+    print("=" * 80)
+    print(f"几何参数: h={p['h']:.1f} b={p['b']:.1f} a={p['a']:.1f} t={p['t']:.1f} r_out={p['r_out']:.1f} mm")
+    print("-" * 80)
+    print(f"截面面积 A      = {p['A']/A:.6f} {u}²")
+    print(f"线密度 q        = {p['q']:.4f} kg/m")
+    print(f"形心坐标 xc    = {p['xc']/L:.6f} {u}, yc = {p['yc']/L:.6f} {u}")
+    print(f"形心至腹板边缘 z0 = {p['z0']/L:.6f} {u}")
+    print(f"剪心坐标 x1_se  = {p['x1_se']/L:.6f} {u}, y2_se = {p['y2_se']/L:.6f} {u}")
+    print(f"剪心至腹板边缘 e0 = {p['e0']/L:.6f} {u}")
+    print(f"绕x轴惯性矩 Ix = {p['Ix']/I:.6f} {u}⁴")
+    print(f"绕y轴惯性矩 Iy = {p['Iy']/I:.6f} {u}⁴")
+    print(f"对平行y轴惯性矩 Iy1 = {p['Iy1']/I:.6f} {u}⁴")
+    print(f"绕x轴回转半径 ix = {p['ix']/L:.6f} {u}")
+    print(f"绕y轴回转半径 iy = {p['iy']/L:.6f} {u}")
+    print(f"绕x轴截面模量 Wx1 = {p['Wx1']/(A*L):.6f} {u}³")
+    print(f"绕x轴截面模量 Wx2 = {p['Wx2']/(A*L):.6f} {u}³")
+    print(f"绕y轴截面模量 Wy1 = {p['Wy1']/(A*L):.6f} {u}³")
+    print(f"绕y轴截面模量 Wy2 = {p['Wy2']/(A*L):.6f} {u}³")
+    print(f"绕y轴最大截面模量 Wymax = {p['Wymax']/(A*L):.6f} {u}³")
+    print(f"绕y轴最小截面模量 Wymin = {p['Wymin']/(A*L):.6f} {u}³")
+    print(f"绕x轴塑性截面模量 Wpx1 = {p['Wpx1']/(A*L):.6f} {u}³")
+    print(f"绕x轴塑性截面模量 Wpx2 = {p['Wpx2']/(A*L):.6f} {u}³")
+    print(f"绕x轴最小塑性截面模量 Wpxmin = {p['Wpxmin']/(A*L):.6f} {u}³")
+    print(f"绕x轴最大塑性截面模量 Wpxmax = {p['Wpxmax']/(A*L):.6f} {u}³")
+    print(f"绕y轴塑性截面模量 Wpy1 = {p['Wpy1']/(A*L):.6f} {u}³")
+    print(f"绕y轴塑性截面模量 Wpy2 = {p['Wpy2']/(A*L):.6f} {u}³")
+    print(f"绕y轴最小塑性截面模量 Wpymin = {p['Wpymin']/(A*L):.6f} {u}³")
+    print(f"绕y轴最大塑性截面模量 Wpymax = {p['Wpymax']/(A*L):.6f} {u}³")
+    print(f"静矩 Sx = {p['Sx']/(A*L):.6f} {u}³, Sy = {p['Sy']/(A*L):.6f} {u}³")
+    print(f"圣维南扭转常数 It = {p['It']/I:.6f} {u}⁴")
+    print(f"扇性惯性矩 Iw = {p['Iw']/(I*A):.6f} {u}⁶")
+    print(f"扇性截面模量 Ww1 = {p['Ww1']/I:.6f} {u}⁴")
+    print(f"扇性截面模量 Ww2 = {p['Ww2']/I:.6f} {u}⁴")
+    print(f"扭转系数 k = {p['k']:.6f} cm⁻¹")
+    print(f"F_V = {p['F_V']:.3f} m⁻¹")
+    print("=" * 80)
