@@ -73,27 +73,13 @@ def calculate_c_section_stress(
     Wy1 = section_props['Wy1']  # 绕y轴截面模量1 (mm³)
     Wy2 = section_props['Wy2']  # 绕y轴截面模量2 (mm³)
 
-    # 计算四个角的正应力 (MPa)
+    # 直接计算四个角的正应力 (MPa)
     # 正应力公式：σ = N/A ± Mx/Wx ± My/Wy
     # 注意单位转换：1 MPa = 1 N/mm²
-    
-    # 轴力产生的应力
-    sigma_N = N / A
-    
-    # 弯矩产生的应力
-    # 绕x轴弯矩：上边缘受拉，下边缘受压
-    sigma_Mx_top = Mx / Wx1  # 顶部应力
-    sigma_Mx_bottom = -Mx / Wx2  # 底部应力（负号表示压应力）
-    
-    # 绕y轴弯矩：右侧受拉，左侧受压
-    sigma_My_right = My / Wy1  # 右侧应力
-    sigma_My_left = -My / Wy2  # 左侧应力（负号表示压应力）
-    
-    # 计算四个角的总应力
-    sigma1 = sigma_N + sigma_Mx_top + sigma_My_left  # 左上角：轴力 + 顶部弯矩 + 左侧弯矩
-    sigma2 = sigma_N + sigma_Mx_top + sigma_My_right  # 右上角：轴力 + 顶部弯矩 + 右侧弯矩
-    sigma3 = sigma_N + sigma_Mx_bottom + sigma_My_left  # 左下角：轴力 + 底部弯矩 + 左侧弯矩
-    sigma4 = sigma_N + sigma_Mx_bottom + sigma_My_right  # 右下角：轴力 + 底部弯矩 + 右侧弯矩
+    sigma1 = N/A + Mx/Wx1 - My/Wy2  # 左上角：轴力 + 顶部弯矩 + 左侧弯矩（左侧受压）
+    sigma2 = N/A + Mx/Wx1 + My/Wy1  # 右上角：轴力 + 顶部弯矩 + 右侧弯矩（右侧受拉）
+    sigma3 = N/A - Mx/Wx2 - My/Wy2  # 左下角：轴力 + 底部弯矩（受压） + 左侧弯矩（受压）
+    sigma4 = N/A - Mx/Wx2 + My/Wy1  # 右下角：轴力 + 底部弯矩（受压） + 右侧弯矩（受拉）
 
     # 返回结果
     return {
