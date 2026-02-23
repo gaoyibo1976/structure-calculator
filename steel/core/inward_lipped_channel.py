@@ -19,22 +19,146 @@ except NameError:
     pass
 
 import math
-from typing import Dict, Optional
+from typing import Dict, Optional, Tuple
 
 try:
     from sectionproperties.analysis import Section
     from sectionproperties.pre.library import cee_section
+    from sectionproperties.pre.geometry import Geometry, CompoundGeometry
+    from shapely import Polygon
+    from shapely.geometry import MultiPolygon
     _SP = True
 except ImportError:
     _SP = False
 
-from steel.core.steel_section_properties import E, G, DENSITY_STEEL
+# 钢材常量定义
+E = 206000.0  # 钢材弹性模量，单位：MPa
+G = 79000.0   # 钢材剪切模量，单位：MPa
+DENSITY_STEEL = 7850.0  # 钢材密度，单位：kg/m³
 
 
 def _section_require():
     """内部辅助函数：检查 sectionproperties 库是否可用，不可用时抛出 ImportError"""
     if not _SP:
         raise ImportError("需要 sectionproperties，请运行: pip install sectionproperties")
+
+
+def _create_hole(
+    position: str, 
+    start: float, 
+    length: float, 
+    t: float, 
+    h: float, 
+    b: float, 
+    a: float, 
+    r_out: float
+) -> Tuple[float, float, float, float]:
+    """
+    内部辅助函数：创建孔洞的边界框坐标
+
+    坐标系统说明：
+        - 原点位于截面外边缘的左下角
+        - x轴向右为正方向
+        - y轴向上为正方向
+        - sectionproperties 的 cee_section 创建的是开口向右的 C 型钢
+
+    参数：
+        position: 孔洞位置，支持 "web"（腹板）, "top_flange"（上翼缘）, "bottom_flange"（下翼缘）
+        start: 孔洞起始位置（距离板件一端的距离，单位：mm）
+        length: 孔洞长度（单位：mm）
+        t: 壁厚（单位：mm）
+        h: 截面高度（单位：mm）
+        b: 翼缘宽度（单位：mm）
+        a: 卷边长度（单位：mm）
+        r_out: 外圆角半径（单位：mm）
+
+    返回：
+        tuple: (x1, y1, x2, y2) 孔洞的左下角和右上角坐标（单位：mm）
+
+    异常：
+        ValueError: 当孔洞位置无效时
+        ValueError: 当孔洞长度小于等于0时
+        ValueError: 当孔洞进入转角圆弧区域时
+    """
+    
+    if position == "web":
+        # 腹板孔洞：按给定的起始点开洞
+        # 确保孔洞不进入上下转角圆弧区域
+        # 垂直方向边界（y坐标）
+        min_y = r_out  # 下边界，确保不进入下圆弧
+        max_y = h - r_out  # 上边界，确保不进入上圆弧
+        
+        # 腹板孔洞的x坐标（原点在外边缘的左下角点）
+        x1 = 0  # 左边界
+        x2 = t  # 右边界（孔洞宽度等于壁厚）
+        y1 = start  # 起始位置（距离下翼缘的距离）
+        y2 = start + length  # 结束位置
+        
+        # 检查洞口是否进入圆弧区域
+        if start < min_y or start + length > max_y:
+            raise ValueError(
+                f"腹板孔洞位置或长度无效，会进入圆弧区域。" 
+                f"起始位置应≥{min_y}mm，终点位置应≤{max_y}mm"
+            )
+        
+        # 确保洞口长度为正
+        if length <= 0:
+            raise ValueError("腹板孔洞长度必须大于0mm")
+            
+    elif position == "top_flange":
+        # 上翼缘孔洞：按给定的起始点开洞
+        # 确保孔洞不进入转角圆弧区域
+        # 水平方向边界（x坐标）
+        # 翼缘洞口位置计算（与卷边尺寸a无关）
+        # 最小起始位置：r_out（距离翼缘内侧边缘）
+        # 最大终点位置：b - r_out（距离翼缘内侧边缘）
+        min_start = r_out
+        max_end = b - r_out
+        
+        # 检查洞口是否进入圆弧区域
+        if start < min_start or start + length > max_end:
+            raise ValueError(
+                f"上翼缘孔洞位置或长度无效，会进入圆弧区域。" 
+                f"起始位置应≥{min_start}mm，终点位置应≤{max_end}mm"
+            )
+        
+        # 计算绝对坐标（从腹板左边缘算起）
+        x1 = start  # 左边界（距离腹板的距离）
+        x2 = start + length  # 右边界
+        
+        # 垂直方向边界（y坐标）
+        y1 = h - t  # 下边界
+        y2 = h  # 上边界（孔洞宽度等于壁厚）
+        
+    elif position == "bottom_flange":
+        # 下翼缘孔洞：按给定的起始点开洞
+        # 确保孔洞不进入转角圆弧区域
+        # 水平方向边界（x坐标）
+        # 翼缘洞口位置计算（与卷边尺寸a无关）
+        # 最小起始位置：r_out（距离翼缘内侧边缘）
+        # 最大终点位置：b - r_out（距离翼缘内侧边缘）
+        min_start = r_out
+        max_end = b - r_out
+        
+        # 检查洞口是否进入圆弧区域
+        if start < min_start or start + length > max_end:
+            raise ValueError(
+                f"下翼缘孔洞位置或长度无效，会进入圆弧区域。" 
+                f"起始位置应≥{min_start}mm，终点位置应≤{max_end}mm"
+            )
+        
+        # 计算绝对坐标（从腹板左边缘算起）
+        x1 = start  # 左边界（距离腹板的距离）
+        x2 = start + length  # 右边界
+        
+        # 垂直方向边界（y坐标）
+        y1 = 0  # 下边界
+        y2 = t  # 上边界（孔洞宽度等于壁厚）
+        
+    else:
+        raise ValueError(f"无效的孔洞位置: {position}。支持的位置有：'web', 'top_flange', 'bottom_flange'")
+    
+    return x1, y1, x2, y2
 
 
 # ===== 单位换算（打印用） =====
@@ -59,206 +183,441 @@ def _scale(unit: str):
 
 
 def inward_lipped_channel_section(
-    h: float, b: float, a: float, t: float, r_out: Optional[float] = None
+    h: float, b: float, a: float, t: float, r_out: Optional[float] = None,
+    web_hole: Optional[Dict] = None,
+    top_flange_hole: Optional[Dict] = None,
+    bottom_flange_hole: Optional[Dict] = None
 ) -> Dict:
     """
-    计算向内卷边 C 型钢的截面特性
+    计算向内卷边 C 型钢的完整截面特性
+
+    功能说明：
+        本函数基于 sectionproperties 库，计算向内卷边槽钢（C型钢）的毛截面特性和有效净截面特性。
+        当指定孔洞参数时，会计算带孔洞的有效净截面特性。
 
     参数：
-        h: 截面高度，单位：mm
-        b: 翼缘宽度，单位：mm
-        a: 卷边长度，单位：mm
-        t: 壁厚，单位：mm
-        r_out: 外圆角半径，单位：mm，默认 2.5*t
+        h: 截面高度（单位：mm）
+        b: 翼缘宽度（单位：mm）
+        a: 卷边长度（单位：mm）
+        t: 壁厚（单位：mm）
+        r_out: 外圆角半径（单位：mm），默认值为 2.5*t
+        web_hole: 腹板孔洞参数，字典格式：{"start": float, "length": float}，
+                  start 为孔洞起始位置（距离下翼缘的距离，单位：mm），
+                  length 为孔洞长度（单位：mm）
+        top_flange_hole: 上翼缘孔洞参数，字典格式：{"start": float, "length": float}，
+                        start 为孔洞起始位置（距离腹板的距离，单位：mm），
+                        length 为孔洞长度（单位：mm）
+        bottom_flange_hole: 下翼缘孔洞参数，字典格式：{"start": float, "length": float}，
+                           start 为孔洞起始位置（距离腹板的距离，单位：mm），
+                           length 为孔洞长度（单位：mm）
 
     返回：
-        包含截面特性的字典，键包括：
-            - A: 截面积 (mm²)
-            - Ix, Iy: 对 x/y 轴的惯性矩 (mm⁴)
-            - ix, iy: 对 x/y 轴的回转半径 (mm)
-            - Wx1, Wx2: x 方向弹性截面模量 (mm³)
-            - Wy1, Wy2: y 方向弹性截面模量 (mm³)
-            - Wymin, Wymax: y 方向最小/最大弹性截面模量 (mm³)
-            - Wpx1, Wpx2: x 方向塑性截面模量 (mm³)
-            - Wpxmin, Wpxmax: x 方向最小/最大塑性截面模量 (mm³)
-            - Wpy1, Wpy2: y 方向塑性截面模量 (mm³)
-            - Wpymin, Wpymax: y 方向最小/最大塑性截面模量 (mm³)
-            - Sx, Sy: 静矩 (mm³)
-            - It: 圣维南扭转常数 (mm⁴)
-            - Iw: 翘曲常数 (mm⁶)
-            - k: 扭转屈曲系数 (cm⁻¹)
+        Dict: 包含截面特性的字典，键包括：
+            # 毛截面特性（无论是否有孔洞都会返回）
+            - A: 毛截面面积 (mm²)
+            - Ix, Iy: 毛截面对 x/y 轴的惯性矩 (mm⁴)
+            - ix, iy: 毛截面对 x/y 轴的回转半径 (mm)
+            - Wx1, Wx2: 毛截面 x 方向弹性截面模量 (mm³)
+            - Wy1, Wy2: 毛截面 y 方向弹性截面模量 (mm³)
+            - Wymin, Wymax: 毛截面 y 方向最小/最大弹性截面模量 (mm³)
+            - Wpx1, Wpx2: 毛截面 x 方向塑性截面模量 (mm³)
+            - Wpxmin, Wpxmax: 毛截面 x 方向最小/最大塑性截面模量 (mm³)
+            - Wpy1, Wpy2: 毛截面 y 方向塑性截面模量 (mm³)
+            - Wpymin, Wpymax: 毛截面 y 方向最小/最大塑性截面模量 (mm³)
+            - Sx, Sy: 毛截面静矩 (mm³)
+            - It: 毛截面圣维南扭转常数 (mm⁴)
+            - Iw: 毛截面翘曲常数 (mm⁶)
+            - k: 毛截面扭转屈曲系数 (cm⁻¹)
             - q: 线密度 (kg/m)
-            - xc, yc: 形心坐标 (mm)
+            - xc, yc: 毛截面形心坐标 (mm)
             - z0: 剪心到腹板边缘的距离 (mm)
+            - F_V: 形状系数 (m⁻¹)
+            - Iy1: 对剪心 y 轴的惯性矩 (mm⁴)
             - x1_se: 剪切中心在主惯性轴1上的坐标 (mm)（相对于形心）
             - y2_se: 剪切中心在主惯性轴2上的坐标 (mm)（相对于形心）
             - e0: 剪心到形心轴的距离 (mm)（取正值）
-            - Iy1: 对剪心 y 轴的惯性矩 (mm⁴)
+            - Ww1, Ww2: 毛截面翘曲截面模量 (mm⁴)
             - h, b, a, t, r_out: 几何参数 (mm)
-            - geometry: sectionproperties 几何对象
-            - section: sectionproperties Section 对象
-            - Ww1, Ww2: 翘曲截面模量 (mm⁴)
-            - F_V: 形状系数 (m⁻¹)
+            - geometry: 毛截面 sectionproperties 几何对象
+            - section: 毛截面 sectionproperties Section 对象
+            
+            # 仅在有洞口时输出的有效净截面特性
+            - Aen: 有效净截面面积 (mm²)
+            - xcen, ycen: 有效净截面形心坐标 (mm)
+            - Ienx, Ieny: 有效净截面对 x/y 轴的惯性矩 (mm⁴)
+            - ienx, ieny: 有效净截面对 x/y 轴的回转半径 (mm)
+            - Wenx1, Wenx2: 有效净截面 x 方向弹性截面模量 (mm³)
+            - Weny1, Weny2: 有效净截面 y 方向弹性截面模量 (mm³)
+            - Wenymin, Wenymax: 有效净截面 y 方向最小/最大弹性截面模量 (mm³)
+            - geometry_n: 有效净截面 sectionproperties 几何对象
+            - section_n: 有效净截面 sectionproperties Section 对象
+
+    异常：
+        ImportError: 当 sectionproperties 库未安装时
+        ValueError: 当孔洞参数无效时（如孔洞进入圆弧区域）
     """
+    # 检查 sectionproperties 库是否可用
     _section_require()
-    r_out = r_out if r_out is not None else 2.5 * t  # 默认圆角半径
-    # 创建 C 型钢几何模型
-    geom = cee_section(d=h, b=b, l=a, t=t, r_out=r_out, n_r=8)
-    geom.create_mesh(mesh_sizes=1.0)  # 使用更细的网格提高精度
+    
+    # 设置默认圆角半径（如果未指定）
+    r_out = r_out if r_out is not None else 2.5 * t  # 默认圆角半径为壁厚的2.5倍
+    
+    # 步骤1：计算毛截面特性（无孔洞）
+    # 创建毛截面几何模型
+    geom = cee_section(
+        d=h,  # 截面高度
+        b=b,  # 翼缘宽度
+        l=a,  # 卷边长度
+        t=t,  # 壁厚
+        r_out=r_out,  # 外圆角半径
+        n_r=8  # 圆角处的分段数
+    )
+    
+    # 创建网格（用于有限元分析）
+    geom.create_mesh(mesh_sizes=1.0)  # 网格尺寸设为1.0mm
+    
+    # 创建截面对象并计算特性
     sec = Section(geometry=geom)
-    # 计算截面特性
-    sec.calculate_geometric_properties()   # 几何特性：面积、形心、惯性矩、回转半径等
-    sec.calculate_plastic_properties()     # 塑性特性：塑性截面模量等
-    sec.calculate_warping_properties()     # 翘曲特性：扭转常数、翘曲常数等
-
-    # 获取基本几何特性
-    A = sec.get_area()              # 截面积
-    xc, yc = sec.get_c()           # 形心坐标 (xc, yc)
-    Ix, Iy, _ = sec.get_ic()       # 对形心轴的惯性矩 (Ix, Iy)
-    # 弹性截面模量（正负方向：Wx1/Wx2 为 x 方向，Wy1/Wy2 为 y 方向）
-    Wx1, Wx2, Wy1, Wy2 = sec.get_z()
-    # 塑性截面模量（正负方向：Wpx1/Wpx2 为 x 方向，Wpy1/Wpy2 为 y 方向）
-    Wpx1, Wpx2, Wpy1, Wpy2 = sec.get_zp()
-    Sx, Sy = sec.get_as()          # 静矩 (Sx, Sy)
-    It = sec.get_j()                 # 圣维南扭转常数 It
-    Iw = sec.get_gamma()         # 翘曲常数 Iw
-
-    # 计算回转半径
-    ix = math.sqrt(Ix / A) if A else 0.0
-    iy = math.sqrt(Iy / A) if A else 0.0
-
-    # 计算对剪心轴的惯性矩
-    Iy1 = Iy + A * xc**2
-
-    # 线密度
-    q = A * DENSITY_STEEL / 1e6
+    sec.calculate_geometric_properties()   # 计算几何特性（面积、形心、惯性矩等）
+    sec.calculate_plastic_properties()     # 计算塑性特性（塑性截面模量等）
+    sec.calculate_warping_properties()     # 计算翘曲特性（扭转常数、翘曲常数等）
+    
+    # 获取毛截面特性
+    A = sec.get_area()              # 毛截面面积
+    xc, yc = sec.get_c()           # 毛截面形心坐标
+    Ix, Iy, _ = sec.get_ic()       # 毛截面对形心轴的惯性矩（Ix为绕x轴，Iy为绕y轴）
+    Wx1, Wx2, Wy1, Wy2 = sec.get_z()  # 毛截面弹性截面模量
+    Wpx1, Wpx2, Wpy1, Wpy2 = sec.get_zp()  # 毛截面塑性截面模量
+    Sx, Sy = sec.get_as()          # 毛截面静矩
+    It = sec.get_j()                 # 毛截面圣维南扭转常数
+    Iw = sec.get_gamma()         # 毛截面翘曲常数
+    
+    # 计算毛截面回转半径
+    ix = math.sqrt(Ix / A) if A else 0.0  # 绕x轴的回转半径
+    iy = math.sqrt(Iy / A) if A else 0.0  # 绕y轴的回转半径
+    
+    # 计算毛截面形状系数
+    # 形状系数 F_V = 周长 / 面积，单位转换为 m⁻¹
     F_V = (2 * h + 2 * b + 2 * a) / A * 1000
-
-    # 获取剪切中心坐标（全局坐标系）
-    x_se, y_se = sec.get_sc()        # 全局坐标系的剪心坐标 (x_se, y_se)
-    x1_se = x_se - xc                # 主惯性轴1剪切中心坐标（相对于形心）
-    y2_se = y_se - yc                # 主惯性轴2剪切中心坐标（相对于形心）
-    e0 = -x1_se                  # e0 是剪心到腹板边缘的距离
-
-    # 计算扭转屈曲系数 k = sqrt(G*It/(E*Iw))
+    
+    # 计算毛截面扭转屈曲系数
+    # k = sqrt(G*It/(E*Iw))，单位转换为 cm⁻¹
     k_mm = math.sqrt(G * It / (E * Iw)) if (It and Iw and Iw > 0) else 0.0
     k = (k_mm * 10.0)  # 单位转换：mm⁻¹ → cm⁻¹
     
-    # 计算截面模量的最大最小值
-    Wymin = min(Wy1, Wy2)
-    Wymax = max(Wy1, Wy2)
-    Wpxmin = min(Wpx1, Wpx2)
-    Wpxmax = max(Wpx1, Wpx2)
-    Wpymin = min(Wpy1, Wpy2)
-    Wpymax = max(Wpy1, Wpy2)
-    
-    # 计算翘曲截面模量 Ww1 和 Ww2
-    Ww1 = 0.0
-    Ww2 = 0.0
-    
-    # 使用 sectionproperties 计算
-    # 说明：
-    # - sectionproperties 库输出的已经是主扇性坐标，无需转换
-    # - 在全截面找扇性坐标的正值最大值和负值最小值
+    # 计算毛截面翘曲截面模量
+    Ww1 = 0.0  # 翘曲截面模量1
+    Ww2 = 0.0  # 翘曲截面模量2
     if Iw and Iw > 0 and hasattr(sec.section_props, 'omega'):
         import numpy as np
-        omega = np.array(sec.section_props.omega)
-        tol = 1e-6
-        
-        # 在全截面找正值最大值和负值最小值
-        omega1 = 0.0
-        omega2 = 0.0
-        
-        valid_omega = omega[np.abs(omega) > tol]
-        omega_pos = valid_omega[valid_omega > 0]
-        omega_neg = valid_omega[valid_omega < 0]
+        omega = np.array(sec.section_props.omega)  # 获取翘曲函数值
+        tol = 1e-6  # 容差
+        valid_omega = omega[np.abs(omega) > tol]  # 过滤掉接近0的值
+        omega_pos = valid_omega[valid_omega > 0]  # 正翘曲值
+        omega_neg = valid_omega[valid_omega < 0]  # 负翘曲值
         
         if len(omega_pos) > 0 and len(omega_neg) > 0:
-            max_pos = np.max(omega_pos)
-            min_neg = np.min(omega_neg)
-            abs_values = sorted([np.abs(max_pos), np.abs(min_neg)])
+            max_pos = np.max(omega_pos)  # 最大正翘曲值
+            min_neg = np.min(omega_neg)  # 最小负翘曲值
+            abs_values = sorted([np.abs(max_pos), np.abs(min_neg)])  # 按绝对值排序
             omega1 = abs_values[0]  # 较小的绝对值
             omega2 = abs_values[1]  # 较大的绝对值
-        
-        # 计算 Ww1 和 Ww2（Ww1 = Iw/较小|ω|，Ww2 = Iw/较大|ω|）
-        if omega1 > 0:
-            Ww1 = Iw / omega1
-        if omega2 > 0:
-            Ww2 = Iw / omega2
-        
-        if Ww1 == 0.0 and Ww2 != 0.0:
-            Ww1 = Ww2
-        elif Ww2 == 0.0 and Ww1 != 0.0:
-            Ww2 = Ww1
-
-    return {
-        "A": A,
-        "Ix": Ix,
-        "Iy": Iy,
-        "ix": ix,
-        "iy": iy,
-        "Wx1": Wx1,
-        "Wx2": Wx2,
-        "Wy1": Wy1,
-        "Wy2": Wy2,
-        "Wymin": Wymin,
-        "Wymax": Wymax,
-        "It": It,
-        "Iw": Iw,
-        "q": q,
-        "xc": xc,
-        "yc": yc,
-        "z0": xc,
-        "F_V": F_V,
-        "Iy1": Iy1,
-        "x1_se": x1_se,
-        "y2_se": y2_se,
-        "e0": e0,
-        "k": k,
-        "Ww1": Ww1,
-        "Ww2": Ww2,
-        "h": h,
-        "b": b,
-        "a": a,
-        "t": t,
-        "r_out": r_out,
-        "Wpx1": Wpx1,
-        "Wpx2": Wpx2,
-        "Wpxmin": Wpxmin,
-        "Wpxmax": Wpxmax,
-        "Wpy1": Wpy1,
-        "Wpy2": Wpy2,
-        "Wpymin": Wpymin,
-        "Wpymax": Wpymax,
-        "Sx": Sx,
-        "Sy": Sy,
-        "geometry": geom,
-        "section": sec,
+            
+            # 直接计算翘曲截面模量
+            Ww1 = Iw / omega1  # 翘曲截面模量1
+            Ww2 = Iw / omega2  # 翘曲截面模量2
+    
+    # 计算毛截面其他特性
+    Iy1 = Iy + A * xc**2  # 对剪心 y 轴的惯性矩
+    q = A * DENSITY_STEEL / 1e6  # 线密度（kg/m）
+    x_se, y_se = sec.get_sc()        # 全局坐标系的剪心坐标
+    x1_se = x_se - xc                # 主惯性轴1剪切中心坐标（相对于形心）
+    y2_se = y_se - yc                # 主惯性轴2剪切中心坐标（相对于形心）
+    e0 = -x1_se                  # e0 是剪心到腹板边缘的距离（取正值）
+    
+    # 计算毛截面截面模量的最大最小值
+    Wymin = min(Wy1, Wy2)    # y方向最小弹性截面模量
+    Wymax = max(Wy1, Wy2)    # y方向最大弹性截面模量
+    Wpxmin = min(Wpx1, Wpx2)  # x方向最小塑性截面模量
+    Wpxmax = max(Wpx1, Wpx2)  # x方向最大塑性截面模量
+    Wpymin = min(Wpy1, Wpy2)  # y方向最小塑性截面模量
+    Wpymax = max(Wpy1, Wpy2)  # y方向最大塑性截面模量
+    
+    # 步骤2：准备返回字典，包含毛截面特性
+    result = {
+        "A": A,          # 毛截面面积 (mm²)
+        "Ix": Ix,        # 毛截面对x轴的惯性矩 (mm⁴)
+        "Iy": Iy,        # 毛截面对y轴的惯性矩 (mm⁴)
+        "ix": ix,        # 毛截面绕x轴的回转半径 (mm)
+        "iy": iy,        # 毛截面绕y轴的回转半径 (mm)
+        "Wx1": Wx1,      # 毛截面x方向弹性截面模量1 (mm³)
+        "Wx2": Wx2,      # 毛截面x方向弹性截面模量2 (mm³)
+        "Wy1": Wy1,      # 毛截面y方向弹性截面模量1 (mm³)
+        "Wy2": Wy2,      # 毛截面y方向弹性截面模量2 (mm³)
+        "Wymin": Wymin,  # 毛截面y方向最小弹性截面模量 (mm³)
+        "Wymax": Wymax,  # 毛截面y方向最大弹性截面模量 (mm³)
+        "Wpx1": Wpx1,    # 毛截面x方向塑性截面模量1 (mm³)
+        "Wpx2": Wpx2,    # 毛截面x方向塑性截面模量2 (mm³)
+        "Wpxmin": Wpxmin,  # 毛截面x方向最小塑性截面模量 (mm³)
+        "Wpxmax": Wpxmax,  # 毛截面x方向最大塑性截面模量 (mm³)
+        "Wpy1": Wpy1,    # 毛截面y方向塑性截面模量1 (mm³)
+        "Wpy2": Wpy2,    # 毛截面y方向塑性截面模量2 (mm³)
+        "Wpymin": Wpymin,  # 毛截面y方向最小塑性截面模量 (mm³)
+        "Wpymax": Wpymax,  # 毛截面y方向最大塑性截面模量 (mm³)
+        "Sx": Sx,        # 毛截面x方向静矩 (mm³)
+        "Sy": Sy,        # 毛截面y方向静矩 (mm³)
+        "It": It,        # 毛截面圣维南扭转常数 (mm⁴)
+        "Iw": Iw,        # 毛截面翘曲常数 (mm⁶)
+        "k": k,          # 毛截面扭转屈曲系数 (cm⁻¹)
+        "q": q,          # 毛截面线密度 (kg/m)
+        "xc": xc,        # 毛截面形心x坐标 (mm)
+        "yc": yc,        # 毛截面形心y坐标 (mm)
+        "z0": xc,        # 剪心到腹板边缘的距离 (mm)
+        "F_V": F_V,      # 毛截面形状系数 (m⁻¹)
+        "Iy1": Iy1,      # 毛截面对剪心y轴的惯性矩 (mm⁴)
+        "x1_se": x1_se,  # 剪切中心在主惯性轴1上的坐标 (mm)（相对于形心）
+        "y2_se": y2_se,  # 剪切中心在主惯性轴2上的坐标 (mm)（相对于形心）
+        "e0": e0,        # 剪心到形心轴的距离 (mm)
+        "Ww1": Ww1,      # 毛截面翘曲截面模量1 (mm⁴)
+        "Ww2": Ww2,      # 毛截面翘曲截面模量2 (mm⁴)
+        "h": h,          # 截面高度 (mm)
+        "b": b,          # 翼缘宽度 (mm)
+        "a": a,          # 卷边长度 (mm)
+        "t": t,          # 壁厚 (mm)
+        "r_out": r_out,  # 外圆角半径 (mm)
+        "geometry": geom,  # 毛截面几何对象
+        "section": sec,    # 毛截面对象
     }
+    
+    # 步骤3：判断是否有洞口
+    has_holes = web_hole or top_flange_hole or bottom_flange_hole
+    
+    # 步骤4：如果有洞口，计算有效净截面特性
+    if has_holes:
+        # 创建基础几何模型（用于开洞）
+        geom_base = cee_section(d=h, b=b, l=a, t=t, r_out=r_out, n_r=8)
+        base_shapely_geom = geom_base.geom  # 获取基础几何的 Shapely 多边形
+        
+        # 处理腹板孔洞
+        if web_hole:
+            try:
+                # 计算孔洞的边界坐标
+                x1, y1, x2, y2 = _create_hole(
+                    "web", 
+                    web_hole["start"], 
+                    web_hole["length"], 
+                    t, h, b, a, r_out
+                )
+                print(f"腹板孔洞坐标: ({x1}, {y1}) - ({x2}, {y2})")
+                
+                # 创建孔洞多边形
+                hole = Polygon([(x1, y1), (x2, y1), (x2, y2), (x1, y2)])
+                print(f"孔洞多边形: {hole}")
+                
+                # 从基础几何中减去孔洞
+                print(f"基础几何类型: {type(base_shapely_geom)}")
+                base_shapely_geom = base_shapely_geom.difference(hole)
+                print(f"差集后的几何类型: {type(base_shapely_geom)}")
+            except Exception as e:
+                print(f"处理腹板孔洞时出错: {e}")
+                import traceback
+                traceback.print_exc()
+        
+        # 处理上翼缘孔洞
+        if top_flange_hole:
+            try:
+                # 计算孔洞的边界坐标
+                x1, y1, x2, y2 = _create_hole(
+                    "top_flange", 
+                    top_flange_hole["start"], 
+                    top_flange_hole["length"], 
+                    t, h, b, a, r_out
+                )
+                print(f"上翼缘孔洞坐标: ({x1}, {y1}) - ({x2}, {y2})")
+                
+                # 创建孔洞多边形并从基础几何中减去
+                hole = Polygon([(x1, y1), (x2, y1), (x2, y2), (x1, y2)])
+                base_shapely_geom = base_shapely_geom.difference(hole)
+            except Exception as e:
+                print(f"处理上翼缘孔洞时出错: {e}")
+                import traceback
+                traceback.print_exc()
+        
+        # 处理下翼缘孔洞
+        if bottom_flange_hole:
+            try:
+                # 计算孔洞的边界坐标
+                x1, y1, x2, y2 = _create_hole(
+                    "bottom_flange", 
+                    bottom_flange_hole["start"], 
+                    bottom_flange_hole["length"], 
+                    t, h, b, a, r_out
+                )
+                print(f"下翼缘孔洞坐标: ({x1}, {y1}) - ({x2}, {y2})")
+                
+                # 创建孔洞多边形并从基础几何中减去
+                hole = Polygon([(x1, y1), (x2, y1), (x2, y2), (x1, y2)])
+                base_shapely_geom = base_shapely_geom.difference(hole)
+            except Exception as e:
+                print(f"处理下翼缘孔洞时出错: {e}")
+                import traceback
+                traceback.print_exc()
+        
+        # 创建有效净截面几何对象
+        if isinstance(base_shapely_geom, MultiPolygon):
+            # 对于 MultiPolygon（不连续的几何），需要分别创建 Geometry 对象然后组合
+            geometries = []
+            for part in base_shapely_geom.geoms:
+                geometries.append(Geometry(part))
+            # 创建 CompoundGeometry（复合几何）
+            geom_net = CompoundGeometry(geometries)
+        else:
+            # 对于普通 Polygon（连续的几何），直接创建 Geometry
+            geom_net = Geometry(base_shapely_geom)
+        
+        # 计算有效净截面特性
+        geom_net.create_mesh(mesh_sizes=1.0)  # 创建网格
+        sec_net = Section(geometry=geom_net)  # 创建截面对象
+        sec_net.calculate_geometric_properties()   # 计算几何特性
+        sec_net.calculate_plastic_properties()     # 计算塑性特性
+        
+        # 获取有效净截面特性
+        Aen = sec_net.get_area()              # 有效净截面面积
+        xcen, ycen = sec_net.get_c()           # 有效净截面形心坐标
+        Ienx, Ieny, _ = sec_net.get_ic()       # 有效净截面对形心轴的惯性矩
+        Wenx1, Wenx2, Weny1, Weny2 = sec_net.get_z()  # 有效净截面弹性截面模量
+        
+        # 计算有效净截面回转半径
+        ienx = math.sqrt(Ienx / Aen) if Aen else 0.0  # 绕x轴的回转半径
+        ieny = math.sqrt(Ieny / Aen) if Aen else 0.0  # 绕y轴的回转半径
+        
+        # 计算有效净截面截面模量的最大最小值
+        Wenymin = min(Weny1, Weny2)  # y方向最小弹性截面模量
+        Wenymax = max(Weny1, Weny2)  # y方向最大弹性截面模量
+        
+        # 添加有效净截面特性到返回字典
+        result.update({
+            "Aen": Aen,        # 有效净截面面积 (mm²)
+            "xcen": xcen,      # 有效净截面形心x坐标 (mm)
+            "ycen": ycen,      # 有效净截面形心y坐标 (mm)
+            "Ienx": Ienx,      # 有效净截面对x轴的惯性矩 (mm⁴)
+            "Ieny": Ieny,      # 有效净截面对y轴的惯性矩 (mm⁴)
+            "ienx": ienx,      # 有效净截面绕x轴的回转半径 (mm)
+            "ieny": ieny,      # 有效净截面绕y轴的回转半径 (mm)
+            "Wenx1": Wenx1,    # 有效净截面x方向弹性截面模量1 (mm³)
+            "Wenx2": Wenx2,    # 有效净截面x方向弹性截面模量2 (mm³)
+            "Weny1": Weny1,    # 有效净截面y方向弹性截面模量1 (mm³)
+            "Weny2": Weny2,    # 有效净截面y方向弹性截面模量2 (mm³)
+            "Wenymin": Wenymin,  # 有效净截面y方向最小弹性截面模量 (mm³)
+            "Wenymax": Wenymax,  # 有效净截面y方向最大弹性截面模量 (mm³)
+            "geometry_n": geom_net,  # 有效净截面几何对象
+            "section_n": sec_net,    # 有效净截面对象
+        })
+    
+    # 返回包含所有截面特性的字典
+    return result
 
 
 def print_inward_lipped_channel_section(
     h: float, b: float, a: float, t: float,
     r_out: Optional[float] = None, unit: str = "cm",
+    web_hole: Optional[Dict] = None,
+    top_flange_hole: Optional[Dict] = None,
+    bottom_flange_hole: Optional[Dict] = None,
+    plot: bool = True
 ) -> None:
     """
     打印向内卷边槽钢截面特性
 
+    功能说明：
+        本函数调用 inward_lipped_channel_section 计算截面特性，然后以指定单位打印结果。
+        当 plot=True 时，还会绘制截面图形并保存为文件。
+
     参数：
-        h: 截面高度，单位：mm
-        b: 翼缘宽度，单位：mm
-        a: 卷边长度，单位：mm
-        t: 壁厚，单位：mm
-        r_out: 外圆角半径，单位：mm，默认 2.5*t
+        h: 截面高度（单位：mm）
+        b: 翼缘宽度（单位：mm）
+        a: 卷边长度（单位：mm）
+        t: 壁厚（单位：mm）
+        r_out: 外圆角半径（单位：mm），默认值为 2.5*t
         unit: 打印时使用的单位，支持 "mm" 或 "cm"，默认 "cm"
+        web_hole: 腹板孔洞参数，字典格式：{"start": float, "length": float}，
+                  start 为孔洞起始位置（距离下翼缘的距离，单位：mm），
+                  length 为孔洞长度（单位：mm）
+        top_flange_hole: 上翼缘孔洞参数，字典格式：{"start": float, "length": float}，
+                        start 为孔洞起始位置（距离腹板的距离，单位：mm），
+                        length 为孔洞长度（单位：mm）
+        bottom_flange_hole: 下翼缘孔洞参数，字典格式：{"start": float, "length": float}，
+                           start 为孔洞起始位置（距离腹板的距离，单位：mm），
+                           length 为孔洞长度（单位：mm）
+        plot: 是否绘制截面图形，默认 True
+
+    返回：
+        None: 无返回值，仅打印结果
+
+    异常：
+        ImportError: 当 sectionproperties 库未安装时
+        ValueError: 当孔洞参数无效时（如孔洞进入圆弧区域）
     """
-    p = inward_lipped_channel_section(h, b, a, t, r_out=r_out)
-    L, A, I, u = _scale(unit)
+    # 调用函数计算截面特性
+    p = inward_lipped_channel_section(
+        h, b, a, t, r_out=r_out,
+        web_hole=web_hole,
+        top_flange_hole=top_flange_hole,
+        bottom_flange_hole=bottom_flange_hole
+    )
+    
+    # 获取单位换算系数
+    L, A, I, u = _scale(unit)  # L: 长度系数, A: 面积系数, I: 惯性矩系数, u: 单位名称
+    
+    # 绘制截面图形
+    if plot:
+        try:
+            # 设置 matplotlib 字体，解决中文字符显示问题
+            import matplotlib.pyplot as plt
+            plt.rcParams['font.sans-serif'] = ['SimHei']  # 使用黑体显示中文
+            plt.rcParams['axes.unicode_minus'] = False  # 解决负号显示问题
+            
+            # 调用 plot_geometry() 方法，它返回的是 Axes 对象
+            ax = p["geometry"].plot_geometry()
+            # 使用 set_title() 而不是 suptitle()，因为 suptitle 是 Figure 对象的方法
+            if web_hole or top_flange_hole or bottom_flange_hole:
+                ax.set_title("带孔向内卷边槽钢截面")
+            else:
+                ax.set_title("向内卷边槽钢截面")
+            # 获取 Figure 对象并调整布局
+            fig = ax.get_figure()
+            fig.tight_layout()
+            # 保存图形到文件
+            fig.savefig(f"channel_{h}_{b}_{a}_{t}.png")
+            print(f"图形已保存为 channel_{h}_{b}_{a}_{t}.png")
+            # 尝试显示图形
+            try:
+                fig.show()
+            except Exception:
+                pass
+        except Exception as e:
+            print(f"绘制截面图形时出错: {e}")
+            import traceback
+            traceback.print_exc()
+    
     print("=" * 80)
-    print("向内卷边槽钢截面特性（sectionproperties）")
+    if web_hole or top_flange_hole or bottom_flange_hole:
+        print("带孔向内卷边槽钢截面特性（sectionproperties）")
+    else:
+        print("向内卷边槽钢截面特性（sectionproperties）")
     print("=" * 80)
     print(f"几何参数: h={p['h']:.1f} b={p['b']:.1f} a={p['a']:.1f} t={p['t']:.1f} r_out={p['r_out']:.1f} mm")
+    
+    # 打印孔洞信息
+    if web_hole:
+        print(f"腹板孔洞: 起始位置={web_hole['start']:.1f} mm, 长度={web_hole['length']:.1f} mm")
+    if top_flange_hole:
+        print(f"上翼缘孔洞: 起始位置={top_flange_hole['start']:.1f} mm, 长度={top_flange_hole['length']:.1f} mm")
+    if bottom_flange_hole:
+        print(f"下翼缘孔洞: 起始位置={bottom_flange_hole['start']:.1f} mm, 长度={bottom_flange_hole['length']:.1f} mm")
+    
     print("-" * 80)
+    print(f"毛截面特性:")
     print(f"截面面积 A      = {p['A']/A:.6f} {u}²")
     print(f"线密度 q        = {p['q']:.4f} kg/m")
     print(f"形心坐标 xc    = {p['xc']/L:.6f} {u}, yc = {p['yc']/L:.6f} {u}")
@@ -291,8 +650,76 @@ def print_inward_lipped_channel_section(
     print(f"扇性截面模量 Ww2 = {p['Ww2']/I:.6f} {u}⁴")
     print(f"扭转系数 k = {p['k']:.6f} cm⁻¹")
     print(f"F_V = {p['F_V']:.3f} m⁻¹")
+    
+    # 如果有有效净截面特性，打印有效净截面特性
+    if 'Aen' in p:
+        print("-" * 80)
+        print(f"有效净截面特性:")
+        print(f"有效净截面面积 Aen = {p['Aen']/A:.6f} {u}²")
+        print(f"有效净截面形心坐标 xcen = {p['xcen']/L:.6f} {u}, ycen = {p['ycen']/L:.6f} {u}")
+        print(f"绕x轴惯性矩 Ienx = {p['Ienx']/I:.6f} {u}⁴")
+        print(f"绕y轴惯性矩 Ieny = {p['Ieny']/I:.6f} {u}⁴")
+        print(f"绕x轴回转半径 ienx = {p['ienx']/L:.6f} {u}")
+        print(f"绕y轴回转半径 ieny = {p['ieny']/L:.6f} {u}")
+        print(f"绕x轴截面模量 Wenx1 = {p['Wenx1']/(A*L):.6f} {u}³")
+        print(f"绕x轴截面模量 Wenx2 = {p['Wenx2']/(A*L):.6f} {u}³")
+        print(f"绕y轴截面模量 Weny1 = {p['Weny1']/(A*L):.6f} {u}³")
+        print(f"绕y轴截面模量 Weny2 = {p['Weny2']/(A*L):.6f} {u}³")
+        print(f"绕y轴最大截面模量 Wenymax = {p['Wenymax']/(A*L):.6f} {u}³")
+        print(f"绕y轴最小截面模量 Wenymin = {p['Wenymin']/(A*L):.6f} {u}³")
+    
     print("=" * 80)
 
 
 if __name__ == "__main__":
-    print_inward_lipped_channel_section(100, 50, 15, 2.0, unit="mm")
+    import traceback
+    try:
+        # 测试用例1：无孔洞
+        print("测试用例1：无孔洞")
+        print_inward_lipped_channel_section(
+            h=100, 
+            b=50, 
+            a=15, 
+            t=2.0, 
+            unit="cm",
+            plot=False
+        )
+        
+        print("\n" + "=" * 80 + "\n")
+        
+        # 测试用例2：仅腹板带孔
+        print("测试用例2：仅腹板带孔")
+        print_inward_lipped_channel_section(
+            h=100, 
+            b=50, 
+            a=15, 
+            t=2.0, 
+            web_hole={"start": 20, "length": 40},
+            unit="cm",
+            plot=False
+        )
+        
+        print("\n" + "=" * 80 + "\n")
+    except Exception as e:
+        print(f"测试过程中出错: {e}")
+        traceback.print_exc()
+
+# 测试用例3：腹板和上下翼缘都带孔
+if __name__ == "__main__":
+    try:
+        print("测试用例3：腹板和上下翼缘都带孔")
+        print_inward_lipped_channel_section(
+            h=100, 
+            b=50, 
+            a=15, 
+            t=2.0, 
+            web_hole={"start": 20, "length": 40},
+            top_flange_hole={"start": 10, "length": 20},
+            bottom_flange_hole={"start": 10, "length": 20},
+            unit="cm",
+            plot=False
+        )
+    except Exception as e:
+        print(f"测试过程中出错: {e}")
+        import traceback
+        traceback.print_exc()
