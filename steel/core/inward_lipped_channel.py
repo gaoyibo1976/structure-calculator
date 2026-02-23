@@ -79,7 +79,7 @@ def inward_lipped_channel_section(
             - k: 扭转屈曲系数 (cm⁻¹)
             - q: 线密度 (kg/m)
             - xc, yc: 形心坐标 (mm)
-            - z0, d: 剪心到 y 轴的距离 (mm)
+            - z0: 剪心到腹板边缘的距离 (mm)
             - x1_se: 剪切中心在主惯性轴1上的坐标 (mm)（相对于形心）
             - y2_se: 剪切中心在主惯性轴2上的坐标 (mm)（相对于形心）
             - e0: 剪心到形心轴的距离 (mm)（取正值）
@@ -212,7 +212,6 @@ def inward_lipped_channel_section(
         "a": a,
         "t": t,
         "r_out": r_out,
-        "d": xc,
         "Wpx1": Wpx1,
         "Wpx2": Wpx2,
         "Wpxmin": Wpxmin,
