@@ -151,60 +151,14 @@ def calculate_stiffened_plate_stability_coefficient(psi):
     return k
 
 
-def calculate_partially_stiffened_plate_moment_of_inertia(a, b, t):
-    """
-    计算卷边对卷边板件形心轴的惯性矩 I
-    
-    Args:
-        a: 卷边的高度 (mm)
-        b: 带卷边板件的宽度 (mm)
-        t: 板件的厚度 (mm)
-    
-    Returns:
-        float: 卷边对卷边板件形心轴的惯性矩 I (mm⁴)
-    """
-    if a <= 0 or b <= 0 or t <= 0:
-        raise ValueError("参数 a、b、t 必须大于 0")
-    
-    numerator = a ** 3 * t * (1 + 4 * b / a)
-    denominator = 12 * (1 + b / a)
-    I = numerator / denominator
-    
-    return I
 
 
-def calculate_distortional_buckling_wavelength(a, b, h, t, psi):
-    """
-    计算畸变屈曲半波长 λd
-    
-    Args:
-        a: 卷边的高度 (mm)
-        b: 带卷边板件的宽度 (mm)
-        h: 型钢高度 (mm)
-        t: 板件的厚度 (mm)
-        psi: 压应力分布不均匀系数
-    
-    Returns:
-        float: 畸变屈曲半波长 λd (mm)
-    """
-    if a <= 0 or b <= 0 or h <= 0 or t <= 0:
-        raise ValueError("参数 a、b、h、t 必须大于 0")
-    
-    if psi >= 3:
-        raise ValueError(f"psi={psi} 必须小于 3 以避免分母为 0 或负数")
-    
-    I = calculate_partially_stiffened_plate_moment_of_inertia(a, b, t)
-    
-    term1 = b ** 2 * h / (3 * (3 - psi))
-    term2 = b + 32.8 * I / (t ** 3)
-    
-    lambda_d = math.pi * (term1 * term2) ** 0.25
-    
-    return lambda_d
+
+
 
 
 def calculate_partially_stiffened_plate_stability_coefficient(
-    psi, a, b, t, lambda_n, case_type='support'
+    psi, a, b, t, L0, sigma_a, sigma_b
 ):
     """
     计算受压部分加劲板件的稳定系数 k
@@ -214,9 +168,9 @@ def calculate_partially_stiffened_plate_stability_coefficient(
         a: 卷边的高度 (mm)
         b: 带卷边板件的宽度 (mm)
         t: 板件的厚度 (mm)
-        lambda_n: 畸变屈曲半波长和构件计算长度中的较小值 (mm)
-        case_type: 情况类型，'support' 表示最大压应力作用于支承边，
-                   'edge' 表示最大压应力作用于部分加劲边
+        L0: 构件计算长度 (mm)
+        sigma_a: 上翼缘的第一个应力值 (N/mm²)
+        sigma_b: 上翼缘的第二个应力值 (N/mm²)
     
     Returns:
         float: 部分加劲板件的稳定系数 k
@@ -224,8 +178,31 @@ def calculate_partially_stiffened_plate_stability_coefficient(
     if a <= 0 or b <= 0 or t <= 0:
         raise ValueError("参数 a、b、t 必须大于 0")
     
-    if lambda_n <= 0:
-        raise ValueError("lambda_n 必须大于 0")
+    if L0 <= 0:
+        raise ValueError("构件计算长度 L0 必须大于 0")
+    
+    # 根据 sigma_a 和 sigma_b 判断 case_type
+    if sigma_a > sigma_b:
+        case_type = 'support'  # 最大压应力作用于支承边
+    else:
+        case_type = 'edge'     # 最大压应力作用于部分加劲边
+    
+    # 计算卷边对卷边板件形心轴的惯性矩 I
+    if a <= 0 or b <= 0 or t <= 0:
+        raise ValueError("参数 a、b、t 必须大于 0")
+    
+    I = (a ** 3 * t * (1 + 4 * b / a)) / (12 * (1 + b / a))
+    
+    # 计算畸变屈曲半波长 λd
+    if psi >= 3:
+        raise ValueError(f"psi={psi} 必须小于 3 以避免分母为 0 或负数")
+    
+    term1 = b ** 2 * b / (3 * (3 - psi))  # 使用 b 作为型钢高度
+    term2 = b + 32.8 * I / (t ** 3)
+    
+    lambda_d = math.pi * (term1 * term2) ** 0.25
+    # lambda_n 是畸变屈曲半波长和构件计算长度中的较小值
+    lambda_n = min(lambda_d, L0)
     
     # 当 ψ < -1 时，按 ψ = -1 取值
     if psi < -1:
@@ -233,9 +210,6 @@ def calculate_partially_stiffened_plate_stability_coefficient(
     
     if not (-1 <= psi <= 1):
         raise ValueError(f"压应力分布不均匀系数 psi={psi} 超出有效范围 [-1, 1]")
-    
-    # 计算卷边对卷边板件形心轴的惯性矩 I
-    I = calculate_partially_stiffened_plate_moment_of_inertia(a, b, t)
     
     # 计算分母部分的共同项
     term_a = (b / lambda_n) ** 2 / 3
