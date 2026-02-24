@@ -20,10 +20,13 @@ except NameError:
 
 import math
 from typing import Dict, Optional, Tuple, Union, List
+import time
+import os
 
+# 导入最新版本的 sectionproperties
 try:
-    from sectionproperties.analysis import Section
-    from sectionproperties.pre.library import cee_section
+    from sectionproperties.analysis.section import Section
+    from sectionproperties.pre.library.steel_sections import cee_section
     from sectionproperties.pre.geometry import Geometry, CompoundGeometry
     from shapely import Polygon
     from shapely.geometry import MultiPolygon
@@ -35,12 +38,6 @@ except ImportError:
 E = 206000.0  # 钢材弹性模量，单位：MPa
 G = 79000.0   # 钢材剪切模量，单位：MPa
 DENSITY_STEEL = 7850.0  # 钢材密度，单位：kg/m³
-
-
-def _section_require():
-    """内部辅助函数：检查 sectionproperties 库是否可用，不可用时抛出 ImportError"""
-    if not _SP:
-        raise ImportError("需要 sectionproperties，请运行: pip install sectionproperties")
 
 
 def _create_hole(
@@ -258,8 +255,9 @@ def inward_lipped_channel_section(
         ValueError: 当孔洞参数无效时（如孔洞进入圆弧区域）
     """
     # 检查 sectionproperties 库是否可用
-    _section_require()
-    
+    if not _SP:
+        raise ImportError("需要 sectionproperties 库，请运行: pip install sectionproperties")
+
     # 设置默认圆角半径（如果未指定）
     r_out = r_out if r_out is not None else 2.5 * t  # 默认圆角半径为壁厚的2.5倍
     
@@ -530,14 +528,13 @@ def print_inward_lipped_channel_section(
     web_hole: Optional[Union[Dict, List[Dict]]] = None,
     top_flange_hole: Optional[Dict] = None,
     bottom_flange_hole: Optional[Dict] = None,
-    plot: bool = True
+    show_plot: bool = False
 ) -> None:
     """
     打印向内卷边槽钢截面特性
 
     功能说明：
         本函数调用 inward_lipped_channel_section 计算截面特性，然后以指定单位打印结果。
-        当 plot=True 时，还会绘制截面图形并保存为文件。
 
     参数：
         h: 截面高度（单位：mm）
@@ -555,7 +552,7 @@ def print_inward_lipped_channel_section(
         bottom_flange_hole: 下翼缘孔洞参数，字典格式：{"start": float, "length": float}，
                            start 为孔洞起始位置（距离腹板的距离，单位：mm），
                            length 为孔洞长度（单位：mm）
-        plot: 是否绘制截面图形，默认 True
+        show_plot: 是否显示截面图形，默认 False
 
     返回：
         None: 无返回值，仅打印结果
@@ -574,45 +571,6 @@ def print_inward_lipped_channel_section(
     
     # 获取单位换算系数
     L, A, I, u = _scale(unit)  # L: 长度系数, A: 面积系数, I: 惯性矩系数, u: 单位名称
-    
-    # 绘制截面图形
-    if plot:
-        try:
-            # 设置 matplotlib 字体，解决中文字符显示问题
-            import matplotlib.pyplot as plt
-            plt.rcParams['font.sans-serif'] = ['SimHei']  # 使用黑体显示中文
-            plt.rcParams['axes.unicode_minus'] = False  # 解决负号显示问题
-            
-            # 确定使用哪个几何对象来绘制图形
-            has_holes = web_hole or top_flange_hole or bottom_flange_hole
-            if has_holes and 'geometry_n' in p:
-                # 如果有孔洞且存在净截面几何对象，使用净截面几何对象
-                geometry_to_plot = p["geometry_n"]
-                title = "带孔向内卷边槽钢截面"
-            else:
-                # 否则使用毛截面几何对象
-                geometry_to_plot = p["geometry"]
-                title = "向内卷边槽钢截面"
-            
-            # 调用 plot_geometry() 方法，它返回的是 Axes 对象
-            ax = geometry_to_plot.plot_geometry()
-            # 使用 set_title() 而不是 suptitle()，因为 suptitle 是 Figure 对象的方法
-            ax.set_title(title)
-            # 获取 Figure 对象并调整布局
-            fig = ax.get_figure()
-            fig.tight_layout()
-            # 保存图形到文件
-            fig.savefig(f"channel_{h}_{b}_{a}_{t}.png")
-            print(f"图形已保存为 channel_{h}_{b}_{a}_{t}.png")
-            # 尝试显示图形
-            try:
-                fig.show()
-            except Exception:
-                pass
-        except Exception as e:
-            print(f"绘制截面图形时出错: {e}")
-            import traceback
-            traceback.print_exc()
     
     print("=" * 80)
     if web_hole or top_flange_hole or bottom_flange_hole:
@@ -686,61 +644,124 @@ def print_inward_lipped_channel_section(
         print(f"绕y轴最小截面模量 Wenymin = {p['Wenymin']/(A*L):.6f} {u}³")
     
     print("=" * 80)
+    
+    # 如果需要显示图形
+    if show_plot:
+        import matplotlib
+        # 使用TkAgg后端，支持交互式图形显示
+        matplotlib.use('TkAgg')
+        import matplotlib.pyplot as plt
+        
+        # 设置中文字体
+        plt.rcParams['font.sans-serif'] = ['SimHei']  # 使用黑体显示中文
+        plt.rcParams['axes.unicode_minus'] = False  # 解决负号显示问题
+        
+        print("\n正在显示截面图形...")
+        
+        # 检查是否有有效净截面
+        if 'geometry_n' in p:
+            # 显示有效净截面
+            fig, ax = plt.subplots(figsize=(10, 6))
+            p['geometry_n'].plot_geometry(ax=ax)
+            ax.set_title(f"向内卷边槽钢截面 (有效净截面)\nh={h}mm, b={b}mm, a={a}mm, t={t}mm")
+        else:
+            # 显示毛截面
+            fig, ax = plt.subplots(figsize=(10, 6))
+            p['geometry'].plot_geometry(ax=ax)
+            ax.set_title(f"向内卷边槽钢截面 (毛截面)\nh={h}mm, b={b}mm, a={a}mm, t={t}mm")
+        
+        # 设置坐标轴
+        ax.set_aspect('equal')
+        ax.grid(True, linestyle='--', alpha=0.7)
+        
+        # 添加参数定义和截面特性文本框
+        import textwrap
+        
+        # 参数定义文本
+        params_text = f"参数定义:\n" \
+                     f"h = {h} mm (截面高度)\n" \
+                     f"b = {b} mm (翼缘宽度)\n" \
+                     f"a = {a} mm (卷边长度)\n" \
+                     f"t = {t} mm (壁厚)\n" \
+                     f"r_out = {p.get('r_out', 2.5*t):.1f} mm (圆角半径)"
+        
+        # 洞口定义文本
+        holes_text = "洞口定义:\n"
+        if web_hole:
+            web_holes = web_hole if isinstance(web_hole, list) else [web_hole]
+            for i, hole in enumerate(web_holes):
+                holes_text += f"腹板孔洞{i+1}: 起始={hole['start']}mm, 长度={hole['length']}mm\n"
+        if top_flange_hole:
+            holes_text += f"上翼缘孔洞: 起始={top_flange_hole['start']}mm, 长度={top_flange_hole['length']}mm\n"
+        if bottom_flange_hole:
+            holes_text += f"下翼缘孔洞: 起始={bottom_flange_hole['start']}mm, 长度={bottom_flange_hole['length']}mm\n"
+        if holes_text == "洞口定义:\n":
+            holes_text += "无孔洞"
+        
+        # 截面特性文本（只显示主要特性，使用简单单位表示）
+        props_text = f"截面特性 ({u}):\n" \
+                     f"A = {p['A']/A:.4f} {u}2 (面积)\n" \
+                     f"Ix = {p['Ix']/I:.2f} {u}4 (绕x轴惯性矩)\n" \
+                     f"Iy = {p['Iy']/I:.2f} {u}4 (绕y轴惯性矩)\n" \
+                     f"ix = {p['ix']/L:.3f} {u} (绕x轴回转半径)\n" \
+                     f"iy = {p['iy']/L:.3f} {u} (绕y轴回转半径)"
+        
+        # 创建右侧文本框
+        props = dict(boxstyle='round', facecolor='white', alpha=0.8, edgecolor='gray')
+        ax.text(1.02, 0.98, params_text + "\n\n" + holes_text + "\n\n" + props_text, 
+                transform=ax.transAxes, fontsize=8, 
+                verticalalignment='top', bbox=props)
+        
+        # 调整图形布局，为右侧文本框留出更多空间
+        plt.subplots_adjust(right=0.65)
+        
+        # 保存图形到文件
+        import os
+        output_dir = os.path.join(os.path.dirname(__file__), "..", "output")
+        os.makedirs(output_dir, exist_ok=True)
+        
+        # 生成文件名
+        filename = f"inward_lipped_channel_{h}x{b}x{a}x{t}.png"
+        filepath = os.path.join(output_dir, filename)
+        
+        # 保存图形
+        plt.tight_layout()
+        plt.savefig(filepath, dpi=150, bbox_inches='tight')
+        
+        # 显示图形
+        print(f"图形已保存到: {filepath}")
+        print("正在显示图形窗口...")
+        plt.show()
+        plt.close()
 
 
 if __name__ == "__main__":
-    import traceback
+    """测试代码：当直接运行此模块时执行"""
+    print("=" * 80)
+    print("向内卷边槽钢截面特性测试（带图形输出）")
+    print("=" * 80)
+    
+    # 测试用例：带图形输出的向内卷边槽钢
     try:
-        # 测试用例1：无孔洞
-        print("测试用例1：无孔洞")
         print_inward_lipped_channel_section(
-            h=100, 
-            b=50, 
-            a=15, 
-            t=2.0, 
-            unit="cm",
-            plot=True
-        )
-        
-        print("\n" + "=" * 80 + "\n")
-        
-        # 测试用例2：仅腹板带孔（三个孔洞）
-        print("测试用例2：仅腹板带孔（三个孔洞）")
-        print_inward_lipped_channel_section(
-            h=100, 
-            b=50, 
-            a=15, 
-            t=2.0, 
+            h=120,  # 截面高度
+            b=60,   # 翼缘宽度
+            a=20,   # 卷边长度
+            t=3.0,  # 壁厚
             web_hole=[
-                {"start": 15, "length": 10},
-                {"start": 45, "length": 20},
-                {"start": 75, "length": 10}
-            ],
-            unit="cm",
-            plot=True
+                {"start": 20, "length": 25},
+                {"start": 60, "length": 25}
+            ],  # 腹板孔洞
+            unit="cm",  # 输出单位
+            show_plot=True  # 显示图形
         )
-        
-        print("\n" + "=" * 80 + "\n")
+        print("\n测试执行成功")
     except Exception as e:
-        print(f"测试过程中出错: {e}")
-        traceback.print_exc()
-
-# 测试用例3：腹板和上下翼缘都带孔
-if __name__ == "__main__":
-    try:
-        print("测试用例3：腹板和上下翼缘都带孔")
-        print_inward_lipped_channel_section(
-            h=100, 
-            b=50, 
-            a=15, 
-            t=2.0, 
-            web_hole={"start": 20, "length": 40},
-            top_flange_hole={"start": 10, "length": 20},
-            bottom_flange_hole={"start": 10, "length": 20},
-            unit="cm",
-            plot=True
-        )
-    except Exception as e:
-        print(f"测试过程中出错: {e}")
+        print(f"\n测试执行失败: {e}")
         import traceback
         traceback.print_exc()
+    
+    print("=" * 80)
+
+
+
