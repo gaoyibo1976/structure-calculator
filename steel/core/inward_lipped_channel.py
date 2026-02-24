@@ -218,10 +218,6 @@ def inward_lipped_channel_section(
             - Wx1, Wx2: 毛截面 x 方向弹性截面模量 (mm³)
             - Wy1, Wy2: 毛截面 y 方向弹性截面模量 (mm³)
             - Wymin, Wymax: 毛截面 y 方向最小/最大弹性截面模量 (mm³)
-            - Wpx1, Wpx2: 毛截面 x 方向塑性截面模量 (mm³)
-            - Wpxmin, Wpxmax: 毛截面 x 方向最小/最大塑性截面模量 (mm³)
-            - Wpy1, Wpy2: 毛截面 y 方向塑性截面模量 (mm³)
-            - Wpymin, Wpymax: 毛截面 y 方向最小/最大塑性截面模量 (mm³)
             - Sx, Sy: 毛截面静矩 (mm³)
             - It: 毛截面圣维南扭转常数 (mm⁴)
             - Iw: 毛截面翘曲常数 (mm⁶)
@@ -247,6 +243,7 @@ def inward_lipped_channel_section(
             - Wenx1, Wenx2: 有效净截面 x 方向弹性截面模量 (mm³)
             - Weny1, Weny2: 有效净截面 y 方向弹性截面模量 (mm³)
             - Wenymin, Wenymax: 有效净截面 y 方向最小/最大弹性截面模量 (mm³)
+            - Snx, Sny: 有效净截面静矩 (mm³)
             - geometry_n: 有效净截面 sectionproperties 几何对象
             - section_n: 有效净截面 sectionproperties Section 对象
 
@@ -286,7 +283,6 @@ def inward_lipped_channel_section(
     xc, yc = sec.get_c()           # 毛截面形心坐标
     Ix, Iy, _ = sec.get_ic()       # 毛截面对形心轴的惯性矩（Ix为绕x轴，Iy为绕y轴）
     Wx1, Wx2, Wy1, Wy2 = sec.get_z()  # 毛截面弹性截面模量
-    Wpx1, Wpx2, Wpy1, Wpy2 = sec.get_zp()  # 毛截面塑性截面模量
     Sx, Sy = sec.get_as()          # 毛截面静矩
     It = sec.get_j()                 # 毛截面圣维南扭转常数
     Iw = sec.get_gamma()         # 毛截面翘曲常数
@@ -337,10 +333,6 @@ def inward_lipped_channel_section(
     # 计算毛截面截面模量的最大最小值
     Wymin = min(Wy1, Wy2)    # y方向最小弹性截面模量
     Wymax = max(Wy1, Wy2)    # y方向最大弹性截面模量
-    Wpxmin = min(Wpx1, Wpx2)  # x方向最小塑性截面模量
-    Wpxmax = max(Wpx1, Wpx2)  # x方向最大塑性截面模量
-    Wpymin = min(Wpy1, Wpy2)  # y方向最小塑性截面模量
-    Wpymax = max(Wpy1, Wpy2)  # y方向最大塑性截面模量
     
     # 步骤2：准备返回字典，包含毛截面特性
     result = {
@@ -355,14 +347,6 @@ def inward_lipped_channel_section(
         "Wy2": Wy2,      # 毛截面y方向弹性截面模量2 (mm³)
         "Wymin": Wymin,  # 毛截面y方向最小弹性截面模量 (mm³)
         "Wymax": Wymax,  # 毛截面y方向最大弹性截面模量 (mm³)
-        "Wpx1": Wpx1,    # 毛截面x方向塑性截面模量1 (mm³)
-        "Wpx2": Wpx2,    # 毛截面x方向塑性截面模量2 (mm³)
-        "Wpxmin": Wpxmin,  # 毛截面x方向最小塑性截面模量 (mm³)
-        "Wpxmax": Wpxmax,  # 毛截面x方向最大塑性截面模量 (mm³)
-        "Wpy1": Wpy1,    # 毛截面y方向塑性截面模量1 (mm³)
-        "Wpy2": Wpy2,    # 毛截面y方向塑性截面模量2 (mm³)
-        "Wpymin": Wpymin,  # 毛截面y方向最小塑性截面模量 (mm³)
-        "Wpymax": Wpymax,  # 毛截面y方向最大塑性截面模量 (mm³)
         "Sx": Sx,        # 毛截面x方向静矩 (mm³)
         "Sy": Sy,        # 毛截面y方向静矩 (mm³)
         "It": It,        # 毛截面圣维南扭转常数 (mm⁴)
@@ -490,6 +474,7 @@ def inward_lipped_channel_section(
         xcen, ycen = sec_net.get_c()           # 有效净截面形心坐标
         Ienx, Ieny, _ = sec_net.get_ic()       # 有效净截面对形心轴的惯性矩
         Wenx1, Wenx2, Weny1, Weny2 = sec_net.get_z()  # 有效净截面弹性截面模量
+        Snx, Sny = sec_net.get_as()          # 有效净截面静矩
         
         # 计算有效净截面回转半径
         ienx = math.sqrt(Ienx / Aen) if Aen else 0.0  # 绕x轴的回转半径
@@ -514,6 +499,8 @@ def inward_lipped_channel_section(
             "Weny2": Weny2,    # 有效净截面y方向弹性截面模量2 (mm³)
             "Wenymin": Wenymin,  # 有效净截面y方向最小弹性截面模量 (mm³)
             "Wenymax": Wenymax,  # 有效净截面y方向最大弹性截面模量 (mm³)
+            "Snx": Snx,        # 有效净截面x方向静矩 (mm³)
+            "Sny": Sny,        # 有效净截面y方向静矩 (mm³)
             "geometry_n": geom_net,  # 有效净截面几何对象
             "section_n": sec_net,    # 有效净截面对象
         })
@@ -610,14 +597,6 @@ def print_inward_lipped_channel_section(
     print(f"绕y轴截面模量 Wy2 = {p['Wy2']/(A*L):.6f} {u}³")
     print(f"绕y轴最大截面模量 Wymax = {p['Wymax']/(A*L):.6f} {u}³")
     print(f"绕y轴最小截面模量 Wymin = {p['Wymin']/(A*L):.6f} {u}³")
-    print(f"绕x轴塑性截面模量 Wpx1 = {p['Wpx1']/(A*L):.6f} {u}³")
-    print(f"绕x轴塑性截面模量 Wpx2 = {p['Wpx2']/(A*L):.6f} {u}³")
-    print(f"绕x轴最小塑性截面模量 Wpxmin = {p['Wpxmin']/(A*L):.6f} {u}³")
-    print(f"绕x轴最大塑性截面模量 Wpxmax = {p['Wpxmax']/(A*L):.6f} {u}³")
-    print(f"绕y轴塑性截面模量 Wpy1 = {p['Wpy1']/(A*L):.6f} {u}³")
-    print(f"绕y轴塑性截面模量 Wpy2 = {p['Wpy2']/(A*L):.6f} {u}³")
-    print(f"绕y轴最小塑性截面模量 Wpymin = {p['Wpymin']/(A*L):.6f} {u}³")
-    print(f"绕y轴最大塑性截面模量 Wpymax = {p['Wpymax']/(A*L):.6f} {u}³")
     print(f"静矩 Sx = {p['Sx']/(A*L):.6f} {u}³, Sy = {p['Sy']/(A*L):.6f} {u}³")
     print(f"圣维南扭转常数 It = {p['It']/I:.6f} {u}⁴")
     print(f"扇性惯性矩 Iw = {p['Iw']/(I*A):.6f} {u}⁶")
@@ -642,6 +621,7 @@ def print_inward_lipped_channel_section(
         print(f"绕y轴截面模量 Weny2 = {p['Weny2']/(A*L):.6f} {u}³")
         print(f"绕y轴最大截面模量 Wenymax = {p['Wenymax']/(A*L):.6f} {u}³")
         print(f"绕y轴最小截面模量 Wenymin = {p['Wenymin']/(A*L):.6f} {u}³")
+        print(f"净截面静矩 Snx = {p['Snx']/(A*L):.6f} {u}³, Sny = {p['Sny']/(A*L):.6f} {u}³")
     
     print("=" * 80)
     
@@ -748,6 +728,7 @@ if __name__ == "__main__":
             b=60,   # 翼缘宽度
             a=20,   # 卷边长度
             t=3.0,  # 壁厚
+            r_out=9.0,  # 圆角半径
             web_hole=[
                 {"start": 20, "length": 25},
                 {"start": 60, "length": 25}
