@@ -22,36 +22,11 @@ import math
 from typing import Dict, Optional, List, Tuple
 
 try:
-    print("开始导入 sectionproperties 库...")
-    import sectionproperties
-    print("✓ sectionproperties 库导入成功")
-    
-    print("导入 Section...")
     from sectionproperties.analysis import Section
-    print("✓ Section 导入成功")
-    
-    print("导入 cee_section...")
     from sectionproperties.pre.library import cee_section
-    print("✓ cee_section 导入成功")
-    
-    print("导入 Geometry...")
-    from sectionproperties.pre.geometry import Geometry
-    print("✓ Geometry 导入成功")
-    
-    print("导入 Polygon...")
-    from shapely import Polygon
-    print("✓ Polygon 导入成功")
-    
+    from sectionproperties.pre.geometry import Geometry, box
     _SP = True
-except ImportError as e:
-    print(f"✗ 导入失败: {e}")
-    import traceback
-    traceback.print_exc()
-    _SP = False
-except Exception as e:
-    print(f"✗ 发生错误: {e}")
-    import traceback
-    traceback.print_exc()
+except ImportError:
     _SP = False
 
 from steel.core.steel_section_properties import E, G, DENSITY_STEEL
@@ -242,79 +217,48 @@ def perforated_inward_lipped_channel_section(
     geom = cee_section(d=h, b=b, l=a, t=t, r_out=r_out, n_r=8)
     
     # 处理孔洞
-    if web_hole or top_flange_hole or bottom_flange_hole:
-        # 使用 sectionproperties 库的正确方法来处理孔洞
-        from shapely import Polygon
-        
-        # 获取基础几何的 Shapely 对象
-        base_shapely_geom = geom.geom
-        
-        # 处理腹板孔洞
-        if web_hole:
-            x1, y1, x2, y2 = _create_hole(
-                "web", 
-                web_hole["start"], 
-                web_hole["length"], 
-                t, h, b, a, r_out
-            )
-            # 创建孔洞的 Polygon 对象
-            hole = Polygon([(x1, y1), (x2, y1), (x2, y2), (x1, y2)])
-            # 执行差集操作
-            base_shapely_geom = base_shapely_geom.difference(hole)
-        
-        # 处理上翼缘孔洞
-        if top_flange_hole:
-            x1, y1, x2, y2 = _create_hole(
-                "top_flange", 
-                top_flange_hole["start"], 
-                top_flange_hole["length"], 
-                t, h, b, a, r_out
-            )
-            # 创建孔洞的 Polygon 对象
-            hole = Polygon([(x1, y1), (x2, y1), (x2, y2), (x1, y2)])
-            # 执行差集操作
-            base_shapely_geom = base_shapely_geom.difference(hole)
-        
-        # 处理下翼缘孔洞
-        if bottom_flange_hole:
-            x1, y1, x2, y2 = _create_hole(
-                "bottom_flange", 
-                bottom_flange_hole["start"], 
-                bottom_flange_hole["length"], 
-                t, h, b, a, r_out
-            )
-            # 创建孔洞的 Polygon 对象
-            hole = Polygon([(x1, y1), (x2, y1), (x2, y2), (x1, y2)])
-            # 执行差集操作
-            base_shapely_geom = base_shapely_geom.difference(hole)
-        
-        # 使用基础几何对象创建新的几何对象
-        # 确保使用正确的初始化方法
-        from sectionproperties.pre.geometry import Geometry, CompoundGeometry
-        from shapely.geometry import MultiPolygon
-        
-        # 检查是否为 MultiPolygon
-        if isinstance(base_shapely_geom, MultiPolygon):
-            # 对于 MultiPolygon，需要分别创建 Geometry 对象然后组合
-            geometries = []
-            for part in base_shapely_geom.geoms:
-                geometries.append(Geometry(part))
-            # 创建 CompoundGeometry
-            geom = CompoundGeometry(geometries)
-        else:
-            # 对于普通 Polygon，直接创建 Geometry
-            # 检查 Geometry 类的初始化参数
-            import inspect
-            sig = inspect.signature(Geometry.__init__)
-            params = list(sig.parameters.keys())
-            
-            # 根据初始化参数选择正确的方法
-            if 'geom' in params:
-                # 如果接受 geom 参数
-                geom = Geometry(geom=base_shapely_geom)
-            else:
-                # 如果直接接受几何对象
-                geom = Geometry(base_shapely_geom)
+    holes = []
+    
+    # 腹板孔洞
+    if web_hole:
+        x1, y1, x2, y2 = _create_hole(
+            "web", 
+            web_hole["start"], 
+            web_hole["length"], 
+            t, h, b, a, r_out
+        )
+        hole_shapely = box(x1, y1, x2, y2)
+        hole = Geometry(geom=hole_shapely)
+        holes.append(hole)
+    
+    # 上翼缘孔洞
+    if top_flange_hole:
+        x1, y1, x2, y2 = _create_hole(
+            "top_flange", 
+            top_flange_hole["start"], 
+            top_flange_hole["length"], 
+            t, h, b, a, r_out
+        )
+        hole_shapely = box(x1, y1, x2, y2)
+        hole = Geometry(geom=hole_shapely)
+        holes.append(hole)
+    
+    # 下翼缘孔洞
+    if bottom_flange_hole:
+        x1, y1, x2, y2 = _create_hole(
+            "bottom_flange", 
+            bottom_flange_hole["start"], 
+            bottom_flange_hole["length"], 
+            t, h, b, a, r_out
+        )
+        hole_shapely = box(x1, y1, x2, y2)
+        hole = Geometry(geom=hole_shapely)
+        holes.append(hole)
+    
+    # 从主截面中减去孔洞
+    if holes:
+        for hole in holes:
+            geom = geom - hole
     
     # 创建网格并计算截面特性
     geom.create_mesh(mesh_sizes=1.0)  # 使用更细的网格提高精度
@@ -489,24 +433,12 @@ def print_perforated_inward_lipped_channel_section(
     # 绘制截面图形
     if plot:
         try:
-            print("开始绘制截面图形...")
-            print(f"几何对象类型: {type(p['geometry'])}")
             fig = p["geometry"].plot_geometry()
             fig.suptitle("带孔向内卷边槽钢截面")
             fig.tight_layout()
-            # 保存图形到文件
-            fig.savefig(f"perforated_channel_{h}_{b}_{a}_{t}.png")
-            print(f"图形已保存为 perforated_channel_{h}_{b}_{a}_{t}.png")
-            # 尝试显示图形
-            try:
-                fig.show()
-                print("图形显示成功！")
-            except Exception as e:
-                print(f"图形显示时出错（但已保存到文件）: {e}")
+            fig.show()
         except Exception as e:
             print(f"绘制截面图形时出错: {e}")
-            import traceback
-            traceback.print_exc()
     
     print("=" * 80)
     print("带孔向内卷边槽钢截面特性（sectionproperties）")
@@ -568,7 +500,7 @@ if __name__ == "__main__":
             t=2.0, 
             web_hole={"start": 20, "length": 40},
             unit="mm",
-            plot=True
+            plot=False
         )
         
         print("\n" + "=" * 80 + "\n")
@@ -584,7 +516,7 @@ if __name__ == "__main__":
             top_flange_hole={"start": 10, "length": 20},
             bottom_flange_hole={"start": 10, "length": 20},
             unit="mm",
-            plot=True
+            plot=False
         )
         
         print("\n" + "=" * 80 + "\n")
@@ -597,7 +529,7 @@ if __name__ == "__main__":
             a=15, 
             t=2.0, 
             unit="mm",
-            plot=True
+            plot=False
         )
     except Exception as e:
         print(f"测试过程中出错: {e}")

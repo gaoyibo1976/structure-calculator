@@ -468,6 +468,7 @@ def inward_lipped_channel_section(
         sec_net = Section(geometry=geom_net)  # 创建截面对象
         sec_net.calculate_geometric_properties()   # 计算几何特性
         sec_net.calculate_plastic_properties()     # 计算塑性特性
+        sec_net.calculate_warping_properties()     # 计算翘曲特性
         
         # 获取有效净截面特性
         Aen = sec_net.get_area()              # 有效净截面面积
