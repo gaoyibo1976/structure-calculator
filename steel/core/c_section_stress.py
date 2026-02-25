@@ -8,6 +8,9 @@ C型钢截面应力计算模块
 
 import sys
 import os
+import math
+
+PI = math.pi
 
 try:
     current_dir = os.path.dirname(__file__)
@@ -18,6 +21,7 @@ except NameError:
     pass
 
 from steel.core.inward_lipped_channel import inward_lipped_channel_section
+from steel.core.cold_formed_steel_functions import calculate_effective_width_ratio, calculate_stiffened_plate_stability_coefficient, calculate_plate_group_constraint_coefficient, calculate_partially_stiffened_plate_stability_coefficient
 from typing import Dict, Tuple, Optional
 
 def calculate_c_section_stress(
@@ -76,90 +80,338 @@ def calculate_c_section_stress(
     # 直接计算四个角的正应力 (MPa)
     # 正应力公式：σ = N/A ± Mx/Wx ± My/Wy
     # 注意单位转换：1 MPa = 1 N/mm²
-    sigma1 = N/A + Mx/Wx1 - My/Wy2  # 左上角：轴力 + 顶部弯矩 + 左侧弯矩（左侧受压）
-    sigma2 = N/A + Mx/Wx1 + My/Wy1  # 右上角：轴力 + 顶部弯矩 + 右侧弯矩（右侧受拉）
-    sigma3 = N/A - Mx/Wx2 - My/Wy2  # 左下角：轴力 + 底部弯矩（受压） + 左侧弯矩（受压）
-    sigma4 = N/A - Mx/Wx2 + My/Wy1  # 右下角：轴力 + 底部弯矩（受压） + 右侧弯矩（受拉）
+    sigma_LU = N/A + Mx/Wx1 - My/Wy2  # 左上角：轴力 + 顶部弯矩 + 左侧弯矩（左侧受压）
+    sigma_RU = N/A + Mx/Wx1 + My/Wy1  # 右上角：轴力 + 顶部弯矩 + 右侧弯矩（右侧受拉）
+    sigma_LD = N/A - Mx/Wx2 - My/Wy2  # 左下角：轴力 + 底部弯矩（受压） + 左侧弯矩（受压）
+    sigma_RD = N/A - Mx/Wx2 + My/Wy1  # 右下角：轴力 + 底部弯矩（受压） + 右侧弯矩（受拉）
 
     # 返回结果
     return {
-        'sigma1': sigma1,  # 左上角正应力 (MPa)
-        'sigma2': sigma2,  # 右上角正应力 (MPa)
-        'sigma3': sigma3,  # 左下角正应力 (MPa)
-        'sigma4': sigma4,  # 右下角正应力 (MPa)
+        'sigma_LU': sigma_LU,  # 左上角正应力 (MPa)
+        'sigma_RU': sigma_RU,  # 右上角正应力 (MPa)
+        'sigma_LD': sigma_LD,  # 左下角正应力 (MPa)
+        'sigma_RD': sigma_RD,  # 右下角正应力 (MPa)
         'section_props': section_props  # 截面特性字典
     }
 
 
-def calculate_c_section_stress_by_type(
-    N: float,        # 轴力 (N)
-    Mx: float,       # 绕x轴弯矩 (N·mm)
-    My: float,       # 绕y轴弯矩 (N·mm)
-    section_type: str  # C型钢截面型号
-) -> Dict[str, float]:
+
+
+
+def calculate_bending_moments(
+    q: float,        # 每延米荷载 (kN/m)
+    slope: float,    # 屋面坡度 (度)
+    l0x: float,      # 平面内计算长度 (m)
+    brace_count: int = 0  # 拉条数量，支持0、1、2
+) -> Tuple[float, float]:
     """
-    根据C型钢截面型号计算四个角的正应力
+    计算C型檩条的Mx和My弯矩
 
     参数：
-        N: 轴力 (N)
-        Mx: 绕x轴弯矩 (N·mm)
-        My: 绕y轴弯矩 (N·mm)
-        section_type: C型钢截面型号，如 "C100x50x15x2.0"
+        q: 每延米荷载 (kN/m)
+        slope: 屋面坡度 (度)
+        l0x: 平面内计算长度 (m)
+        brace_count: 拉条数量，支持0、1、2，默认为0
 
     返回：
-        Dict: 包含四个角正应力的字典
-
-    异常：
-        ValueError: 当截面型号格式不正确时
+        Tuple[float, float]: (Mx, My)，分别为绕x轴和y轴的弯矩 (kN·m)
     """
-    # 解析截面型号
-    try:
-        # 解析格式：C{h}x{b}x{a}x{t}
-        if not section_type.startswith('C'):
-            raise ValueError("截面型号必须以'C'开头")
-        
-        # 移除'C'并分割参数
-        params = section_type[1:].split('x')
-        if len(params) != 4:
-            raise ValueError("截面型号格式应为'C{h}x{b}x{a}x{t}'")
-        
-        h = float(params[0])  # 截面高度
-        b = float(params[1])  # 翼缘宽度
-        a = float(params[2])  # 卷边长度
-        t = float(params[3])  # 壁厚
-        
-    except Exception as e:
-        raise ValueError(f"解析截面型号失败: {e}")
+    # 计算x轴和y轴方向的荷载
+    qx = q * math.sin(slope * PI / 180)    #x轴荷载 (kN/m)
+    qy = q * math.cos(slope * PI / 180)    #y轴荷载 (kN/m)
+    
+    # 计算x轴弯矩（平面内弯矩）
+    Mx = qy * l0x ** 2 / 8    #x轴弯矩 (kN·m)
+    
+    # 验证拉条数量
+    if brace_count not in [0, 1, 2]:
+        raise ValueError("拉条数量必须为0、1或2")
+    
+    # 计算平面外计算长度：平面内计算长度/(拉条数量+1)
+    l0y = l0x / (brace_count + 1)
+    
+    # 计算y轴弯矩（平面外弯矩）
+    My = qx * l0y ** 2 / 8    #y轴弯矩 (kN·m)
+    
+    return Mx, My
 
-    # 调用计算函数
-    return calculate_c_section_stress(
-        N=N, Mx=Mx, My=My, h=h, b=b, a=a, t=t
+
+def calculate_c_purlin_internal_forces_and_stress(
+    q: float,        # 每延米荷载 (kN/m)
+    slope: float,    # 屋面坡度 (度)
+    l0x: float,      # 平面内计算长度 (m)
+    brace_count: int, # 拉条数量
+    h: float,        # 截面高度 (mm)
+    b: float,        # 翼缘宽度 (mm)
+    a: float,        # 卷边长度 (mm)
+    t: float         # 壁厚 (mm)
+) -> tuple:
+    """
+    计算C型檩条内力及应力
+    
+    参数：
+        q: 每延米荷载 (kN/m)
+        slope: 屋面坡度 (度)
+        l0x: 平面内计算长度 (m)
+        brace_count: 拉条数量
+        h: 截面高度 (mm)
+        b: 翼缘宽度 (mm)
+        a: 卷边长度 (mm)
+        t: 壁厚 (mm)
+    
+    返回：
+        tuple: ((Mx, My), (sigma_LU, sigma_RU, sigma_LD, sigma_RD))
+            - Mx, My: 弯矩 (kN·m)
+            - sigma_LU, sigma_RU, sigma_LD, sigma_RD: 四个角的应力 (MPa)
+    """
+    # 计算弯矩
+    Mx, My = calculate_bending_moments(
+        q=q,
+        slope=slope,
+        l0x=l0x,
+        brace_count=brace_count
     )
+    
+    # 转换弯矩单位为N·mm
+    Mx_nmm = Mx * 1000 * 1000
+    My_nmm = My * 1000 * 1000
+    
+    # 计算应力
+    stress_result = calculate_c_section_stress(
+        N=0,
+        Mx=Mx_nmm,
+        My=My_nmm,
+        h=h,
+        b=b,
+        a=a,
+        t=t
+    )
+    
+    # 提取应力值
+    sigma_LU, sigma_RU, sigma_LD, sigma_RD = [stress_result[key] for key in ['sigma_LU', 'sigma_RU', 'sigma_LD', 'sigma_RD']]
+    
+    # 返回结果
+    return (Mx, My), (sigma_LU, sigma_RU, sigma_LD, sigma_RD)
+
+
+def calculate_web_buckling_range(
+    sigma_min: float,    # 最小应力 (MPa)
+    sigma_max: float,    # 最大应力 (MPa)
+    h: float,            # 截面高度 (mm)
+    b: float,            # 翼缘宽度 (mm)
+    a: float,            # 卷边长度 (mm)
+    t: float,            # 壁厚 (mm)
+    sigma_LU: float,     # 左上角应力 (MPa)
+    sigma_RU: float      # 右上角应力 (MPa)
+) -> Dict[str, float]:
+    """
+    计算腹板（属于加劲板件）的屈曲范围
+
+    参数：
+        sigma_min: 最小应力 (MPa)，压应力为正，拉应力为负
+        sigma_max: 最大应力 (MPa)，压应力为正
+        h: 截面高度 (mm)
+        b: 翼缘宽度 (mm)
+        a: 卷边长度 (mm)
+        t: 壁厚 (mm)
+        sigma_LU: 左上角应力 (MPa)
+        sigma_RU: 右上角应力 (MPa)
+
+    返回：
+        Dict: 包含腹板洞口位置和大小的字典
+            - hole_top: 洞口顶部坐标 (mm)
+            - hole_bottom: 洞口底部坐标 (mm)
+            - hole_height: 洞口高度 (mm)
+            - be1: 上边缘有效宽度 (mm)
+            - be2: 下边缘有效宽度 (mm)
+            - neutral_axis: 中和轴位置 (mm)，从截面顶部算起
+    """
+    # 计算psi
+    psi = sigma_min / sigma_max
+    
+    # 计算腹板宽度（对于C型钢，腹板宽度近似等于截面高度）
+    web_width = h
+    
+    # 计算加劲板件的稳定系数k
+    k = calculate_stiffened_plate_stability_coefficient(psi)
+    
+    # 计算板组约束系数k1
+    # 对于腹板，邻接板件是上翼缘
+    # 计算上翼缘的应力分布
+    # 假设上翼缘的最大压应力为sigma_LU（左上角应力），最小应力为sigma_RU（右上角应力）
+    sigma_max_f = max(sigma_LU, sigma_RU)
+    sigma_min_f = min(sigma_LU, sigma_RU)
+    
+    # 计算上翼缘的psi值
+    psi_f = sigma_min_f / sigma_max_f
+    
+    # 计算上翼缘的受压稳定系数kc（邻接板件的稳定系数）
+    # 上翼缘属于部分加劲板件，使用calculate_partially_stiffened_plate_stability_coefficient
+    # 暂时使用腹板高度作为lambda_n的近似值
+    lambda_n = h
+    kc = calculate_partially_stiffened_plate_stability_coefficient(
+        psi=psi_f,
+        a=a,
+        b=b,
+        t=t,
+        lambda_n=lambda_n,
+        case_type='support'
+    )
+    
+    # 按照公式5.6.4-3计算xi
+    xi = b / (web_width * math.sqrt(k / kc))
+    
+    # 计算板组约束系数k1
+    k1 = calculate_plate_group_constraint_coefficient(xi, plate_type='stiffened')
+    
+    # 调用calculate_effective_width_ratio计算有效宽厚比
+    effective_width_result = calculate_effective_width_ratio(
+        b=web_width,
+        t=t,
+        sigma_max=sigma_max,
+        sigma_min=sigma_min,
+        sigma1=sigma_max,  # 直接使用sigma_max
+        k=k,
+        k1=k1,
+        plate_type='stiffened'
+    )
+    
+    # 获取be1和be2
+    be1 = effective_width_result['be1']
+    be2 = effective_width_result['be2']
+    
+    # 计算中和轴位置（从截面顶部算起）
+    if sigma_min >= 0:
+        # 当sigma_min大于0时，整个截面都受压，中和轴位置取在截面底部
+        neutral_axis = h
+    else:
+        # 当sigma_min小于0时，根据相似三角形原理计算中和轴位置
+        # 应力分布为线性，sigma_max在顶部，sigma_min在底部
+        # 中和轴位置y满足：sigma_max / y = |sigma_min| / (h - y)
+        neutral_axis = (sigma_max * h) / (sigma_max + abs(sigma_min))
+    
+    # 计算be1的下边缘位置（从截面顶部算起）
+    be1_bottom = be1
+    
+    # 计算be2的上边缘位置（从截面顶部算起）
+    if sigma_min >= 0:
+        # 当sigma_min大于0时，be2从截面下边缘算起
+        be2_top = h - be2
+    else:
+        # 当sigma_min小于0时，be2从中和轴位置向上算起
+        be2_top = neutral_axis - be2
+    
+    # 计算腹板屈曲范围（洞口高度）
+    hole_top = be1_bottom
+    hole_bottom = be2_top
+    hole_height = hole_bottom - hole_top
+    
+    # 确保洞口高度为正值
+    if hole_height < 0:
+        hole_height = 0
+        hole_top = 0
+        hole_bottom = 0
+    
+    # 返回结果
+    return {
+        'hole_top': hole_top,        # 洞口顶部坐标 (mm)
+        'hole_bottom': hole_bottom,  # 洞口底部坐标 (mm)
+        'hole_height': hole_height,  # 洞口高度 (mm)
+        'be1': be1,                  # 上边缘有效宽度 (mm)
+        'be2': be2,                  # 下边缘有效宽度 (mm)
+        'neutral_axis': neutral_axis  # 中和轴位置 (mm)
+    }
 
 
 if __name__ == "__main__":
-    # 测试用例1：基本参数计算
-    print("测试用例1：基本参数计算")
-    result1 = calculate_c_section_stress(
-        N=10000,      # 10kN
-        Mx=500000,    # 500N·m
-        My=100000,    # 100N·m
-        h=100, b=50, a=15, t=2.0
-    )
-    print(f"左上角应力 sigma1: {result1['sigma1']:.2f} MPa")
-    print(f"右上角应力 sigma2: {result1['sigma2']:.2f} MPa")
-    print(f"左下角应力 sigma3: {result1['sigma3']:.2f} MPa")
-    print(f"右下角应力 sigma4: {result1['sigma4']:.2f} MPa")
+    # 测试用例：计算弯矩和应力
+    print("测试用例：计算弯矩和应力")
+    print("=" * 80)
     
-    # 测试用例2：通过截面型号计算
-    print("\n测试用例2：通过截面型号计算")
-    result2 = calculate_c_section_stress_by_type(
-        N=10000,      # 10kN
-        Mx=500000,    # 500N·m
-        My=100000,    # 100N·m
-        section_type="C100x50x15x2.0"
+    # 计算参数
+    q = 1.59        # 每延米荷载 (kN/m)
+    slope = 5.71    # 屋面坡度 (度)
+    l0x = 6.0       # 平面内计算长度 (m)
+    brace_count = 1 # 拉条数量
+    
+    # 截面参数
+    h = 180         # 截面高度 (mm)
+    b = 70          # 翼缘宽度 (mm)
+    a = 20          # 卷边长度 (mm)
+    t = 2.2         # 壁厚 (mm)
+    
+    # 打印输入参数
+    print("输入参数：")
+    print(f"每延米荷载 q: {q:.2f} kN/m")
+    print(f"屋面坡度 slope: {slope:.2f} 度")
+    print(f"平面内计算长度 l0x: {l0x:.1f} m")
+    print(f"拉条数量 brace_count: {brace_count}")
+    print(f"截面型号：C{h}x{b}x{a}x{t}")
+    print("=" * 80)
+    
+    # 运行测试
+    (Mx, My), (sigma_LU, sigma_RU, sigma_LD, sigma_RD) = calculate_c_purlin_internal_forces_and_stress(
+        q=q,
+        slope=slope,
+        l0x=l0x,
+        brace_count=brace_count,
+        h=h,
+        b=b,
+        a=a,
+        t=t
     )
-    print(f"左上角应力 sigma1: {result2['sigma1']:.2f} MPa")
-    print(f"右上角应力 sigma2: {result2['sigma2']:.2f} MPa")
-    print(f"左下角应力 sigma3: {result2['sigma3']:.2f} MPa")
-    print(f"右下角应力 sigma4: {result2['sigma4']:.2f} MPa")
+    
+    # 打印结果
+    print("\n弯矩计算结果：")
+    print(f"Mx: {Mx:.2f} kN·m")
+    print(f"My: {My:.2f} kN·m")
+    
+    print("\n应力计算结果：")
+    print(f"左上角应力 sigma_LU: {sigma_LU:.2f} MPa")
+    print(f"右上角应力 sigma_RU: {sigma_RU:.2f} MPa")
+    print(f"左下角应力 sigma_LD: {sigma_LD:.2f} MPa")
+    print(f"右下角应力 sigma_RD: {sigma_RD:.2f} MPa")
+    
+    # 测试腹板屈曲范围计算
+    print("\n测试用例：计算腹板屈曲范围")
+    print("=" * 80)
+    
+    # 假设sigma_max和sigma_min
+    test_sigma_max = 100.0  # MPa
+    test_sigma_min = -50.0  # MPa
+    
+    # 假设左上角和右上角的应力
+    test_sigma_LU = 80.0   # MPa
+    test_sigma_RU = 60.0   # MPa
+    
+    # 计算腹板屈曲范围
+    buckling_range = calculate_web_buckling_range(
+        sigma_min=test_sigma_min,
+        sigma_max=test_sigma_max,
+        h=h,
+        b=b,
+        a=a,
+        t=t,
+        sigma_LU=test_sigma_LU,
+        sigma_RU=test_sigma_RU
+    )
+    
+    # 打印结果
+    print(f"输入参数：")
+    print(f"sigma_max: {test_sigma_max:.2f} MPa")
+    print(f"sigma_min: {test_sigma_min:.2f} MPa")
+    print(f"截面高度 h: {h:.2f} mm")
+    print(f"翼缘宽度 b: {b:.2f} mm")
+    print(f"卷边长度 a: {a:.2f} mm")
+    print(f"壁厚 t: {t:.2f} mm")
+    print("\n计算结果：")
+    print(f"上边缘有效宽度 be1: {buckling_range['be1']:.2f} mm")
+    print(f"下边缘有效宽度 be2: {buckling_range['be2']:.2f} mm")
+    print(f"中和轴位置: {buckling_range['neutral_axis']:.2f} mm (从顶部算起)")
+    print(f"洞口顶部坐标: {buckling_range['hole_top']:.2f} mm")
+    print(f"洞口底部坐标: {buckling_range['hole_bottom']:.2f} mm")
+    print(f"洞口高度: {buckling_range['hole_height']:.2f} mm")
+    
+    print("=" * 80)
+    
+
