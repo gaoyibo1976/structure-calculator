@@ -2,7 +2,7 @@
 """
 兼容入口：钢结构防火计算旧接口（已弃用，仍保留原名称与签名）。
 
-唯一权威实现位于 structure_calc.modules.steel.fire。本文件不再保存公式或规范表，
+唯一权威实现位于 steel.core.fire。本文件不再保存公式或规范表，
 只负责旧参数适配、旧返回格式舍入，以及转发到共享函数。
 
 修正提示：
@@ -10,7 +10,7 @@
     旧实现把 min 直接代入以 s 为单位的 CECS 公式，结果严重偏小。
   * 标准/高大空间温度时程改用同一个增量积分器；Δt>5 s 按 GB 51249 拒绝。
 """
-from structure_calc.config.steel_fire import (
+from steel.core.config.steel_fire import (
     STEEL_THERMAL_EXPANSION as ALPHA_S,
     STEEL_THERMAL_CONDUCTIVITY as LAMBDA_S,
     STEEL_SPECIFIC_HEAT as CS,
@@ -18,27 +18,27 @@ from structure_calc.config.steel_fire import (
     STEFAN_BOLTZMANN as SIGMA,
     CONVECTION_COEFFICIENT as ALPHA_C,
 )
-from structure_calc.modules.steel.fire.temperature import (
+from steel.core.fire.temperature import (
     standard_fire_temperature,
     large_space_fire_temperature,
     steel_temperature_history,
     lookup_high_space_fire_parameters,
 )
-from structure_calc.modules.steel.fire.heat_transfer import (
+from steel.core.fire.heat_transfer import (
     bare_heat_transfer_coefficient,
     comprehensive_emissivity,
     non_lightweight_protection_alpha,
     protection_heat_transfer_coefficient,
     steel_temperature_rate,
 )
-from structure_calc.modules.steel.fire.material import (
+from steel.core.fire.material import (
     strength_reduction_factor,
 )
-from structure_calc.modules.steel.fire.critical_temperature import (
+from steel.core.fire.critical_temperature import (
     critical_temperature_by_strength_ratio,
     axial_compression_critical_temperature,
 )
-from structure_calc.modules.steel.fire.protection import (
+from steel.core.fire.protection import (
     light_protection_thermal_resistance,
     non_expanding_protection_thermal_resistance,
 )

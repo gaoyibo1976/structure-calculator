@@ -2,8 +2,8 @@
 """火灾空气升温和钢构件温度时程（GB 51249-2017 6.1、6.2，CECS 200:2006 6.2）。"""
 import math
 
-from structure_calc.config.appendix_d import lookup as lookup_high_space_fire_parameters
-from structure_calc.config.steel_fire import AMBIENT_TEMPERATURE
+from steel.core.config.appendix_d import lookup as lookup_high_space_fire_parameters
+from steel.core.config.steel_fire import AMBIENT_TEMPERATURE
 from .heat_transfer import (
     bare_heat_transfer_coefficient,
     protection_heat_transfer_coefficient,

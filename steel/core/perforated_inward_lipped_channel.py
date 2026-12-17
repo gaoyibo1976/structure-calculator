@@ -36,7 +36,7 @@ except ImportError:
     _SP = False
 
 from steel.core.steel_section_properties import E, G, DENSITY_STEEL
-from structure_calc.modules.steel.section_geometry import static_moments_from_geometry
+from steel.core.section_geometry import static_moments_from_geometry
 
 
 def _section_require():

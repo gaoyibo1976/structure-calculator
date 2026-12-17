@@ -65,19 +65,19 @@
    - 保存 `eta_at_Tm、fT_at_Tm、overall` 等。
 7. **报告**：`format_report(res)` 汇总输入、截面、内力、`R/Td`、两法时程，生成中文计算书。
 
-## ④ 共享基础库：structure_calc
+## ④ 共享基础库：steel.core
 
 | 模块 | 主要被调用的函数 | 调用方 |
 |---|---|---|
-| `modules.steel.fire.temperature` | `steel_temperature_history`；其内部按曲线调用 `standard_fire_temperature`、`large_space_fire_temperature` | `steel_bridge.temperature_history` / `verify_purlin` |
-| `modules.steel.fire.heat_transfer` | `bare_heat_transfer_coefficient`、`protection_heat_transfer_coefficient`、`steel_temperature_rate` | 温度时程内部 |
-| `modules.steel.fire.material` | `strength_reduction_factor` | `sb.eta_sT` ← `_safe_eta` / `_at_Tm` |
-| `modules.steel.fire.critical_temperature` | `critical_temperature_by_strength_ratio`、`bending_critical_temperature_by_stability_ratio` | `critical_temperature`、`table_723`、钢梁模块 |
+| `steel.core.fire.temperature` | `steel_temperature_history`；其内部按曲线调用 `standard_fire_temperature`、`large_space_fire_temperature` | `steel_bridge.temperature_history` / `verify_purlin` |
+| `steel.core.fire.heat_transfer` | `bare_heat_transfer_coefficient`、`protection_heat_transfer_coefficient`、`steel_temperature_rate` | 温度时程内部 |
+| `steel.core.fire.material` | `strength_reduction_factor` | `sb.eta_sT` ← `_safe_eta` / `_at_Tm` |
+| `steel.core.fire.critical_temperature` | `critical_temperature_by_strength_ratio`、`bending_critical_temperature_by_stability_ratio` | `critical_temperature`、`table_723`、钢梁模块 |
 | `modules.steel.purlin` | `bending_moments`、`c_section_corner_stresses` | `steel_bridge.purlin_moments = bending_moments`、`section_corner_stress` |
 | `modules.steel.material_properties` | `get_steel_material_properties` | `steel_bridge.steel_material`、旧材性入口 |
 | `config.steel_fire` / `config.appendix_d` | 规范常数、高温参数表、附录D数据与查表 | 各共享计算模块 |
 
-`steel_bridge.py` 中导入但未被本主链调用的 `high_temperature_design_strength`、`light_protection_temperature_approx` 等导出名未画入核心节点；后者只在[验证脚本](../steel/purlin_fire/validate.py)中使用。旧 `appendix_d.py`、`table_723.py`、`steel.core.*` 是兼容入口或薄包装，不再保有独立防火公式。
+`steel_bridge.py` 中导入但未被本主链调用的 `high_temperature_design_strength`、`light_protection_temperature_approx` 等导出名未画入核心节点；后者只在[验证脚本](../steel/purlin_fire/validate.py)中使用。`appendix_d.py`、`table_723.py` 以及 `steel.core` 内保留的历史模块名是兼容入口或薄包装，实际公式统一位于 `steel.core.fire` 等共享模块，不再保有第二套防火公式。
 
 **开发期验证旁路（不在运行调用链）**：`steel/purlin_fire/validate.py` 直接调用 `steel_bridge.fire_standard`、`fire_large_space`、`temperature_approx_623` 等共享函数做基准核对；`tests/test_purlin_gui_startup.py` 从真实批处理启动界面，经 `/api/meta`、`/api/calc` 做到端到端验证。
 

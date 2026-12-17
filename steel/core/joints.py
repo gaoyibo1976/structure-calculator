@@ -2,7 +2,7 @@
 """无加劲钢管直接焊接节点刚度（GB 50017-2017 附录H）。"""
 import math
 
-from structure_calc.config.steel_stability import STEEL_ELASTIC_MODULUS
+from steel.core.config.steel_stability import STEEL_ELASTIC_MODULUS
 
 E = STEEL_ELASTIC_MODULUS  # 弹性模量 N/mm²
 

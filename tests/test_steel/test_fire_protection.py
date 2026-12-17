@@ -3,7 +3,7 @@
 import math
 import unittest
 
-from structure_calc.modules.steel.fire.protection import (
+from steel.core.fire.protection import (
     light_protection_thermal_resistance,
     non_expanding_protection_thermal_resistance,
 )

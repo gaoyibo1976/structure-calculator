@@ -16,18 +16,18 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(
 
 from steel.core.steel_material_properties import get_steel_material_properties
 from steel.core.steel_section_properties import circular_hollow_section
-from structure_calc.modules.steel.stability import axial_compression_stability_coefficient
-from structure_calc.modules.steel.fire.material import (
+from steel.core.stability import axial_compression_stability_coefficient
+from steel.core.fire.material import (
     strength_reduction_factor,
     high_temperature_axial_stability_coefficient,
     axial_compression_stability_parameter,
 )
-from structure_calc.modules.steel.fire.critical_temperature import (
+from steel.core.fire.critical_temperature import (
     critical_temperature_by_strength_ratio,
     axial_compression_critical_temperature,
 )
-from structure_calc.modules.steel.fire.protection import light_protection_thermal_resistance
-from structure_calc.modules.steel.fire.temperature import (
+from steel.core.fire.protection import light_protection_thermal_resistance
+from steel.core.fire.temperature import (
     standard_fire_temperature,
     steel_temperature_history,
 )

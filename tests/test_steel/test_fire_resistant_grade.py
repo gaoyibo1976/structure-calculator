@@ -4,7 +4,7 @@ import unittest
 
 from steel.beam_fire import beam_core
 from steel.purlin_fire import verify as purlin_verify
-from structure_calc.modules.steel.fire.material import (
+from steel.core.fire.material import (
     strength_reduction_factor,
     high_temperature_design_strength,
     stability_parameter_alpha_b,

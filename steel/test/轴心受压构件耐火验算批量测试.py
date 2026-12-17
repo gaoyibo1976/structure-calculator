@@ -8,8 +8,8 @@
 
 当前正确入口：
   * 单算例示例：steel/main/轴心受压构件耐火验算.py
-  * 共享公式：structure_calc.modules.steel.stability（常温φ）
-              structure_calc.modules.steel.fire.material（ηsT、αc、φT）
+  * 共享公式：steel.core.stability（常温φ）
+              steel.core.fire.material（ηsT、αc、φT）
   * 自动回归：python -m unittest discover -s tests -t .
 """
 

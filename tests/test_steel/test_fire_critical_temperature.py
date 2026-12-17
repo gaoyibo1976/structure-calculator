@@ -2,7 +2,7 @@
 """规范表 7.2.1、7.2.2、7.2.3 临界温度查表与插值测试。"""
 import unittest
 
-from structure_calc.modules.steel.fire.critical_temperature import (
+from steel.core.fire.critical_temperature import (
     critical_temperature_by_strength_ratio,
     axial_compression_critical_temperature,
     bending_critical_temperature_by_stability_ratio,

@@ -23,7 +23,7 @@ SPACE_HEIGHTS = (4, 6, 9, 12, 15, 20)
 POWER_TYPES = ('small', 'medium', 'large')
 GROWTH_RATES = ('slow', 'moderate', 'fast', 'ultra_fast')
 
-from structure_calc.utils.interpolation import nearest_option
+from steel.core.utils.interpolation import nearest_option
 
 POWER_CN = {'small': '小功率', 'medium': '中功率', 'large': '大功率'}
 GROWTH_CN = {'slow': '慢速', 'moderate': '中速', 'fast': '快速', 'ultra_fast': '极快速'}

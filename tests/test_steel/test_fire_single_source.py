@@ -8,8 +8,8 @@ import steel.purlin_fire.appendix_d as app_d
 import steel.purlin_fire.steel_bridge as bridge
 import steel.purlin_fire.table_723 as t723
 from steel.beam_fire import beam_core
-from structure_calc.config.appendix_d import lookup
-from structure_calc.modules.steel.fire import (
+from steel.core.config.appendix_d import lookup
+from steel.core.fire import (
     standard_fire_temperature,
     large_space_fire_temperature,
     steel_temperature_history,
@@ -43,7 +43,7 @@ class SharedFireFunctionsTest(unittest.TestCase):
     def test_beam_and_lookup_tables_use_shared_implementation(self):
         self.assertIs(t723.critical_temperature_723, bending_critical_temperature_by_stability_ratio)
         self.assertIs(app_d.lookup, lookup)
-        self.assertIs(app_d.APPENDIX_D, __import__('structure_calc.config.appendix_d', fromlist=['APPENDIX_D']).APPENDIX_D)
+        self.assertIs(app_d.APPENDIX_D, __import__('steel.core.config.appendix_d', fromlist=['APPENDIX_D']).APPENDIX_D)
         self.assertIs(beam_core.alpha_b, stability_parameter_alpha_b)
         self.assertIs(beam_core.critical_temperature_723, bending_critical_temperature_by_stability_ratio)
         self.assertIs(beam_core.ls_lookup, lookup)

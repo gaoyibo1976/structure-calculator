@@ -4,7 +4,7 @@ import math
 import unittest
 
 import steel.core.joint_stiffness as legacy
-from structure_calc.modules.steel import joints
+from steel.core import joints
 
 
 class InertiaTest(unittest.TestCase):

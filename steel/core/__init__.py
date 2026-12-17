@@ -11,8 +11,8 @@ from .steel_section_properties import (
     print_welded_i_section,
 )
 
-# 轴压构件常温稳定系数统一由 structure_calc 提供；旧模块名保留兼容。
-from structure_calc.modules.steel.stability import (
+# 轴压构件常温稳定系数统一由 steel.core 提供；旧模块名保留兼容。
+from steel.core.stability import (
     get_alpha_coefficients,
     axial_compression_stability_coefficient as get_stability_coefficient,
 )

@@ -190,7 +190,7 @@ for node in (cr1, cr2, cr3, cr4):
 
 # ---------- ④ 共享基础库 ----------
 c, fill, dark = COLORS['violet']
-h4 = box(0.245, 0.151, 0.128, 0.040, '④ 共享基础库\nstructure_calc', c, c, size=17.5,
+h4 = box(0.245, 0.151, 0.128, 0.040, '④ 共享基础库\nsteel.core', c, c, size=17.5,
          color='#FFFFFF', bold=True, rounding=0.018)
 arrow(root, h4, c, rad=0.14)
 

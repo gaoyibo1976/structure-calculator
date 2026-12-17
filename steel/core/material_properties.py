@@ -3,8 +3,8 @@
 import math
 import numbers
 
-from structure_calc.config.steel_material import STEEL_MATERIAL_PROPERTIES_DATA
-from structure_calc.config.steel_stability import STEEL_ELASTIC_MODULUS
+from steel.core.config.steel_material import STEEL_MATERIAL_PROPERTIES_DATA
+from steel.core.config.steel_stability import STEEL_ELASTIC_MODULUS
 
 steel_material_properties_data = STEEL_MATERIAL_PROPERTIES_DATA
 

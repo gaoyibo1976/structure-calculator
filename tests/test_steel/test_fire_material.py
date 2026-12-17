@@ -2,7 +2,7 @@
 """钢材高温强度折减和稳定参数测试。"""
 import unittest
 
-from structure_calc.modules.steel.fire.material import (
+from steel.core.fire.material import (
     strength_reduction_factor,
     high_temperature_design_strength,
     stability_parameter_alpha_b,

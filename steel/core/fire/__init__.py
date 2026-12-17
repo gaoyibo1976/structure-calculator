@@ -37,7 +37,7 @@ from .protection import (
     light_protection_thermal_resistance,
     non_expanding_protection_thermal_resistance,
 )
-from structure_calc.config.appendix_d import (
+from steel.core.config.appendix_d import (
     lookup as lookup_high_space_fire_parameters,
 )
 

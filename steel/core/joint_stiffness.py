@@ -2,8 +2,8 @@
 """
 兼容入口：无加劲钢管节点刚度旧模块。
 
-唯一规范实现已迁至 structure_calc.modules.steel.joints，旧交互式 main 不再保留。
-旧函数名全部指向共享库函数；新代码直接导入 structure_calc。
+唯一规范实现已迁至 steel.core.joints，旧交互式 main 不再保留。
+旧函数名全部指向共享库函数；新代码直接导入 steel.core。
 """
 import os
 import sys
@@ -12,7 +12,7 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
-from structure_calc.modules.steel.joints import (
+from steel.core.joints import (
     E,
     circular_tube_inertia as calculate_circular_section_inertia,
     rectangular_tube_inertia as calculate_rectangular_section_inertia,

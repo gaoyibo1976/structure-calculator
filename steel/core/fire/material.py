@@ -2,7 +2,7 @@
 """钢材高温材性和高温稳定参数（GB 51249-2017 5.1.2、表 7.1.4）。"""
 import math
 
-from structure_calc.config.steel_fire import (
+from steel.core.config.steel_fire import (
     ALPHA_C_BY_STEEL_TYPE,
     ALPHA_C_SLENDERNESS_COLUMNS,
     ALPHA_C_TEMPERATURES,
@@ -14,8 +14,8 @@ from structure_calc.config.steel_fire import (
     STRENGTH_PLATEAU_END,
     STRENGTH_POLYNOMIAL_END,
 )
-from structure_calc.utils.interpolation import linear_interpolate
-from structure_calc.modules.steel.material_properties import get_steel_material_properties
+from steel.core.utils.interpolation import linear_interpolate
+from steel.core.material_properties import get_steel_material_properties
 
 
 def strength_reduction_factor(Ts, steel_type='structural'):

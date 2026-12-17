@@ -35,17 +35,17 @@ for _p in (_HERE, _SHARED):
 import steel_bridge as sb                      # noqa: E402
 from table_723 import critical_temperature_723  # noqa: E402
 from appendix_d import lookup as ls_lookup, POWER_CN, GROWTH_CN  # noqa: E402
-from structure_calc.config.steel_fire import AMBIENT_TEMPERATURE  # noqa: E402
-from structure_calc.config.steel_stability import (  # noqa: E402
+from steel.core.config.steel_fire import AMBIENT_TEMPERATURE  # noqa: E402
+from steel.core.config.steel_stability import (  # noqa: E402
     BETA_B_NO_LATERAL_SUPPORT,
     BETA_B_ONE_MIDSPAN_SUPPORT,
     BETA_B_MULTIPLE_SUPPORTS,
 )
-from structure_calc.modules.steel.fire.material import (  # noqa: E402
+from steel.core.fire.material import (  # noqa: E402
     stability_parameter_alpha_b as alpha_b,
     bending_stability_coefficient_at_high_temp,
 )
-from structure_calc.modules.steel.fire.protection import (  # noqa: E402
+from steel.core.fire.protection import (  # noqa: E402
     light_protection_thermal_resistance,
 )
 

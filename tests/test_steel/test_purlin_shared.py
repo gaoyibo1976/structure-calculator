@@ -6,7 +6,7 @@ from unittest import mock
 
 import steel.core.c_section_stress as old_stress
 import steel.purlin_fire.steel_bridge as bridge
-from structure_calc.modules.steel.purlin import bending_moments, c_section_corner_stresses
+from steel.core.purlin import bending_moments, c_section_corner_stresses
 
 
 class PurlinBendingMomentsTest(unittest.TestCase):

@@ -3,7 +3,7 @@
 import math
 import numbers
 
-from structure_calc.config.steel_stability import (
+from steel.core.config.steel_stability import (
     AXIAL_STABILITY_CLASS_LIMIT,
     AXIAL_STABILITY_COEFFICIENTS,
     AXIAL_STABILITY_TRANSITION,

@@ -4,7 +4,7 @@ import unittest
 
 from steel.beam_fire import beam_core
 from steel.beam_fire.beam_report import format_report
-from structure_calc.modules.steel.fire.material import (
+from steel.core.fire.material import (
     stability_parameter_alpha_b,
     bending_stability_coefficient_at_high_temp,
 )

@@ -6,7 +6,7 @@ import os
 import unittest
 
 import steel.core as old_core
-from structure_calc.modules.steel.stability import (
+from steel.core.stability import (
     normalized_slenderness,
     get_alpha_coefficients,
     axial_compression_stability_coefficient,

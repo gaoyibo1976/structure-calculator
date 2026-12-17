@@ -3,7 +3,7 @@
 import math
 import unittest
 
-from structure_calc.modules.steel.fire.heat_transfer import (
+from steel.core.fire.heat_transfer import (
     bare_heat_transfer_coefficient,
     comprehensive_emissivity,
     non_lightweight_protection_alpha,

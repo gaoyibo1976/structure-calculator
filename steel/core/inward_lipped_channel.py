@@ -34,7 +34,7 @@ try:
 except ImportError:
     _SP = False
 
-from structure_calc.modules.steel.section_geometry import static_moments_from_geometry
+from steel.core.section_geometry import static_moments_from_geometry
 
 # 钢材常量定义
 E = 206000.0  # 钢材弹性模量，单位：MPa

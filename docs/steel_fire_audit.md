@@ -5,7 +5,8 @@
 
 ## 1. 唯一实现位置
 
-新建 `structure_calc` 包作为仍在维护的钢结构计算代码的归属位置。首批迁入防火公共计算：
+唯一共享计算核心是 `steel/core`（Python 包 `steel.core`）。当前仍在维护的钢结构公共
+计算均从这里调用；`structure_calc` 已整体迁回并删除，不再存在第二套核心包。位置如下：
 
 | 模块 | 职责 |
 |---|---|
@@ -14,15 +15,15 @@
 | `config/steel_material.py` | GB 50017 表4.4.1 钢材强度指标及厚度分档数据 |
 | `config/appendix_d.py` | CECS 200:2006 附录D 规范表和参数查表；旧数据唯一来源 |
 | `utils/interpolation.py` | 线性插值、端点截断、最近档位选择 |
-| `modules/steel/fire/temperature.py` | 标准/高大空间空气升温、钢构件温度时程 |
-| `modules/steel/fire/heat_transfer.py` | 裸钢与保护层综合传热系数、温度变化速率、式 6.2.3 近似式 |
-| `modules/steel/fire/material.py` | 高温强度折减（结构钢/耐火钢）、αb、表7.1.2 αc及φT |
-| `modules/steel/stability.py` | GB 50017 附录D 轴压构件常温稳定系数 |
-| `modules/steel/section_geometry.py` | 由 shapely 实际截面几何积分半截面对形心轴的静矩 |
-| `modules/steel/joints.py` | GB 50017 附录H 无加劲圆管/矩管节点刚度及刚性判别 |
-| `modules/steel/material_properties.py` | 钢材常温设计指标查询、厚度分档及输入校验 |
-| `modules/steel/fire/critical_temperature.py` | 表 7.2.1、7.2.2、7.2.3 临界温度查表与插值 |
-| `modules/steel/fire/protection.py` | 式 7.2.8 轻质保护层等效热阻反算 |
+| `fire/temperature.py` | 标准/高大空间空气升温、钢构件温度时程 |
+| `fire/heat_transfer.py` | 裸钢与保护层综合传热系数、温度变化速率、式 6.2.3 近似式 |
+| `fire/material.py` | 高温强度折减（结构钢/耐火钢）、αb、表7.1.2 αc及φT |
+| `stability.py` | GB 50017 附录D 轴压构件常温稳定系数 |
+| `section_geometry.py` | 由 shapely 实际截面几何积分半截面对形心轴的静矩 |
+| `joints.py` | GB 50017 附录H 无加劲圆管/矩管节点刚度及刚性判别 |
+| `material_properties.py` | 钢材常温设计指标查询、厚度分档及输入校验 |
+| `fire/critical_temperature.py` | 表 7.2.1、7.2.2、7.2.3 临界温度查表与插值 |
+| `fire/protection.py` | 式 7.2.8 轻质保护层等效热阻反算 |
 
 这些模块只做计算：不读文件、不绘图、不依赖界面。规范表集中在 `config`，算法集中在 `modules`。
 
@@ -45,12 +46,12 @@
 | 表 7.2.3 受弯稳定临界温度 | `bending_critical_temperature_by_stability_ratio` | `table_723.critical_temperature_723`、`beam_core` 直接引用同一函数 |
 | 式 7.2.8 等效热阻 | `light_protection_thermal_resistance`、`non_expanding_protection_thermal_resistance` | 旧两个 `get_*_equivalent_thermal_resistance` 与 `beam_core.design_protection` 均调用共享函数 |
 | 线性插值 | `linear_interpolate` | 临界温度表、αb 表统一调用 |
-| C型檩条双向弯矩 | `modules.steel.purlin.bending_moments` | `steel_bridge.purlin_moments` 与旧 `c_section_stress.calculate_bending_moments` 为同一函数对象 |
-| C型钢四角应力 | `modules.steel.purlin.c_section_corner_stresses` | 旧 `calculate_c_section_stress` 与 `steel_bridge.section_corner_stress` 均调用同一共享函数 |
-| 轴压常温稳定系数 | `modules.steel.stability.axial_compression_stability_coefficient` | `steel.core.get_stability_coefficient`、旧带空格文件中的同名函数均为同一函数对象 |
-| 轴压高温稳定系数 | `modules.steel.fire.material.high_temperature_axial_stability_coefficient` | 按GB51249式7.1.2-2计算 φT=αc·φ；旧轴压示例已改用 |
-| 圆管/矩管节点刚度 | `modules.steel.joints` 的圆形T、圆形X、矩形T函数 | 旧 `steel.core.joint_stiffness` 全部旧名称直接别名或薄包装 |
-| 钢材常温材性 | `modules.steel.material_properties.get_steel_material_properties` | `steel.core.steel_material_properties`、防火 `steel_material_properties` 薄包装均调用它 |
+| C型檩条双向弯矩 | `steel.core.purlin.bending_moments` | `steel_bridge.purlin_moments` 与旧 `c_section_stress.calculate_bending_moments` 为同一函数对象 |
+| C型钢四角应力 | `steel.core.purlin.c_section_corner_stresses` | 旧 `calculate_c_section_stress` 与 `steel_bridge.section_corner_stress` 均调用同一共享函数 |
+| 轴压常温稳定系数 | `steel.core.stability.axial_compression_stability_coefficient` | `steel.core.get_stability_coefficient`、旧带空格文件中的同名函数均为同一函数对象 |
+| 轴压高温稳定系数 | `steel.core.fire.material.high_temperature_axial_stability_coefficient` | 按GB51249式7.1.2-2计算 φT=αc·φ；旧轴压示例已改用 |
+| 圆管/矩管节点刚度 | `steel.core.joints` 的圆形T、圆形X、矩形T函数 | 旧 `steel.core.joint_stiffness` 全部旧名称直接别名或薄包装 |
+| 钢材常温材性 | `steel.core.material_properties.get_steel_material_properties` | `steel.core.steel_material_properties`、防火 `steel_material_properties` 薄包装均调用它 |
 
 以上“直接别名”关系由 `tests/test_steel/test_fire_single_source.py` 用 `assertIs` 锁定，防止后续又复制出独立函数。
 
@@ -190,7 +191,7 @@ GB 51249-2017 式 7.1.4-2 为：
 
 旧 `steel_bridge.purlin_moments` 对 n=0/1/2 调旧库、对 n>2 再算一遍同一公式；
 `steel_bridge.section_corner_stress` 又复制了一份 `c_section_stress` 的四角公式。
-现集中到 `structure_calc/modules/steel/purlin.py`：
+现集中到 `steel/core/purlin.py`：
 
 - `bending_moments`：统一支持任意非负整数拉条数，并校验整数、跨度、有限数值；
 - `c_section_corner_stresses`：轴力+双向弯矩四角应力唯一实现；
@@ -270,7 +271,7 @@ GB 51249-2017 式 7.1.4-2 为：
   旧值仅约139/151 mm³（剪切面积）。现按实际 `Geometry`（带孔时为带孔
   `Geometry/CompoundGeometry`）用形心轴切分并积分面积一阶矩，返回真实半截面静矩：
   毛截面 `Sx≈7931.02、Sy≈3577.99 mm³`；三腹板孔净截面 `Snx≈6586.66、
-  Sny≈2552.27 mm³`。共享实现为 `structure_calc.modules.steel.section_geometry`
+  Sny≈2552.27 mm³`。共享实现为 `steel.core.section_geometry`
   中的 `static_moments_from_geometry`，支持孔洞和分片几何。
 - 旧 `perforated_inward_lipped_channel_section` 把 `get_zp()`（主轴弹性模量）当作
   塑性模量 `Wpx1/Wpx2/Wpy1/Wpy2`。现改取 `get_s()`。塑性模量不区分拉压方向，
@@ -306,7 +307,7 @@ GB 51249-2017 式 7.1.4-2 为：
 
 旧 `steel/core/joint_stiffness.py` 对照 GB50017-2017 附录H 正文逐式核对后，
 发现除圆管T节点外的多条回归公式有误。已迁入
-`structure_calc/modules/steel/joints.py` 并修正：
+`steel/core/joints.py` 并修正：
 
 - **圆管T节点**：公式正确；γ适用范围规范为[10,50]，旧实现放宽到[5,50]，已收紧。
 - **圆管X节点轴向刚度** `K_nX = 0.952 E D (sinθ)^-1.74 γ^(0.97β^2.58−2.65) exp(1.16β)`。
@@ -338,8 +339,8 @@ GB 51249-2017 式 7.1.4-2 为：
 常温稳定系数和高温稳定参数。例如λ=100时，b类φ由误用fy=400的0.38535
 更正为0.41740；λ√(fy/235)由130.47改为123.77。
 
-全部材料数据已迁至 `structure_calc/config/steel_material.py`，查询逻辑迁至
-`structure_calc/modules/steel/material_properties.py`。测试逐行覆盖官方表内
+全部材料数据已迁至 `steel/core/config/steel_material.py`，查询逻辑迁至
+`steel/core/material_properties.py`。测试逐行覆盖官方表内
 Q235/Q345/Q390/Q420/Q460的所有厚度档及边界；旧模块与防火材料封装均委托共享实现。
 Q355不在2017版表4.4.1的印刷行中，是现行牌号扩展；保留既有数据并单独验证单调性，
 不把它宣称为原表逐行核对结果。同时新增正厚度、有限数值、牌号合法性和超过100mm
@@ -365,7 +366,7 @@ Q355不在2017版表4.4.1的印刷行中，是现行牌号扩展；保留既有�
 - `steel/purlin_fire/steel_bridge.py` 保留旧名称及檩条截面/内力/应力适配逻辑，
   删除自有防火公式实现，改为引用共享库。
 - `steel/core/steel_fire_protection.py` 保留旧函数名，但只调用共享函数并按旧格式
-  舍入或适配参数。新代码应直接使用 `structure_calc.modules.steel.fire`。
+  舍入或适配参数。新代码应直接使用 `steel.core.modules.steel.fire`。
 - 旧时程函数仍允许显式给定固定 α（`protection={'kind':'alpha'}` 同一路径），
   但裸钢新计算默认每步按温度重算 α。固定 α 的旧接口不应当作裸钢精确时程使用。
 - 旧的勘察/教学脚本（如 `steel/test` 下用 `time_step=60` 的绘图脚本）不属于正式
@@ -411,7 +412,7 @@ GB50017表4.4.1钢材强度指标逐行及Q420厚板校核、
 
 - **基线与隔离**：原完整工作区保存在 `cb9da21`，工作在 `refactor/steel-fire` 分支；
   `concrete`、`common`、`foundation` 相对基线无差异，未重构混凝土旧程序。
-- **共享化**：现行钢梁/檩条防火公式已经集中到 `structure_calc` 并保持唯一实现；
+- **共享化**：现行钢梁/檩条防火公式已经集中到 `steel.core` 并保持唯一实现；
   旧入口由别名、薄包装或明确停用提示处理。共享范围还覆盖轴压稳定、C型钢内力与应力、
   截面静矩、节点刚度、常温钢材材料属性。
 - **查错**：审计记录第3节列出公式、单位、插值口径、物理量语义、材料表录入和

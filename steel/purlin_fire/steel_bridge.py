@@ -3,7 +3,7 @@
 钢结构计算适配层（兼容入口）。
 
 防火升温、传热、高温材性、临界温度和保护层反算已统一迁入
-structure_calc.modules.steel.fire；本文件只保留旧名称、钢材路径定位，
+steel.core.fire；本文件只保留旧名称、钢材路径定位，
 以及 C 型钢截面/内力/应力的既有适配逻辑，不再保留第二套防火公式。
 """
 import os
@@ -56,31 +56,31 @@ except ImportError as exc:
         '原始错误：%s' % (STEEL_LIB, exc)
     )
 
-from structure_calc.config.steel_fire import (
+from steel.core.config.steel_fire import (
     AMBIENT_TEMPERATURE as T_G0,
     STEEL_SPECIFIC_HEAT as CS,
     STEEL_DENSITY as RHO_S,
     STEFAN_BOLTZMANN as SIGMA,
     CONVECTION_COEFFICIENT as ALPHA_C,
 )
-from structure_calc.modules.steel.fire.temperature import (
+from steel.core.fire.temperature import (
     standard_fire_temperature as fire_standard,
     large_space_fire_temperature as fire_large_space,
     steel_temperature_history as temperature_history,
 )
-from structure_calc.modules.steel.fire.heat_transfer import (
+from steel.core.fire.heat_transfer import (
     bare_heat_transfer_coefficient as alpha_bare,
     protection_heat_transfer_coefficient as protection_alpha,
     light_protection_temperature_approx as temperature_approx_623,
 )
-from structure_calc.modules.steel.fire.material import (
+from steel.core.fire.material import (
     strength_reduction_factor as eta_sT,
     high_temperature_design_strength as steel_high_temp_strength,
 )
-from structure_calc.modules.steel.fire.critical_temperature import (
+from steel.core.fire.critical_temperature import (
     critical_temperature_by_strength_ratio as critical_temperature,
 )
-from structure_calc.modules.steel.purlin import (
+from steel.core.purlin import (
     bending_moments,
     c_section_corner_stresses,
 )

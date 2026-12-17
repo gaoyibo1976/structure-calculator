@@ -2,11 +2,11 @@
 """GB50017-2017 表4.4.1 钢材材料属性逐行核对。"""
 import unittest
 
-from structure_calc.modules.steel.material_properties import (
+from steel.core.material_properties import (
     get_thickness_range, get_steel_material_properties,
 )
-from structure_calc.config.steel_material import STEEL_MATERIAL_PROPERTIES_DATA
-from structure_calc.config.steel_stability import STEEL_ELASTIC_MODULUS
+from steel.core.config.steel_material import STEEL_MATERIAL_PROPERTIES_DATA
+from steel.core.config.steel_stability import STEEL_ELASTIC_MODULUS
 import steel.core.steel_material_properties as legacy
 
 
@@ -118,7 +118,7 @@ class MaterialPropertiesTest(unittest.TestCase):
         self.assertIs(legacy.steel_material_properties_data, STEEL_MATERIAL_PROPERTIES_DATA)
         self.assertIs(legacy.get_steel_material_properties, get_steel_material_properties)
         self.assertIs(legacy.get_thickness_range, get_thickness_range)
-        from structure_calc.modules.steel.fire.material import steel_material_properties
+        from steel.core.fire.material import steel_material_properties
         self.assertEqual(steel_material_properties('Q420', 70), get_steel_material_properties('Q420', 70))
         # 耐火计算封装旧默认厚度2.5mm保持不变。
         self.assertEqual(steel_material_properties('Q235')['fy'], 235)

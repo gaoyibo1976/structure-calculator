@@ -3,12 +3,12 @@
 import math
 import unittest
 
-from structure_calc.modules.steel.fire.temperature import (
+from steel.core.fire.temperature import (
     standard_fire_temperature,
     large_space_fire_temperature,
     steel_temperature_history,
 )
-from structure_calc.modules.steel.fire.heat_transfer import bare_heat_transfer_coefficient
+from steel.core.fire.heat_transfer import bare_heat_transfer_coefficient
 
 
 class StandardFireTemperatureTest(unittest.TestCase):

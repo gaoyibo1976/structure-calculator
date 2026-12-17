@@ -22,7 +22,7 @@ except NameError:
 
 from steel.core.inward_lipped_channel import inward_lipped_channel_section
 from typing import Dict, Tuple, Optional
-from structure_calc.modules.steel.purlin import (
+from steel.core.purlin import (
     bending_moments as calculate_bending_moments,
     c_section_corner_stresses,
 )
@@ -80,7 +80,7 @@ def calculate_c_section_stress(
     Wy1 = section_props['Wy1']  # 绕y轴截面模量1 (mm³)
     Wy2 = section_props['Wy2']  # 绕y轴截面模量2 (mm³)
 
-    # 四角正应力统一由 structure_calc 的共享函数计算 (1 MPa = 1 N/mm²)。
+    # 四角正应力统一由 steel.core 的共享函数计算 (1 MPa = 1 N/mm²)。
     stress = c_section_corner_stresses(
         N, Mx, My, A, Wx1, Wx2, Wy1, Wy2
     )

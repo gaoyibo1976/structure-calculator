@@ -3,7 +3,7 @@
 import math
 import numbers
 
-from structure_calc.config.steel_fire import (
+from steel.core.config.steel_fire import (
     AXIAL_CRITICAL_TEMPERATURE,
     AXIAL_SLENDERNESS_COLUMNS,
     AXIAL_SLENDERNESS_LABELS,
@@ -13,7 +13,7 @@ from structure_calc.config.steel_fire import (
     STEEL_TYPES,
     STRENGTH_LOAD_RATIOS,
 )
-from structure_calc.utils.interpolation import linear_interpolate
+from steel.core.utils.interpolation import linear_interpolate
 
 
 def _check_steel_type(steel_type):
