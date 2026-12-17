@@ -428,9 +428,10 @@ def _design_text(prot, info):
 
 
 # ================= 主流程 =================
-def _safe_eta(Ts):
+def _safe_eta(Ts, steel_type='structural'):
+    """超过1000℃规范已不适用，视同强度丧失。"""
     try:
-        return sb.eta_sT(Ts)
+        return sb.eta_sT(Ts, steel_type)
     except ValueError:
         return 0.0
 
@@ -560,7 +561,7 @@ def verify_beam(case):
         # 承载力法：强度 M/(γx·Wn) ≤ fT；整体稳定 M/(φbT·W) ≤ fT
         strength_ok, stab_ok, t_strength, t_stab = [], [], None, None
         for t, Ts in zip(t_list, Ts_list):
-            fT = _safe_eta(Ts) * f
+            fT = _safe_eta(Ts, steel_type) * f
             if sigma_s > fT:
                 if t_strength is None:
                     t_strength = t
@@ -592,8 +593,8 @@ def verify_beam(case):
         )
         curves[name] = {
             't_min': t_list, 'Ts': Ts_list, 'Tg': Tg_list,
-            'Tm': Tm, 'Tg_max': max(Tg_list), 'eta_at_Tm': _safe_eta(Tm),
-            'fT_at_Tm': _safe_eta(Tm) * f,
+            'Tm': Tm, 'Tg_max': max(Tg_list), 'eta_at_Tm': _safe_eta(Tm, steel_type),
+            'fT_at_Tm': _safe_eta(Tm, steel_type) * f,
             't_strength': t_strength, 't_stability': t_stab, 't_capacity': t_cap,
             't_critical': t_crit,
             'stability_applicable': stability_applicable,

@@ -14,12 +14,16 @@ from structure_calc.config.steel_fire import (
 from structure_calc.utils.interpolation import linear_interpolate
 
 
-def strength_reduction_factor(Ts):
+def strength_reduction_factor(Ts, steel_type='structural'):
     """
-    高温下结构钢强度设计值折减系数 ηsT（GB 51249-2017 式 5.1.2-1）。
+    高温下钢材屈服强度折减系数 ηsT（GB 51249-2017 5.1.2、5.1.4）。
 
     返回未舍入的连续值；仅在最终显示或报表时舍入。
-    20℃≤Ts≤300℃取1.0；300℃<Ts<800℃按三次式；800℃≤Ts≤1000℃按线性式。
+    steel_type='structural'：普通结构钢，采用式5.1.2-2；
+    steel_type='fire_resistant'：耐火钢，采用式5.1.4：
+        20≤Ts<700℃：  ηsT = 6(Ts-768) / [5(Ts-918)]
+        700≤Ts≤1000℃：ηsT = (1000-Ts) / [8(Ts-600)]
+    对普通结构钢：20~300℃取1.0；300<Ts<800℃按三次式；800~1000℃按线性式。
     """
     Ts = float(Ts)
     if not math.isfinite(Ts):
@@ -29,6 +33,12 @@ def strength_reduction_factor(Ts):
             '钢材温度 %.1f℃ 超出规范 5.1.2 适用范围 (%s~%s℃)'
             % (Ts, MIN_STRENGTH_TEMPERATURE, MAX_STRENGTH_TEMPERATURE)
         )
+    if steel_type not in STEEL_TYPES:
+        raise ValueError('钢材类型无效：%r' % (steel_type,))
+    if steel_type == 'fire_resistant':
+        if Ts < 700.0:
+            return 6.0 * (Ts - 768.0) / (5.0 * (Ts - 918.0))
+        return (1000.0 - Ts) / (8.0 * (Ts - 600.0))
     if Ts <= STRENGTH_PLATEAU_END:
         return 1.0
     if Ts < STRENGTH_POLYNOMIAL_END:
@@ -36,12 +46,12 @@ def strength_reduction_factor(Ts):
     return 0.5 - Ts / 2000.0
 
 
-def high_temperature_design_strength(f, Ts):
+def high_temperature_design_strength(f, Ts, steel_type='structural'):
     """高温下钢材强度设计值 fT = ηsT·f (N/mm²)，不舍入。"""
     f = float(f)
     if f < 0:
         raise ValueError('常温强度设计值不能为负')
-    return strength_reduction_factor(Ts) * f
+    return strength_reduction_factor(Ts, steel_type) * f
 
 
 def stability_parameter_alpha_b(Ts, steel_type='structural'):

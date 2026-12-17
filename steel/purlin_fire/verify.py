@@ -45,10 +45,10 @@ def _first_crossing(t_list, values, limit, mode='ge'):
     return None
 
 
-def _safe_eta(Ts):
+def _safe_eta(Ts, steel_type='structural'):
     """超过 1000℃ 规范已不适用，视同强度丧失"""
     try:
-        return sb.eta_sT(Ts)
+        return sb.eta_sT(Ts, steel_type)
     except ValueError:
         return 0.0
 
@@ -196,7 +196,7 @@ def verify_purlin(
         Tm = max(Ts_list)
         Tg_max = max(Tg_list)
         # 承载力法：逐时刻 fT = ηsT·f，找判定应力首次超过 fT 的时刻
-        fT_list = [_safe_eta(Ts) * f for Ts in Ts_list]
+        fT_list = [_safe_eta(Ts, steel_type) * f for Ts in Ts_list]
         t_cap = _first_crossing(t_list, fT_list, sigma_check, mode='le')
         # 临界温度法：Tm 与 Td 比较，同时给出到达 Td 的时刻
         t_crit = _first_crossing(t_list, Ts_list, Td, mode='ge')
@@ -206,7 +206,7 @@ def verify_purlin(
         result['curves'][curve] = {
             't_min': t_list, 'Ts': Ts_list, 'Tg': Tg_list,
             'Tm': Tm, 'Tg_max': Tg_max,
-            'eta_at_Tm': _safe_eta(Tm), 'fT_at_Tm': _safe_eta(Tm) * f,
+            'eta_at_Tm': _safe_eta(Tm, steel_type), 'fT_at_Tm': _safe_eta(Tm, steel_type) * f,
             't_capacity': t_cap, 't_critical': t_crit,
             'pass_capacity': pass_cap, 'pass_critical': pass_crit,
             'pass': pass_cap and pass_crit,

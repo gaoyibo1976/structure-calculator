@@ -40,6 +40,48 @@ class StrengthReductionTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 strength_reduction_factor(temp)
 
+    def test_fire_resistant_steel_uses_its_own_piecewise_formula(self):
+        def expected(Ts):
+            if Ts < 700.0:
+                return 6.0 * (Ts - 768.0) / (5.0 * (Ts - 918.0))
+            return (1000.0 - Ts) / (8.0 * (Ts - 600.0))
+        for temp in (20.0, 100.0, 300.0, 500.0, 600.0, 699.9, 700.0,
+                     750.0, 800.0, 900.0, 1000.0):
+            self.assertAlmostEqual(
+                strength_reduction_factor(temp, 'fire_resistant'), expected(temp), places=12
+            )
+
+    def test_fire_resistant_strength_differs_from_structural_steel(self):
+        # 低中温段耐火钢保留强度更多；不能共用普通结构钢的三次式。
+        self.assertAlmostEqual(strength_reduction_factor(600, 'fire_resistant'), 1008.0 / 1590.0)
+        self.assertAlmostEqual(strength_reduction_factor(600, 'structural'), 0.4528, places=9)
+        self.assertGreater(strength_reduction_factor(600, 'fire_resistant'),
+                           strength_reduction_factor(600, 'structural'))
+        # 300℃两者已不同：普通钢仍为1.0，耐火钢按5.1.4降至约0.909。
+        self.assertEqual(strength_reduction_factor(300, 'structural'), 1.0)
+        self.assertAlmostEqual(strength_reduction_factor(300, 'fire_resistant'), 2808.0 / 3090.0)
+        # 900℃耐火钢折减系数可以低于普通钢，公式并未规定单调高于普通钢。
+        self.assertAlmostEqual(strength_reduction_factor(900, 'fire_resistant'), 100.0 / 2400.0)
+        self.assertAlmostEqual(strength_reduction_factor(900, 'structural'), 0.05)
+
+    def test_fire_resistant_region_boundaries_and_design_strength(self):
+        # 规范在700℃处分段取值，左极限约0.37431，700℃按第二式为0.375。
+        self.assertAlmostEqual(strength_reduction_factor(699.999999999, 'fire_resistant'),
+                               0.37431192660929213, places=7)
+        self.assertAlmostEqual(strength_reduction_factor(700.0, 'fire_resistant'),
+                               0.375, places=12)
+        self.assertAlmostEqual(strength_reduction_factor(1000.0, 'fire_resistant'), 0.0, places=12)
+        self.assertAlmostEqual(
+            high_temperature_design_strength(305.0, 600.0, 'fire_resistant'),
+            305.0 * 1008.0 / 1590.0, places=12
+        )
+
+    def test_invalid_steel_type_rejected(self):
+        with self.assertRaises(ValueError):
+            strength_reduction_factor(500.0, 'invalid')
+        with self.assertRaises(ValueError):
+            high_temperature_design_strength(100.0, 500.0, 'invalid')
+
 
 class HighTemperatureStabilityParameterTest(unittest.TestCase):
 
