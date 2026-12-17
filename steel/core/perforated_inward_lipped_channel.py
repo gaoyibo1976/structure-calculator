@@ -22,14 +22,21 @@ import math
 from typing import Dict, Optional, List, Tuple
 
 try:
-    from sectionproperties.analysis import Section
-    from sectionproperties.pre.library import cee_section
+    try:
+        from sectionproperties.analysis.section import Section
+    except ImportError:
+        from sectionproperties.analysis import Section
+    try:
+        from sectionproperties.pre.library.steel_sections import cee_section
+    except ImportError:
+        from sectionproperties.pre.library import cee_section
     from sectionproperties.pre.geometry import Geometry, box
     _SP = True
 except ImportError:
     _SP = False
 
 from steel.core.steel_section_properties import E, G, DENSITY_STEEL
+from structure_calc.modules.steel.section_geometry import static_moments_from_geometry
 
 
 def _section_require():
@@ -275,9 +282,12 @@ def perforated_inward_lipped_channel_section(
     Ix, Iy, _ = sec.get_ic()       # 对形心轴的惯性矩 (Ix, Iy)
     # 弹性截面模量（正负方向：Wx1/Wx2 为 x 方向，Wy1/Wy2 为 y 方向）
     Wx1, Wx2, Wy1, Wy2 = sec.get_z()
-    # 塑性截面模量（正负方向：Wpx1/Wpx2 为 x 方向，Wpy1/Wpy2 为 y 方向）
-    Wpx1, Wpx2, Wpy1, Wpy2 = sec.get_zp()
-    Sx, Sy = sec.get_as()          # 静矩 (Sx, Sy)
+    # get_s() 是形心轴塑性截面模量。塑性模量对拉压两侧相同，不再伪造方向性四值；
+    # 保留旧键名均赋同一规范值，避免误用 get_zp() 的主轴弹性模量。
+    Wpx, Wpy = sec.get_s()
+    Wpx1 = Wpx2 = Wpx
+    Wpy1 = Wpy2 = Wpy
+    Sx, Sy = static_moments_from_geometry(geom, xc, yc)
     It = sec.get_j()                 # 圣维南扭转常数 It
     Iw = sec.get_gamma()         # 翘曲常数 Iw
 

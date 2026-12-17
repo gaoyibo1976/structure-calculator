@@ -17,6 +17,7 @@
 | `modules/steel/fire/heat_transfer.py` | 裸钢与保护层综合传热系数、温度变化速率、式 6.2.3 近似式 |
 | `modules/steel/fire/material.py` | 高温强度折减（结构钢/耐火钢）、αb、表7.1.2 αc及φT |
 | `modules/steel/stability.py` | GB 50017 附录D 轴压构件常温稳定系数 |
+| `modules/steel/section_geometry.py` | 由 shapely 实际截面几何积分半截面对形心轴的静矩 |
 | `modules/steel/fire/critical_temperature.py` | 表 7.2.1、7.2.2、7.2.3 临界温度查表与插值 |
 | `modules/steel/fire/protection.py` | 式 7.2.8 轻质保护层等效热阻反算 |
 
@@ -254,9 +255,26 @@ GB 51249-2017 式 7.1.4-2 为：
   `Sx=b·tf(h−tf)/2 + tw(h−2tf)²/8`、`Sy=tf·b²/4+tw²(h−2tf)/8`；
 - 自动测试用解析值对照圆管/工字钢；旧轴压耐火示例已完整运行。
 
-**尚未修正的相关问题**：`inward_lipped_channel.py` 仍把 `get_As()` 当作 Sx/Sy 返回，
-`perforated_inward_lipped_channel.py` 同类接口也可能受影响；这两处需要下一轮单独
-处理。当前钢梁防火主程序使用 `welded_h_section` 的解析 Sx，不依赖上述错误返回值。
+同一类问题也存在于 `inward_lipped_channel.py` 和带孔C型钢模块，本轮已一并修复，
+见3.14。当前钢梁防火主程序使用 `welded_h_section` 的解析 Sx，不依赖上述错误返回值。
+
+### 3.14 C型钢/带孔C型钢静矩、塑性模量误用 sectionproperties 接口
+
+- 旧 `inward_lipped_channel_section` 把 `get_As()`（剪切面积）当作毛截面 `Sx/Sy`；
+  带孔后把 `sec_net.get_As()` 当作 `Snx/Sny`。例如 C100×50×15×2 的净毛截面静矩
+  旧值仅约139/151 mm³（剪切面积）。现按实际 `Geometry`（带孔时为带孔
+  `Geometry/CompoundGeometry`）用形心轴切分并积分面积一阶矩，返回真实半截面静矩：
+  毛截面 `Sx≈7931.02、Sy≈3577.99 mm³`；三腹板孔净截面 `Snx≈6586.66、
+  Sny≈2552.27 mm³`。共享实现为 `structure_calc.modules.steel.section_geometry`
+  中的 `static_moments_from_geometry`，支持孔洞和分片几何。
+- 旧 `perforated_inward_lipped_channel_section` 把 `get_zp()`（主轴弹性模量）当作
+  塑性模量 `Wpx1/Wpx2/Wpy1/Wpy2`。现改取 `get_s()`。塑性模量不区分拉压方向，
+  因此旧四个方向键均赋对应轴的同一塑性模量，并保留 min/max；C100×50×15×2
+  单腹板孔时 `Wpx=14662.04、Wpy=6420.92 mm³`，旧值实际为弹性模量。
+- 同模块的旧导入路径也一并兼容 sectionproperties 2.1.4；带孔C型功能恢复可运行。
+- 已知限制：全厚度多腹板孔可能把几何切成多个不连通区域，
+  sectionproperties 的翘曲分析会警告“disjoint regions invalid for warping”。
+  此时面积、形心、惯性矩、静矩等几何量仍可计算；不得把该警告下的翘曲结果用于设计。
 
 ### 3.13 默认工况前后对照
 
@@ -289,12 +307,13 @@ python steel\beam_fire\selftest.py
 python steel\purlin_fire\validate.py
 ```
 
-新增108项测试，覆盖：标准/烃类曲线基准值、高大空间时间与距离衰减、裸钢 GB 表10、保护层
+新增113项测试，覆盖：标准/烃类曲线基准值、高大空间时间与距离衰减、裸钢 GB 表10、保护层
 四类 α、非轻质蓄热项、αb 插值、式7.1.4-2两分支及上限、钢梁三类侧向约束的集成回归、
 βb无支承/单中点支承/多等距支承的规范表值、非等间距与人工βb处理、
 截面形状系数默认/精确周长/人工优先、常温稳定适用性、檩条多拉条数弯矩及四角应力、
 耐火钢5.1.4两段式及钢梁验算贯通、
 GB50017附录D稳定系数与表值对照、GB51249表7.1.2 αc插值/φT、新旧截面接口与静矩塑性模量、
+C型钢及带孔C型钢的静矩/塑性模量语义与几何值、
 强度折减分段和边界、三个临界温度表及双线性插值、式7.2.8反算、异常输入、
 旧入口兼容及“唯一函数”身份关系。
 
@@ -302,8 +321,6 @@ GB50017附录D稳定系数与表值对照、GB51249表7.1.2 αc插值/φT、新�
 
 - 表 7.2.2/7.2.3 部分 OCR 原表存在识别噪声；本轮沿用库内既有数值并集中在配置层，
   已用测试锁定，仍需后续拿正式规范原表独立逐格复核。
-- 已确认 `inward_lipped_channel.py`/`perforated_inward_lipped_channel.py` 的 Sx/Sy
-  误用 sectionproperties 的剪切面积接口，尚未修正；其净截面静矩同样需复核。
 - 旧 `steel/test/轴心受压构件耐火验算批量测试.py` 仍引用已删除模块并保留旧高温算法，
   不应作为正式验算；后续需停用或改为调用新共享函数。
 - C 型钢截面快速路径与完整路径、H 型钢 φb/塑性发展系数/荷载组合、节点刚度、

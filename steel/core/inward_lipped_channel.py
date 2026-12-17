@@ -34,6 +34,8 @@ try:
 except ImportError:
     _SP = False
 
+from structure_calc.modules.steel.section_geometry import static_moments_from_geometry
+
 # 钢材常量定义
 E = 206000.0  # 钢材弹性模量，单位：MPa
 G = 79000.0   # 钢材剪切模量，单位：MPa
@@ -284,15 +286,8 @@ def inward_lipped_channel_section(
     Ix, Iy, _ = sec.get_ic()       # 毛截面对形心轴的惯性矩（Ix为绕x轴，Iy为绕y轴）
     Wx1, Wx2, Wy1, Wy2 = sec.get_z()  # 毛截面弹性截面模量
     
-    # 兼容不同版本的sectionproperties库
-    try:
-        Sx, Sy = sec.get_as()          # 毛截面静矩（新版本API）
-    except AttributeError:
-        try:
-            Sx, Sy = sec.get_As()      # 毛截面静矩（旧版本API）
-        except AttributeError:
-                # 如果两种方法都不存在，抛出异常
-                raise ImportError("无法获取截面静矩：sectionproperties库版本不兼容，请安装支持的版本")
+    # 半截面对形心轴的静矩由真实几何积分求得；get_As()是剪切面积，不能误用。
+    Sx, Sy = static_moments_from_geometry(geom, xc, yc)
     
     It = sec.get_j()                 # 毛截面圣维南扭转常数
     Iw = sec.get_gamma()         # 毛截面翘曲常数
@@ -486,15 +481,8 @@ def inward_lipped_channel_section(
         Ienx, Ieny, _ = sec_net.get_ic()       # 有效净截面对形心轴的惯性矩
         Wenx1, Wenx2, Weny1, Weny2 = sec_net.get_z()  # 有效净截面弹性截面模量
         
-        # 兼容不同版本的sectionproperties库
-        try:
-            Snx, Sny = sec_net.get_as()          # 有效净截面静矩（新版本API）
-        except AttributeError:
-            try:
-                Snx, Sny = sec_net.get_As()      # 有效净截面静矩（旧版本API）
-            except AttributeError:
-                # 如果两种方法都不存在，抛出异常
-                raise ImportError("无法获取有效净截面静矩：sectionproperties库版本不兼容，请安装支持的版本")
+        # 带孔净截面同样按实际带孔几何计算半截面静矩。
+        Snx, Sny = static_moments_from_geometry(geom_net, xcen, ycen)
         
         # 计算有效净截面回转半径
         ienx = math.sqrt(Ienx / Aen) if Aen else 0.0  # 绕x轴的回转半径
@@ -763,6 +751,5 @@ if __name__ == "__main__":
         traceback.print_exc()
     
     print("=" * 80)
-
 
 
