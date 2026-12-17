@@ -35,37 +35,17 @@ for _p in (_HERE, _SHARED):
 import steel_bridge as sb                      # noqa: E402
 from table_723 import critical_temperature_723  # noqa: E402
 from appendix_d import lookup as ls_lookup, POWER_CN, GROWTH_CN  # noqa: E402
+from structure_calc.config.steel_fire import AMBIENT_TEMPERATURE  # noqa: E402
+from structure_calc.modules.steel.fire.material import (  # noqa: E402
+    stability_parameter_alpha_b as alpha_b,
+)
+from structure_calc.modules.steel.fire.protection import (  # noqa: E402
+    light_protection_thermal_resistance,
+)
 
 GAMMA_STEEL = 78.5          # 钢材容重 kN/m³（GB 50009-2012 附录A）
-T_G0 = 20.0                 # 火灾前环境温度 / 构件初始温度 ℃
+T_G0 = AMBIENT_TEMPERATURE  # 火灾前环境温度 / 构件初始温度 ℃
 GRADES = ('Q235', 'Q345', 'Q355', 'Q390', 'Q420', 'Q460')
-
-# GB 51249-2017 表 7.1.4 高温下受弯钢构件的稳定验验算参数 αb
-AB_T = (20, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800)
-AB_TABLE = {
-    'structural': (1.000, 0.980, 0.966, 0.949, 0.929, 0.905, 0.896, 0.917,
-                   0.962, 1.027, 1.094, 1.101, 0.961, 0.950, 1.011, 1.000),
-    'fire_resistant': (1.000, 0.988, 0.982, 0.978, 0.977, 0.978, 0.984, 0.996,
-                       1.017, 1.052, 1.111, 1.214, 1.419, 1.630, 2.256, 2.640),
-}
-
-
-def _interp(x, xs, ys):
-    """线性插值，两端外露按边界取值。"""
-    if x <= xs[0]:
-        return float(ys[0])
-    if x >= xs[-1]:
-        return float(ys[-1])
-    for i in range(len(xs) - 1):
-        if xs[i] <= x <= xs[i + 1]:
-            w = (x - xs[i]) / (xs[i + 1] - xs[i])
-            return float(ys[i] + (ys[i + 1] - ys[i]) * w)
-    return float(ys[-1])
-
-
-def alpha_b(Ts, steel_type='structural'):
-    """表 7.1.4 高温下受弯钢构件稳定验算参数 αb（线性插值）"""
-    return _interp(Ts, AB_T, AB_TABLE[steel_type])
 
 
 def normalize_grade(grade):
@@ -306,11 +286,7 @@ def design_protection(protection, Td, fv_protected, tm_min):
     tm = tm_min * 60.0
     if Td <= T_G0 or tm <= 0:
         raise ValueError('临界温度必须大于初始温度且耐火极限大于 0')
-    term = (Td - T_G0) / tm + 0.2
-    den = term ** 2 - 0.044
-    if den <= 0:
-        raise ValueError('式 7.2.8 分母非正，参数不合理')
-    Ri = 5e-5 / den * fv_protected
+    Ri = light_protection_thermal_resistance(Td, T_G0, tm, fv_protected)
     info = {'kind': kind, 'Ri_formula': Ri, 'alpha_formula': 1.0 / Ri, 'note': info_note}
     if kind == 'design_expanding':
         return {'kind': 'expanding', 'Ri': Ri}, info

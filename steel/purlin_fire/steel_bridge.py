@@ -1,42 +1,16 @@
 # -*- coding: utf-8 -*-
 """
-适配层：把用户既有钢结构计算库封装成本程序需要的接口，并修正其中的错误。
+钢结构计算适配层（兼容入口）。
 
-依赖库位置（自动探测，无需配置）：
-    环境变量 STEEL_LIB > 随包 vendor/steel > 项目根目录 > 原机绝对路径
-运行环境：随包 runtime/python.exe（Python 3.7，含 numpy / scipy /
-    matplotlib / sectionproperties）；也可用任意装齐依赖的 Python 3.7/3.8。
-    整个文件夹拷到别的电脑无需安装任何软件。
-
-相对用户原库所作的修正：
-  1. 【时间单位】CECS 200:2006 式(6.2.2) 中 t 的单位是 s，β 量级为 1/s；
-     原库 get_high_space_fire_temperature / get_steel_temperature_time_history_high_space
-     把 t_min（分钟）直接代入 exp(-βt)，60min 时升温仅为规范值的约 1/8，
-     结果严重偏于不安全。本模块内部时间轴统一用 s。
-     GB 51249-2017 式(6.1.1) 标准火灾曲线的 t 用 min，两者不可混用。
-  2. 【附录D 查表】原库 get_high_space_fire_parameters 只有 4 个参数，
-     把 height 同时当作空间高度和测点高度 z，遍历后返回第一个命中，
-     无法分别指定空间高度与檩条标高；且 6000 m² 只录了 4m 一档。
-     改用 appendix_d.lookup（完整表 + 5 个参数 + 越界提示）。
-  3. 【传热系数 α】原库温度时程函数接收固定标量 α，但 GB 51249-2017
-     式(6.2.1-3) 的 α = αc + 辐射项，随 (Tg, Ts) 逐步变化，本模块逐步重算。
-  4. 【檩条受力】原库按单轴弯矩 M=qL²/8 的简化只在 main.py 的旧实现里；
-     改用原库 c_section_stress.calculate_bending_moments，
-     考虑屋面坡度分解 qx/qy 与拉条数量决定的平面外计算长度（双向受弯）。
-
-计算依据：
-  GB 51249-2017《建筑钢结构防火技术规范》5.1.2 / 6.1.1 / 6.2.1 / 6.2.2 / 7.2.1
-  CECS 200:2006《建筑钢结构防火技术规范》6.2 及附录D（高大空间火灾升温）
-  GB 50017-2017《钢结构设计标准》钢材强度设计值
+防火升温、传热、高温材性、临界温度和保护层反算已统一迁入
+structure_calc.modules.steel.fire；本文件只保留旧名称、钢材路径定位，
+以及 C 型钢截面/内力/应力的既有适配逻辑，不再保留第二套防火公式。
 """
 import math
 import os
 import sys
 
 # Windows 控制台默认 GBK，而计算书/报告含 ²、⁻¹、℃、ε 等字符。
-# 绿色包以 -E -s 启动（会忽略 PYTHONIOENCODING 等环境变量），故在此主动
-# 统一标准输出编码，避免双击 bat、CMD 运行或重定向到文件时 UnicodeEncodeError。
-# 所有入口（main / validate / gui / check_env）都会经本模块加载，一处生效即可。
 try:
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(encoding='utf-8', errors='replace')
@@ -46,14 +20,8 @@ except Exception:
 
 
 def _resolve_steel_lib():
-    """
-    自动定位用户既有钢结构计算库 steel/ 的父目录，使整个文件夹可整体拷走。
-    优先级：环境变量 STEEL_LIB > 随包 vendor/ > 源码库根（上两级）> 项目根目录 >
-    原机绝对路径。不改动用户原库文件，随包 vendor/ 只是只读副本。
-    """
+    """自动定位既有 steel 库父目录：环境变量 STEEL_LIB > vendor > 源码根 > 原路径。"""
     here = os.path.dirname(os.path.abspath(__file__))
-    # 入源码库后本模块位于 <库根>/steel/purlin_fire/，上两级即库根；
-    # 绿色包形态下该层不含 steel/core/inward_lipped_channel.py，判断会自然跳过。
     pkg_parent = os.path.dirname(os.path.dirname(here))
     candidates = []
     env = os.environ.get('STEEL_LIB')
@@ -63,12 +31,12 @@ def _resolve_steel_lib():
         os.path.join(here, 'vendor'),
         pkg_parent,
         here,
-        r'D:/My Python/结构计算程序',      # 兼容原机
+        r'D:/My Python/结构计算程序',
     ]
     for c in candidates:
         if os.path.isfile(os.path.join(c, 'steel', 'core', 'inward_lipped_channel.py')):
             return c
-    return candidates[-1]                  # 找不到就留给 ImportError 报出
+    return candidates[-1]
 
 
 STEEL_LIB = _resolve_steel_lib()
@@ -76,20 +44,12 @@ if STEEL_LIB not in sys.path:
     sys.path.insert(0, STEEL_LIB)
 
 try:
-    from steel.core.steel_fire_protection import (
-        get_standard_fire_temperature,
-        get_structural_steel_design_strength_at_high_temp,
-        get_critical_temperature_by_R,
-        get_critical_temperature_by_R_prime,
-        get_comprehensive_emissivity,
-        get_expanding_coating_equivalent_thermal_resistance,
-        _get_heat_transfer_non_lightweight,
-    )
     from steel.core.steel_material_properties import get_steel_material_properties
     from steel.core.c_section_stress import calculate_bending_moments
-    # inward_lipped_channel 不在此处导入：它在模块级 import sectionproperties，
-    # 而 sectionproperties 导入本身要约 1.1 s（shapely / triangle / scipy 链）。
-    # 改为按需导入（见 _section_fast / purlin_section），界面启动即可秒开。
+    # 仅用于旧版 validate.py 的兼容对照；该函数内部也委托到同一防火共享库。
+    from steel.core.steel_fire_protection import (
+        get_structural_steel_design_strength_at_high_temp,
+    )
 except ImportError as exc:
     raise ImportError(
         '无法加载钢结构计算库（当前查找路径：%s）。\n'
@@ -98,188 +58,35 @@ except ImportError as exc:
         '原始错误：%s' % (STEEL_LIB, exc)
     )
 
-# ---------- 物理常数（GB 51249-2017 表5.1.1 / 6.2.1） ----------
-T_G0 = 20.0          # 火灾前环境温度 (℃)
-CS = 600.0           # 钢材比热容 J/(kg·℃)
-RHO_S = 7850.0       # 钢材密度 kg/m³
-SIGMA = 5.67e-8      # 斯蒂芬-玻尔兹曼常数 W/(m²·K⁴)
-ALPHA_C = 25.0       # 对流传热系数 W/(m²·℃)
-
-
-# ================= 火灾升温曲线 =================
-def fire_standard(t_min, fire_type='fiber'):
-    """标准火灾升温曲线。t_min 单位 min。GB 51249-2017 式(6.1.1)"""
-    return get_standard_fire_temperature(t_min, fire_type, T_G0)
-
-
-def fire_large_space(t_sec, x, Tz, beta, b=0.0, eta=1.0, mu=None):
-    """
-    高大空间火灾空气升温。CECS 200:2006 式(6.2.2)
-
-        T(x,z,t) - Tg0 = Tz·[1 - 0.8e^(-βt) - 0.2e^(-0.1βt)]
-                          ·[η + (1-η)e^(-(x-b)/μ)]      (x ≥ b)
-        x < b 时方括号取 1
-
-    ★ t_sec 单位必须是 s（β 为 1/s）。这是本模块对原库的关键修正。
-    Tz、η、μ、β 由 appendix_d.lookup 按 (面积, 空间高度, z, 功率, 增长类型) 查取。
-    mu=None 表示表中该档 η=1.00（水平衰减恒为 1），μ 不参与计算。
-    """
-    time_factor = 1.0 - 0.8 * math.exp(-beta * t_sec) - 0.2 * math.exp(-0.1 * beta * t_sec)
-    if x < b:
-        distance_factor = 1.0
-    elif mu is None:
-        # η=1.00 时 η+(1-η)·exp(...) = 1，指数项失效
-        distance_factor = eta
-    else:
-        distance_factor = eta + (1.0 - eta) * math.exp(-(x - b) / mu)
-    return T_G0 + Tz * time_factor * distance_factor
-
-
-# ================= 传热系数 =================
-def alpha_bare(Tg, Ts, epsilon=0.7):
-    """
-    无防火保护钢构件的综合传热系数 α = αc + αr。GB 51249-2017 式(6.2.1-3)
-
-        αr = ε·σ·(TgK⁴ - TsK⁴)/(Tg - Ts)
-
-    epsilon：综合辐射率，按表6.2.1。檩条上翼缘有屋面板、
-    上翼缘宽高比通常 <0.5，取类型4 = 0.7（偏保守），可按需改为 0.5。
-    """
-    if abs(Tg - Ts) < 1e-9:
-        return ALPHA_C
-    TgK, TsK = Tg + 273.0, Ts + 273.0
-    alpha_r = epsilon * SIGMA * (TgK ** 4 - TsK ** 4) / (Tg - Ts)
-    return ALPHA_C + alpha_r
-
-
-def protection_alpha(protection, F_V=None):
-    """
-    有防火保护时的等效综合传热系数 α（GB 51249-2017 式6.2.2-2 ~ 6.2.2-4）。
-
-    protection 为 None（裸钢）或 dict：
-      {'kind':'expanding',      'Ri': 0.05}
-          膨胀型涂料（轻质），式6.2.2-3：α = 1/Ri，Ri 单位 m²·℃/W
-      {'kind':'non_expanding',  'di': 0.02, 'lam_i': 0.10}
-          非膨胀型涂料/防火板（轻质），式6.2.2-4：α = λi/di，di 单位 m
-      {'kind':'non_light',      'di':0.02, 'lam_i':0.10,
-       'rho_i':400, 'c_i':1000}
-          非轻质保护层，式6.2.2-2：
-          α = (λi/di) / [1 + ρi·ci·di·(Fi/V)/(2·ρs·cs)]，需提供 F_V
-      {'kind':'alpha',          'alpha': 8.0}
-          直接给定 α
-    """
-    if protection is None:
-        return None
-    kind = protection['kind']
-    if kind == 'expanding':
-        return 1.0 / protection['Ri']
-    if kind == 'non_expanding':
-        return protection['lam_i'] / protection['di']
-    if kind == 'non_light':
-        if F_V is None:
-            raise ValueError('non_light 保护层需要提供 F_V')
-        return _get_heat_transfer_non_lightweight(
-            protection['di'], protection['lam_i'],
-            protection['rho_i'], protection['c_i'], F_V
-        )
-    if kind == 'alpha':
-        return protection['alpha']
-    raise ValueError('未知防火保护类型: %r' % kind)
-
-
-def temperature_approx_623(alpha, Fi_V, t_sec, Ts0=20.0):
-    """
-    标准火灾下轻质保护层钢构件温度近似式（GB 51249-2017 式6.2.3）：
-
-        Ts = [sqrt(0.044 + 5.0e-5·α·(Fi/V)) - 0.2]·t + Ts0 ,  Ts ≤ 700℃
-
-    t_sec 单位 s。作为迭代解在标准火灾 + 轻质保护层工况下的独立校核。
-    ★ 式6.2.3 的适用条件是 Ts ≤ 700℃；超出时该近似式不再适用，
-      调用方应自行判断，本函数不封顶以免掩盖失效。
-    """
-    return (math.sqrt(0.044 + 5.0e-5 * alpha * Fi_V) - 0.2) * t_sec + Ts0
-
-
-# ================= 构件温度时程 =================
-def temperature_history(curve, F_V, t_end_min, dt=5.0, Ts0=20.0,
-                        protection=None, epsilon=0.7, fire_type='fiber',
-                        large_space=None):
-    """
-    钢构件在火灾下的温度时程（增量迭代，Δt ≤ 5s，GB 51249-2017 6.2.1/6.2.2）。
-
-        ΔTs = α/(ρs·cs) · (F/V) · (Tg - Ts) · Δt
-
-    无保护时 α 每步按 alpha_bare(Tg, Ts) 重算（式6.2.1-3 辐射项随温度变）；
-    有保护时 α 按 6.2.2-2/3/4 取值，其中非轻质保护层已含保护层蓄热修正。
-
-    参数:
-        curve: 'standard' | 'large_space'
-        F_V: 截面形状系数 (m⁻¹)
-        t_end_min: 耐火极限时间 (min)
-        large_space: 高大空间参数 dict，需含 Tz/eta/mu/beta/x/b
-    返回:
-        (t_min_list, Ts_list, Tg_list)
-    """
-    if dt > 5.0:
-        raise ValueError('规范 6.2.1 要求 Δt ≤ 5s')
-    steps = int(math.ceil(t_end_min * 60.0 / dt))
-    fixed_alpha = protection_alpha(protection, F_V)
-
-    t_list, Ts_list, Tg_list = [0.0], [Ts0], [T_G0]
-    Ts = Ts0
-    for i in range(1, steps + 1):
-        t_sec = i * dt
-        t_min = t_sec / 60.0
-        if curve == 'standard':
-            Tg = fire_standard(t_min, fire_type)
-        elif curve == 'large_space':
-            p = large_space
-            Tg = fire_large_space(
-                t_sec, p['x'], p['Tz'], p['beta'],
-                b=p.get('b', 0.0), eta=p['eta'], mu=p['mu']
-            )
-        else:
-            raise ValueError('未知曲线类型: %r' % curve)
-
-        alpha = fixed_alpha if fixed_alpha is not None else alpha_bare(Tg, Ts, epsilon)
-        dTs = (alpha / (CS * RHO_S)) * F_V * (Tg - Ts) * dt
-        Ts += dTs
-        t_list.append(round(t_min, 4))
-        Ts_list.append(Ts)
-        Tg_list.append(Tg)
-    return t_list, Ts_list, Tg_list
-
-
-# ================= 高温材性与临界温度 =================
-def eta_sT(Ts):
-    """
-    高温下结构钢强度折减系数 ηsT（GB 51249-2017 式5.1.2-1）。
-    与原库 get_structural_steel_design_strength_at_high_temp(1.0, Ts)[0] 一致，
-    此处保留未取整的精确值用于承载力法逐时刻验算。
-    """
-    if Ts <= 300.0:
-        return 1.0
-    if Ts < 800.0:
-        return 1.24e-8 * Ts ** 3 - 2.096e-5 * Ts ** 2 + 9.228e-3 * Ts - 0.2168
-    if Ts <= 1000.0:
-        return 0.5 - Ts / 2000.0
-    raise ValueError('钢材温度 %.1f℃ 超出规范 5.1.2 适用范围 (≤1000℃)' % Ts)
-
-
-def steel_high_temp_strength(f, Ts):
-    """高温下钢材强度设计值 fT = ηsT·f (N/mm²)"""
-    return eta_sT(Ts) * f
-
-
-def critical_temperature(R, steel_type='structural'):
-    """按截面强度荷载比 R 查临界温度 Td（GB 51249-2017 表7.2.1）"""
-    return get_critical_temperature_by_R(R, steel_type)
+from structure_calc.config.steel_fire import (
+    AMBIENT_TEMPERATURE as T_G0,
+    STEEL_SPECIFIC_HEAT as CS,
+    STEEL_DENSITY as RHO_S,
+    STEFAN_BOLTZMANN as SIGMA,
+    CONVECTION_COEFFICIENT as ALPHA_C,
+)
+from structure_calc.modules.steel.fire.temperature import (
+    standard_fire_temperature as fire_standard,
+    large_space_fire_temperature as fire_large_space,
+    steel_temperature_history as temperature_history,
+)
+from structure_calc.modules.steel.fire.heat_transfer import (
+    bare_heat_transfer_coefficient as alpha_bare,
+    protection_heat_transfer_coefficient as protection_alpha,
+    light_protection_temperature_approx as temperature_approx_623,
+)
+from structure_calc.modules.steel.fire.material import (
+    strength_reduction_factor as eta_sT,
+    high_temperature_design_strength as steel_high_temp_strength,
+)
+from structure_calc.modules.steel.fire.critical_temperature import (
+    critical_temperature_by_strength_ratio as critical_temperature,
+)
 
 
 def steel_material(grade, thickness=2.5):
-    """钢材常温材性（GB 50017-2017），返回 fy / f / fv / E / rho 等"""
+    """钢材常温材性（GB 50017-2017），返回 fy / f / fv / E / rho 等。"""
     return get_steel_material_properties(grade, thickness)
-
 
 # ================= 截面与檩条内力 =================
 # ---------- 截面特性快速路径 ----------

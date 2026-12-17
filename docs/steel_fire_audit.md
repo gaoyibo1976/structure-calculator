@@ -1,0 +1,133 @@
+# 钢结构防火计算治理记录
+
+日期：2026-12-17  
+范围：钢结构库，优先防火计算。混凝土旧程序冻结，不在本轮范围。
+
+## 1. 唯一实现位置
+
+新建 `structure_calc` 包作为仍在维护的钢结构计算代码的归属位置。首批迁入防火公共计算：
+
+| 模块 | 职责 |
+|---|---|
+| `config/steel_fire.py` | GB 51249 高温折减、临界温度、稳定参数的常量与数据表 |
+| `config/appendix_d.py` | CECS 200:2006 附录D 规范表和参数查表；旧数据唯一来源 |
+| `utils/interpolation.py` | 线性插值、端点截断、最近档位选择 |
+| `modules/steel/fire/temperature.py` | 标准/高大空间空气升温、钢构件温度时程 |
+| `modules/steel/fire/heat_transfer.py` | 裸钢与保护层综合传热系数、温度变化速率、式 6.2.3 近似式 |
+| `modules/steel/fire/material.py` | 高温强度折减、高温强度、表 7.1.4 参数 αb |
+| `modules/steel/fire/critical_temperature.py` | 表 7.2.1、7.2.2、7.2.3 临界温度查表与插值 |
+| `modules/steel/fire/protection.py` | 式 7.2.8 轻质保护层等效热阻反算 |
+
+这些模块只做计算：不读文件、不绘图、不依赖界面。规范表集中在 `config`，算法集中在 `modules`。
+
+## 2. 功能归并清单
+
+| 功能 | 唯一权威函数 | 调用/兼容入口 |
+|---|---|---|
+| 标准火灾空气升温 | `standard_fire_temperature` | `steel_bridge.fire_standard` 直接别名；旧 `get_standard_fire_temperature` 转发并保留一位小数显示 |
+| 高大空间空气升温（s） | `large_space_fire_temperature` | `steel_bridge.fire_large_space` 直接别名；旧 `get_high_space_fire_temperature` 按 min 接收后换算为 s |
+| 附录D 参数查表 | `config.appendix_d.lookup` | `steel_bridge`、`beam_core`、旧 `appendix_d.lookup` 均引用同一函数 |
+| 裸钢综合传热系数 | `bare_heat_transfer_coefficient` | `steel_bridge.alpha_bare` 直接别名；旧 `_get_heat_transfer_no_insulation` 转发 |
+| 保护层综合传热系数 | `protection_heat_transfer_coefficient` | `steel_bridge.protection_alpha` 直接别名；旧三个 `_get_heat_transfer_*` 转发 |
+| 温度增量、变化速率 | `steel_temperature_rate`、`steel_temperature_history` | 檩条、钢梁均通过 `steel_bridge.temperature_history` 使用同一函数；旧时程函数只做参数适配 |
+| 式 6.2.3 近似式 | `light_protection_temperature_approx` | `steel_bridge.temperature_approx_623` 直接别名 |
+| 高温强度折减 | `strength_reduction_factor`、`high_temperature_design_strength` | `steel_bridge.eta_sT` 等直接别名；旧接口仅负责旧格式舍入 |
+| 表 7.1.4 高温稳定参数 | `stability_parameter_alpha_b` | `beam_core.alpha_b` 直接别名 |
+| 表 7.2.1 强度荷载比临界温度 | `critical_temperature_by_strength_ratio` | `steel_bridge.critical_temperature` 直接别名；旧接口舍入一位 |
+| 表 7.2.2 轴压稳定临界温度 | `axial_compression_critical_temperature` | 旧 `get_critical_temperature_by_R_prime` 调用后保留旧舍入格式 |
+| 表 7.2.3 受弯稳定临界温度 | `bending_critical_temperature_by_stability_ratio` | `table_723.critical_temperature_723`、`beam_core` 直接引用同一函数 |
+| 式 7.2.8 等效热阻 | `light_protection_thermal_resistance`、`non_expanding_protection_thermal_resistance` | 旧两个 `get_*_equivalent_thermal_resistance` 与 `beam_core.design_protection` 均调用共享函数 |
+| 线性插值 | `linear_interpolate` | 临界温度表、αb 表统一调用 |
+
+以上“直接别名”关系由 `tests/test_steel/test_fire_single_source.py` 用 `assertIs` 锁定，防止后续又复制出独立函数。
+
+## 3. 已确认并修正的问题
+
+### 3.1 高大空间空气升温把 min 当 s
+
+CECS 200:2006 式 6.2.2 的时间为 s，β 的量级为 1/s。旧库
+`get_high_space_fire_temperature` 的文档写 t 为 min，内部却直接代入 exp(-βt)。
+
+对照工况：Tz=500℃、β=0.002、b=1m、η=1、μ=10、x=0、t=60min。
+
+- 旧实现：66.4℃；
+- 共享实现按 3600 s：471.026℃。
+
+旧时程接口同步修正。对照工况：固定 α=10、F/V=100、Δt=5s、时长60min。
+
+- 旧实现末温：34.231℃；
+- 共享实现末温：228.907℃。
+
+### 3.2 旧四参数附录D 查表混淆空间高度与测点高度
+
+旧 `get_high_space_fire_parameters(area, height, power_type, growth_rate)` 把 `height`
+同时当空间高度和测点高度，且数据缺少 6000 m² 的若干档。完整规范表与五参数
+`lookup(area, space_height, z, power_type, growth_rate)` 已作为唯一实现。
+旧四参数函数只保留兼容转发，新代码不再使用。
+
+### 3.3 表 7.2.2 长细比方向漏掉 200～250 区间插值
+
+旧实现在 100～200 各区间插值，但 λ√(fy/235)>200 时直接取 ≥250 列。
+
+以 R'=0.60、λ√(fy/235)=225 为例：
+
+| 钢材类型 | 旧实现 | 修正后 |
+|---|---:|---:|
+| 结构钢：200 列559、250 列560 | 560.0 | 559.5 |
+| 耐火钢：200 列686、250 列691 | 691.0 | 688.5 |
+
+### 3.4 裸钢 α 在 Tg=Ts 时除零
+
+旧 `_get_heat_transfer_no_insulation` 在 Tg=Ts 时抛 ValueError。该点的辐射传热
+热流为零，共享函数返回对流项 αc=25 W/(m²·℃)，避免时程计算在温差趋零处中断。
+
+### 3.5 逐步舍入和最后一步越过设计时间
+
+- 共享核心返回未舍入结果；旧接口保留自己的显示舍入，不再污染计算过程。
+- 新时程最后一步自动缩短以准确停在设计耐火时间；旧实现对非整除步长会多算一步。
+- 旧时程 API 传入超过 Δt≤5s 的步长时按规范报错，不再静默计算。
+- 新共享核心严格校验温度范围、插值参数、保护层参数和时间步长；旧接口只在边界做格式兼容。
+
+默认工况前后对照：
+
+| 项目 | 重构前 | 重构后 |
+|---|---:|---:|
+| 檩条 Td（默认 C200×70×20×2.5） | 506.2℃（旧接口只返回1位小数） | 506.2162509℃ |
+| 檩条标准火灾最高气温 Tg_max | 945.3℃ | 945.3400513℃ |
+| 檩条标准火灾最高钢温 Tm | 944.7769470℃ | 944.7988784℃ |
+| 钢梁标准火灾最高钢温 Tm | 1003.8222292℃ | 1003.8224654℃ |
+
+默认檩条/钢梁的通过结论、控制时刻、截面应力、荷载比均未改变。檩条现有
+`validate.py` 全部检查通过，钢梁 `selftest.py` 七项自检全部通过。
+
+## 4. 保留的兼容行为
+
+- `steel/purlin_fire/steel_bridge.py` 保留旧名称及檩条截面/内力/应力适配逻辑，
+  删除自有防火公式实现，改为引用共享库。
+- `steel/core/steel_fire_protection.py` 保留旧函数名，但只调用共享函数并按旧格式
+  舍入或适配参数。新代码应直接使用 `structure_calc.modules.steel.fire`。
+- 旧时程函数仍允许显式给定固定 α（`protection={'kind':'alpha'}` 同一路径），
+  但裸钢新计算默认每步按温度重算 α。固定 α 的旧接口不应当作裸钢精确时程使用。
+- 旧的勘察/教学脚本（如 `steel/test` 下用 `time_step=60` 的绘图脚本）不属于正式
+  回归；其中不合规步长现在会得到明确错误。
+
+## 5. 自动化验证
+
+```powershell
+python -m unittest discover -s tests -t . -v
+python steel\beam_fire\selftest.py
+python steel\purlin_fire\validate.py
+```
+
+新增测试覆盖：标准/烃类曲线基准值、高大空间时间与距离衰减、裸钢 GB 表10、保护层
+四类 α、非轻质蓄热项、αb 插值、强度折减分段和边界、三个临界温度表及双线性插值、
+式 7.2.8 反算、异常输入、旧入口兼容及“唯一函数”身份关系。
+
+## 6. 尚未在本轮完成
+
+- 表 7.2.2/7.2.3 部分 OCR 原表存在识别噪声；本轮沿用库内既有数值并集中在配置层，
+  已用测试锁定，仍需后续拿正式规范原表独立逐格复核。
+- C 型钢截面快速路径与完整路径、H 型钢 φb/塑性发展系数/荷载组合、节点刚度、
+  稳定系数、材料参数表等尚未全部迁入新包，也未完成逐项独立校核。
+- `steel/main/轴心受压构件耐火验算.py` 仍有无效导入，部分旧探索脚本未纳入测试。
+- 目标目录中的 `data_io`、`entrypoints` 迁移与打包验证尚未进行。

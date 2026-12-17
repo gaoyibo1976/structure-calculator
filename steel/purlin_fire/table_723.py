@@ -1,96 +1,33 @@
 # -*- coding: utf-8 -*-
 """
-GB 51249-2017 表 7.2.3：根据构件稳定荷载比 R' 确定的受弯钢构件临界温度 T''d (℃)。
+兼容入口：GB 51249-2017 表 7.2.3 受弯构件稳定临界温度。
 
-数据来源：用户提供的《GB 51249-2017 建筑钢结构防火技术规范》扫描件
-          印刷第 34 页（PDF 第 45 页）表 7.2.3 原表，逐格核录。
-
-表头：φb（常温下受弯构件的整体稳定系数，按 GB 50017 计算）
-      档位 ≤0.5 / 0.6 / 0.7 / 0.8 / 0.9 / 1.0
-      φb < 0.5 一律按 ≤0.5 档取值（表中该档为合并档）。
-行  ：R' = 0.30, 0.35, ..., 0.90（步长 0.05），超出范围按边界档取值。
-
-与表 7.2.1 的区别：
-      表 7.2.1 按【截面强度荷载比 R】查 T'd；
-      表 7.2.3 按【构件稳定荷载比 R'】与 φb 查 T''d；
-      7.2.3 条规定单轴受弯构件 Td = min(T'd, T''d)。
-
-本模块只做查表与双线性插值，不改动用户既有 steel 库。
+数据与插值算法唯一实现位于 structure_calc；本文件只转发旧名称。
 """
+import os
+import sys
 
-R_PRIME_ROWS = (0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60,
-                0.65, 0.70, 0.75, 0.80, 0.85, 0.90)
+# 兼容旧启动方式下直接 import table_723。
+_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
 
-PHI_B_COLS = (0.5, 0.6, 0.7, 0.8, 0.9, 1.0)   # 第 1 列对应表头「≤0.5」
-
-# 每行为 φb = ≤0.5, 0.6, 0.7, 0.8, 0.9, 1.0 时的 T''d (℃)
-TABLE_723 = {
-    'structural': [
-        [657, 657, 661, 662, 663, 664],   # R' = 0.30
-        [640, 640, 641, 642, 642, 642],   # 0.35
-        [626, 625, 624, 623, 623, 621],   # 0.40
-        [612, 610, 608, 606, 604, 601],   # 0.45
-        [599, 594, 591, 588, 585, 582],   # 0.50
-        [581, 576, 572, 569, 566, 562],   # 0.55
-        [563, 557, 553, 549, 547, 543],   # 0.60
-        [542, 536, 532, 528, 526, 523],   # 0.65
-        [515, 511, 508, 506, 505, 503],   # 0.70
-        [482, 482, 483, 483, 482, 482],   # 0.75
-        [439, 439, 452, 456, 458, 459],   # 0.80
-        [384, 384, 417, 426, 431, 434],   # 0.85
-        [302, 302, 371, 389, 399, 405],   # 0.90
-    ],
-    'fire_resistant': [
-        [764, 750, 740, 732, 726, 718],   # 0.30
-        [748, 734, 724, 717, 712, 706],   # 0.35
-        [733, 720, 712, 706, 701, 694],   # 0.40
-        [721, 709, 701, 694, 688, 679],   # 0.45
-        [709, 698, 688, 680, 672, 661],   # 0.50
-        [699, 685, 673, 663, 653, 641],   # 0.55
-        [688, 670, 655, 642, 631, 618],   # 0.60
-        [673, 650, 631, 615, 603, 590],   # 0.65
-        [655, 621, 594, 580, 569, 557],   # 0.70
-        [625, 572, 547, 535, 526, 517],   # 0.75
-        [525, 496, 483, 476, 471, 466],   # 0.80
-        [393, 393, 397, 399, 400, 400],   # 0.85
-        [267, 267, 290, 299, 306, 311],   # 0.90
-    ],
-}
-
-
-def _interp(x, xs, ys):
-    """一维线性插值，超出两端取边界值（规范表不提供外推）。"""
-    if x is None:
-        return None
-    if x <= xs[0]:
-        return float(ys[0])
-    if x >= xs[-1]:
-        return float(ys[-1])
-    for i in range(len(xs) - 1):
-        if xs[i] <= x <= xs[i + 1]:
-            w = (x - xs[i]) / (xs[i + 1] - xs[i])
-            return float(ys[i] + (ys[i + 1] - ys[i]) * w)
-    return float(ys[-1])
-
-
-def critical_temperature_723(R_prime, phi_b, steel_type='structural'):
-    """
-    按稳定荷载比 R' 与常温受弯整体稳定系数 φb 查表 7.2.3 得 T''d (℃)。
-
-    双线性插值：先在各 φb 列内按 R' 插值，再按 φb 在相邻列间插值。
-    R' 与 φb 超出表范围时按边界档取值，并在调用方计算书中注明。
-    """
-    if steel_type not in TABLE_723:
-        raise ValueError("steel_type 仅支持 'structural' / 'fire_resistant'")
-    if R_prime is None or phi_b is None:
-        return None
-    tbl = TABLE_723[steel_type]
-    col_t = [_interp(R_prime, R_PRIME_ROWS, [row[j] for row in tbl])
-             for j in range(len(PHI_B_COLS))]
-    return _interp(phi_b, PHI_B_COLS, col_t)
+from structure_calc.config.steel_fire import (
+    STRENGTH_LOAD_RATIOS as R_PRIME_ROWS,
+    BENDING_PHI_B_COLUMNS as PHI_B_COLS,
+    BENDING_CRITICAL_TEMPERATURE as TABLE_723,
+)
+from structure_calc.modules.steel.fire.critical_temperature import (
+    bending_critical_temperature_by_stability_ratio as critical_temperature_723,
+)
 
 
 def table_row(R_prime, phi_b, steel_type='structural'):
-    """调试/校核用：返回插值时两侧的行列信息（计算书不调用）。"""
-    return {'R_prime': R_prime, 'phi_b': phi_b, 'steel_type': steel_type,
-            'T': critical_temperature_723(R_prime, phi_b, steel_type)}
+    """旧版调试/校核接口，保留原返回结构；计算调用同一权威函数。"""
+    return {
+        'R_prime': R_prime, 'phi_b': phi_b, 'steel_type': steel_type,
+        'T': critical_temperature_723(R_prime, phi_b, steel_type),
+    }
+
+
+__all__ = ['R_PRIME_ROWS', 'PHI_B_COLS', 'TABLE_723', 'critical_temperature_723', 'table_row']
