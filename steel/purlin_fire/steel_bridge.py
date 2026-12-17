@@ -44,10 +44,6 @@ if STEEL_LIB not in sys.path:
 
 try:
     from steel.core.steel_material_properties import get_steel_material_properties
-    # 仅用于旧版 validate.py 的兼容对照；该函数内部也委托到同一防火共享库。
-    from steel.core.steel_fire_protection import (
-        get_structural_steel_design_strength_at_high_temp,
-    )
 except ImportError as exc:
     raise ImportError(
         '无法加载钢结构计算库（当前查找路径：%s）。\n'

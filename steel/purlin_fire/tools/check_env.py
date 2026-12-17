@@ -85,16 +85,17 @@ def main(quiet=False, full=False):
     if steel_lib:
         say('  [OK]   steel 库定位         %s' % steel_lib)
         miss = [rel for rel in ('core/inward_lipped_channel.py',
-                                'core/steel_fire_protection.py',
                                 'core/c_section_stress.py',
-                                'core/steel_section_properties.py')
+                                'core/steel_section_properties.py',
+                                'core/fire/temperature.py',
+                                'core/fire/material.py',
+                                'core/config/appendix_d.py')
                 if not os.path.isfile(os.path.join(steel_lib, 'steel', *rel.split('/')))]
         if miss:
             ok = False
             say('  [缺失] steel 计算内核       缺少 %s' % '、'.join(miss))
         else:
-            say('  [OK]   steel 计算内核        inward_lipped_channel / '
-                'steel_fire_protection / c_section_stress')
+            say('  [OK]   steel 计算内核        截面 / fire / config 共享核心')
     else:
         ok = False
         say('  [缺失] steel 库定位         vendor/steel 未找到，'

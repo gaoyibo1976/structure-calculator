@@ -299,10 +299,10 @@ GB 51249-2017 式 7.1.4-2 为：
 
 `steel/test/轴心受压构件耐火验算批量测试.py` 基线状态即引用已删除的
 `steel.core.steel_structrue`，并把错误的高温稳定方法批量输出到结果文件。
-继续保留可运行代码会让人误把旧结论当成规范结果，因此将其改为只打印迁移说明的
-停用入口，不再包含任何计算公式。正确入口为已修正的
+继续保留可运行代码会让人误把旧结论当成规范结果，因此先将其改为只打印迁移说明的
+停用入口；后按维护决定与全部旧临时脚本一并删除（见3.20）。正确入口为已修正的
 `steel/main/轴心受压构件耐火验算.py` 及自动测试；原先“最终温度超过临界温度但
-强度验算通过”的旧批量结论作废。运行停用入口应只打印说明并返回0。
+强度验算通过”的旧批量结论作废。
 
 ### 3.16 节点刚度模块多处公式与 GB50017 附录H 不一致
 
@@ -357,8 +357,8 @@ Q355不在2017版表4.4.1的印刷行中，是现行牌号扩展；保留既有�
   `calculate_distortional_buckling_wavelength`。这不是可继续回归的可用实现。
 - `calculate_web_buckling_range` 现明确抛出 `NotImplementedError`，不再继续执行
   未经新版规范核对的“有效宽度→中和轴→屈曲洞口”近似链。旧 `test_web_buckling.py`
-  与 `steel/test/冷弯薄壁型钢计算函数测试.py` 改为打印停用迁移说明，不再伪装成
-  通过的测试。
+  与 `steel/test/冷弯薄壁型钢计算函数测试.py` 先改为打印停用迁移说明，后随临时脚本
+  一并删除（见3.20）。
 - 钢梁/檩条防火主流程与统一四角应力函数不调用这些冷弯探索函数；清理后既有防火
   自检及正式自动测试不等价于给冷弯公式背书。冷弯函数仍需后续按正式标准逐式复核。
 
@@ -373,18 +373,31 @@ Q355不在2017版表4.4.1的印刷行中，是现行牌号扩展；保留既有�
 `beam_report.py`、`gui_beam.py`、`main.py`、`selftest.py` 已改为直接引用统一核心。
 报告排版、网页界面和命令行入口仍留在 `steel/beam_fire`，不属于第二套计算内核。
 
+### 3.20 清理旧防火包装和临时测试
+
+核对确认 `steel/core/fire` 已有唯一实现后，按维护决定彻底删除重复接口：
+
+- `steel/core/steel_fire_protection.py` 和 `steel/core/high_space_fire_parameters.py`
+  已删除。`steel_bridge.py` 不再导入旧保护模块；`validate.py` 改为直接调用
+  `steel.core.fire.material.high_temperature_design_strength` 和
+  `steel.core.config.appendix_d.lookup`；`fire_temperature_plot.py` 直接调用
+  `steel.core.fire.temperature.standard_fire_temperature`，不再使用旧舍入包装。
+- 所有 `steel/test` 旧教学脚本和历史结果、根目录 19 个 `test_*.py` 临时探索脚本，
+  以及已失效的 `steel/purlin_fire/tools/build_appendix_d.py` 数据生成脚本均已删除。
+- 正式 `tests/` 回归套件保留；删除其中仅测试已移除旧包装的断言，保留并继续验证
+  唯一核心、钢梁/檩条共享关系和计算数值。清理后自动测试共135项通过。
+- `tools/check_env.py` 改为检查现存的 `steel.core` 模块，不再寻找已删除旧文件。
+
 ## 4. 保留的兼容行为
 
 - `steel/purlin_fire/steel_bridge.py` 保留旧名称及檩条截面/内力/应力适配逻辑，
   删除自有防火公式实现，改为引用共享库。
-- `steel/core/steel_fire_protection.py` 保留旧函数名，但只调用共享函数并按旧格式
-  舍入或适配参数。新代码应直接使用 `steel.core.modules.steel.fire`。
-- 旧时程函数仍允许显式给定固定 α（`protection={'kind':'alpha'}` 同一路径），
-  但裸钢新计算默认每步按温度重算 α。固定 α 的旧接口不应当作裸钢精确时程使用。
-- 旧的勘察/教学脚本（如 `steel/test` 下用 `time_step=60` 的绘图脚本）不属于正式
-  回归；其中不合规步长现在会得到明确错误。
-- `steel/test/轴心受压构件耐火验算批量测试.py` 原脚本依赖已删除模块且使用错误高温
-  稳定算法，已停用为说明入口；正确单算例示例与自动测试见第7轮清理记录。
+- 旧 `steel_fire_protection.py`、`high_space_fire_parameters.py` 及其临时测试已删除；
+  新代码直接使用 `steel.core.fire`、`steel.core.config`。
+- 共享积分器仍支持显式固定传热系数的 `protection={'kind':'alpha'}` 输入；
+  裸钢默认每步重算传热系数，固定值仅用于指定工况。
+- `steel/core/fire_temperature_plot.py` 是保留的绘图工具（不是第二套公式），
+  已直接调用 `steel.core.fire.temperature.standard_fire_temperature`。
 
 ## 5. 自动化验证
 
@@ -411,10 +424,9 @@ GB50017表4.4.1钢材强度指标逐行及Q420厚板校核、
 
 - 表 7.2.2/7.2.3 部分 OCR 原表存在识别噪声；本轮沿用库内既有数值并集中在配置层，
   已用测试锁定，仍需后续拿正式规范原表独立逐格复核。
-- 旧 `steel/test/轴心受压构件耐火验算批量测试.py` 已在第7轮停用旧算法，仅保留
-  迁移指引；其原“温度超临界但强度通过”的实验结论不再具有效性。
-- C 型钢截面快速路径与完整路径、H 型钢 φb/塑性发展系数/荷载组合等尚未全部迁入
-  新包，也未完成逐项独立校核。冷弯薄壁函数的旧调用已隔离，但新版公式本身仍需
+- 旧教学/临时脚本已随旧包装一并删除（见3.20）；其历史结论不再作为任何验算依据。
+- C 型钢截面快速路径与完整路径、H 型钢 φb/塑性发展系数/荷载组合等代码已归并到 steel.core，
+  但仍需逐项独立校核。冷弯薄壁函数的旧调用已隔离，但新版公式本身仍需
   正式标准逐式复核，不能把其未停用的新签名函数当作已验算通过。
 - 目标目录中的 `data_io`、`entrypoints` 迁移与打包验证尚未进行。
 
@@ -429,7 +441,7 @@ GB50017表4.4.1钢材强度指标逐行及Q420厚板校核、
   截面静矩、节点刚度、常温钢材材料属性。
 - **查错**：审计记录第3节列出公式、单位、插值口径、物理量语义、材料表录入和
   入口接口错误及修正依据；耐火钢、高温稳定、节点刚度等均用规范原式/原表核对。
-- **自动回归**：`python -m unittest discover -s tests -t .` 共140项通过；
+- **自动回归**：`python -m unittest discover -s tests -t .` 共135项通过；
   `steel/beam_fire/selftest.py` 7项全部通过；`steel/purlin_fire/validate.py`
   正常结束且验证报告失败标记为0；修正后的轴压耐火示例正常退出。
 - **边界**：本阶段不宣称所有历史钢结构模块已逐式复核。冷弯薄壁新公式仍属待核对的

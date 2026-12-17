@@ -12,6 +12,7 @@ import sys
 import steel_bridge as sb
 from appendix_d import lookup
 from verify import verify_purlin
+from steel.core.fire.material import high_temperature_design_strength
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'output')
 os.makedirs(OUT, exist_ok=True)
@@ -41,11 +42,11 @@ for t, ref in [(5, 576.0), (10, 678.0), (30, 842.0), (60, 945.0), (90, 1006.0)]:
 add('')
 
 # ---------- 2. 高温强度折减系数 ----------
-add('二、高温强度折减系数 ηsT（本程序 vs 用户既有库函数）')
+add('二、高温强度折减系数 ηsT 与高温设计强度 fT 的一致性')
 for T in [20, 200, 300, 400, 500, 600, 700, 800, 900, 1000]:
     a = sb.eta_sT(T)
-    b = sb.get_structural_steel_design_strength_at_high_temp(1.0, T)[0]
-    check('T=%d℃ ηsT' % T, a, b, 0.0006)
+    b = high_temperature_design_strength(1.0, T)
+    check('T=%d℃ ηsT vs fT(f=1)' % T, a, b, 1e-12)
 add('')
 
 # ---------- 3. 临界温度表 vs ηsT 反算 ----------
@@ -73,13 +74,11 @@ add('')
 
 # ---------- 5. 附录D 查表维度 ----------
 add('五、附录D 查表：空间高度与测点高度 z 必须分别指定')
-add('    用户旧函数 g(500, 9, ...) 与 g(500, 12, ...) 的含义实为 z=9 / z=12，')
-add('    无法表达「空间高度12m、檩条标高 z=9m」。新 lookup 对比：')
-sys.path.insert(0, sb.STEEL_LIB)
-from steel.core.high_space_fire_parameters import get_high_space_fire_parameters as old_lookup
-old = old_lookup(500, 9, 'small', 'fast')
+add('    旧四参数接口只等价于把同一个 height 既作空间高度又作测点高度 z；该接口已删除。')
+add('    新 lookup 必须分别给出空间高度和 z，例如：')
+legacy_equivalent = lookup(500, 9, 9, 'small', 'fast')
 new = lookup(500, 12, 9, 'small', 'fast')
-add('    旧 g(500,9,small,fast) -> Tz=%s（实为 空间高度9m/z=9m）' % old['Tz'])
+add('    lookup(500,9,9,small,fast) -> Tz=%s（旧四参数接口只能表达这个空间高度=z的工况）' % legacy_equivalent['Tz'])
 add('    新 lookup(500,12,9,...) -> Tz=%s（空间高度12m/z=9m，正确目标档）' % new['Tz'])
 add('    6000 m² 补全档位抽查：')
 for h in [4, 6, 9, 12, 15, 20]:

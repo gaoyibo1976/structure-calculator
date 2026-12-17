@@ -15,6 +15,10 @@
 只是薄包装，实际实现只有一份。冷弯薄壁探索函数尚未完成新版标准逐式复核，旧的不兼容调用已明确停用，
 不能作为正式设计依据。
 
+旧 `steel_fire_protection.py`、`high_space_fire_parameters.py` 及其依赖的临时测试脚本
+已删除；所有调用统一进入 `steel.core.fire` 和 `steel.core.config`。正式回归测试保留在
+`tests/`，旧钢梁 `beam_core.py` 名称仅作兼容转发。
+
 详见 `docs/steel_fire_audit.md`。
 
 ## 验证命令
