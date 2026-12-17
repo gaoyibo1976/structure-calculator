@@ -15,7 +15,7 @@ from steel.core.steel_material_properties import get_steel_material_properties
 # 导入圆管截面属性计算函数
 from steel.core.steel_section_properties import circular_hollow_section
 # 导入稳定性系数计算函数
-from steel.core.steel_structrue import get_stability_coefficient
+from steel.core. import get_stability_coefficient
 # 导入防火保护相关函数
 from steel.core.steel_fire_protection import (
     get_critical_temperature_by_R_prime,  # 根据稳定荷载比计算临界温度

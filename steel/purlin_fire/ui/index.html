@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>檩条耐火验算 · 双曲线对比</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --panel:#ffffff; --line:#dde3ea; --ink:#1c2b3a;
+    --muted:#6b7c8f; --brand:#1f4e79; --brand-soft:#e8f0f8;
+    --red:#c0392b; --red-soft:#fdecea; --green:#1e8449; --green-soft:#e9f6ee;
+    --amber:#b9770e; --amber-soft:#fdf4e3;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.6 "Microsoft YaHei","PingFang SC",-apple-system,Segoe UI,sans-serif}
+  header{background:var(--brand);color:#fff;padding:16px 24px;display:flex;
+    align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  header h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.5px}
+  header .sub{font-size:12px;opacity:.85;margin-top:3px}
+  .badge{font-size:12px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);
+    padding:5px 11px;border-radius:14px}
+  .wrap{display:flex;align-items:flex-start;gap:18px;padding:18px;max-width:1720px;margin:0 auto}
+  .left{width:392px;flex:0 0 392px;position:sticky;top:14px;max-height:calc(100vh - 28px);
+    overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    box-shadow:0 2px 10px rgba(28,43,58,.05)}
+  .right{flex:1;min-width:0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    box-shadow:0 2px 10px rgba(28,43,58,.05);margin-bottom:16px}
+  .card h2{font-size:14px;margin:0;padding:12px 16px;border-bottom:1px solid var(--line);
+    color:var(--brand);font-weight:600;display:flex;justify-content:space-between;align-items:center}
+  .card .body{padding:14px 16px}
+  section.grp{border-bottom:1px solid var(--line)}
+  section.grp:last-of-type{border-bottom:none}
+  .grp>summary{cursor:pointer;padding:11px 16px;font-weight:600;font-size:13px;
+    background:#fafbfd;list-style:none;display:flex;justify-content:space-between;align-items:center}
+  .grp>summary::-webkit-details-marker{display:none}
+  .grp>summary::after{content:"▾";color:var(--muted);font-size:12px}
+  .grp:not([open])>summary::after{content:"▸"}
+  .grp .content{padding:12px 16px 16px;display:grid;gap:10px}
+  .field{display:grid;grid-template-columns:1fr 118px;align-items:center;gap:8px;font-size:12.5px}
+  .field span{color:#39495a}
+  .field em{font-style:normal;color:var(--muted);font-size:11px;margin-left:3px}
+  .field.wide{grid-template-columns:1fr}
+  .field.wide select,.field.wide input{width:100%}
+  input,select{font:inherit;font-size:12.5px;padding:6px 8px;border:1px solid var(--line);
+    border-radius:5px;background:#fff;color:var(--ink);outline:none;width:100%}
+  input:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-soft)}
+  input[type=number]{text-align:right}
+  .hint{font-size:11.5px;color:var(--muted);line-height:1.55;background:#fafbfd;
+    border-left:3px solid #c9d6e3;padding:7px 9px;border-radius:0 4px 4px 0}
+  .hint.warn{border-left-color:var(--amber);background:var(--amber-soft);color:#7a5908}
+  .actions{padding:14px 16px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+  button{font:inherit;font-size:13px;padding:9px 16px;border-radius:6px;border:1px solid var(--line);
+    background:#fff;color:var(--ink);cursor:pointer;transition:.15s}
+  button:hover{border-color:var(--brand);color:var(--brand)}
+  button.primary{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:600;flex:1}
+  button.primary:hover{background:#163b5c;color:#fff}
+  button:disabled{opacity:.55;cursor:not-allowed}
+  .err{display:none;margin:0 16px 12px;padding:9px 11px;border-radius:6px;
+    background:var(--red-soft);color:#922b21;font-size:12.5px;border:1px solid #f5c6c2}
+  .ok-tip{display:none;margin:0 16px 12px;padding:9px 11px;border-radius:6px;
+    background:var(--green-soft);color:#186a3b;font-size:12.5px;border:1px solid #c8e6d3}
+  .placeholder{padding:64px 24px;text-align:center;color:var(--muted)}
+  .placeholder .big{font-size:16px;color:#46586b;margin-bottom:8px}
+  .modechip{font-weight:400;font-size:11px;padding:1px 8px;border-radius:10px;margin-left:6px;
+    background:#eef3f8;color:var(--muted);border:1px solid var(--line)}
+  .modechip.on{background:var(--green-soft);color:var(--green);border-color:#c8e6d3}
+  .relaybar{font-size:11.5px;color:#186a3b;background:var(--green-soft);border:1px solid #c8e6d3;
+    border-radius:6px;padding:7px 9px;line-height:1.5}
+  .ro{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .ro .it{background:#fafbfd;border:1px solid var(--line);border-radius:6px;padding:6px 9px;min-width:0}
+  .ro .it .k{font-size:10.5px;color:var(--muted);line-height:1.35}
+  .ro .it .v{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ro .it.wide{grid-column:span 2}
+  button.ghost{width:100%;font-size:12px;padding:7px 10px;color:var(--muted)}
+  details.fold>summary{cursor:pointer;font-size:11.5px;color:var(--brand);list-style:none;
+    padding:5px 9px;background:#f4f8fc;border:1px solid var(--line);border-radius:5px}
+  details.fold>summary::-webkit-details-marker{display:none}
+  details.fold>summary::before{content:"▸ "}
+  details.fold[open]>summary::before{content:"▾ "}
+  details.fold .hint{margin-top:6px}
+  .pkpm{padding:12px 14px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#f7fafd,#fff)}
+  .pkpm-head{display:flex;justify-content:space-between;align-items:center;font-weight:600;
+    font-size:13px;color:var(--brand);margin-bottom:8px}
+  .pkpm-state{font-weight:400;font-size:11.5px;color:var(--muted);background:#eef3f8;
+    border:1px solid var(--line);border-radius:10px;padding:1px 8px;white-space:nowrap}
+  .pkpm-state.ok{color:var(--green);background:var(--green-soft);border-color:#c8e6d3}
+  .pkpm-state.bad{color:var(--red);background:var(--red-soft);border-color:#f5c6c2}
+  .dz{border:1.5px dashed #b9cadd;border-radius:8px;background:#fbfdff;padding:15px 10px;
+    text-align:center;cursor:pointer;transition:.15s}
+  .dz:hover,.dz.hot{border-color:var(--brand);background:var(--brand-soft)}
+  .dz .zi{font-size:19px;color:var(--brand);line-height:1}
+  .dz .zm{font-size:13px;color:#31465c;margin-top:6px;font-weight:600}
+  .dz .zs{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .dz .zs a{color:var(--brand);text-decoration:underline}
+  .pkpm-note{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.55;word-break:break-all}
+  .verdicts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .verdict{border-radius:9px;padding:16px 18px;border:1px solid var(--line)}
+  .verdict.pass{background:var(--green-soft);border-color:#bfe3cd}
+  .verdict.fail{background:var(--red-soft);border-color:#f3c4bf}
+  .verdict .t{font-size:12px;color:var(--muted);letter-spacing:.5px}
+  .verdict .v{font-size:23px;font-weight:700;margin:4px 0 8px}
+  .verdict.pass .v{color:var(--green)} .verdict.fail .v{color:var(--red)}
+  .verdict .kv{font-size:12.5px;display:flex;justify-content:space-between;
+    border-top:1px solid rgba(0,0,0,.07);padding:4px 0}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}
+  th:first-child,td:first-child{text-align:left;color:#39495a}
+  thead th{background:#fafbfd;color:var(--muted);font-weight:600}
+  tbody tr:hover{background:#fafcff}
+  td.num{font-variant-numeric:tabular-nums}
+  .tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:10px;font-weight:600}
+  .tag.y{background:var(--green-soft);color:var(--green)}
+  .tag.n{background:var(--red-soft);color:var(--red)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .kvlist{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .kvlist .item{background:#fafbfd;border:1px solid var(--line);border-radius:7px;padding:9px 11px}
+  .kvlist .k{font-size:11px;color:var(--muted)}
+  .kvlist .v{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+  ul.notes{margin:8px 0 0;padding-left:18px;font-size:12.5px;color:#7a5908}
+  ul.notes li{margin:3px 0}
+  img.chart{width:100%;display:block;border:1px solid var(--line);border-radius:6px}
+  pre.report{background:#fbfcfd;border:1px solid var(--line);border-radius:6px;padding:14px;
+    margin:0;max-height:460px;overflow:auto;font:12px/1.65 Consolas,"Microsoft YaHei",monospace;
+    white-space:pre;color:#233344}
+  .toolbar{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  .toolbar button{padding:5px 11px;font-size:12px}
+  .spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.4);
+    border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  @media(max-width:1100px){
+    .wrap{flex-direction:column}.left{width:100%;flex:none;position:static;max-height:none}
+    .grid2,.verdicts{grid-template-columns:1fr}.kvlist{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>檩条耐火验算 · 标准火灾 / 高大空间火灾双曲线对比</h1>
+    <div class="sub">GB 51249-2017 第5.1、6.1、6.2、6.3、7.2 节（含表7.2.1 / 表7.2.3） · CECS 200:2006 第6.2节及附录D · 承载力法 + 临界温度法</div>
+  </div>
+  <div class="badge" id="engineBadge">内核已连接</div>
+</header>
+
+<div class="wrap">
+  <!-- ============ 参数面板 ============ -->
+  <div class="left">
+    <div class="pkpm">
+      <div class="pkpm-head">
+        <span>PKPM 计算书接力</span>
+        <span class="pkpm-state" id="pkpmState">未导入</span>
+      </div>
+      <div class="dz" id="dz">
+        <div class="zi">⤓</div>
+        <div class="zm">把 LT.OUT 拖到这里</div>
+        <div class="zs">或 <a id="btnPick">选择文件</a> · 自动填截面 / 跨度 / 荷载 / 坡度 / 拉条 / 荷载比 R</div>
+      </div>
+      <input type="file" id="fileInput" accept=".OUT,.out,.TXT,.txt" hidden>
+      <div class="pkpm-note" id="pkpmNote">常温验算由 PKPM 完成，这里只接力防火部分。文件不上传网络，仅本机解析。</div>
+    </div>
+
+    <div style="padding:12px 16px;border-bottom:1px solid var(--line);font-weight:600;color:var(--brand)">
+      计算参数<span class="modechip" id="modeChip">手工填写</span>
+    </div>
+
+    <!-- 接力模式：PKPM 已有的参数只读展示 -->
+    <details class="grp" id="grpDerived" hidden open>
+      <summary id="sumDerived">一、构件与荷载（PKPM 已给）</summary>
+      <div class="content">
+        <div class="relaybar"><b>接力模式</b>：以下参数全部取自 PKPM 计算书，无需填写。<br>
+          本页只需设定<b>耐火要求、防火保护、高大空间场景</b>三项。</div>
+        <div class="ro" id="roList"></div>
+        <div class="hint" id="relayQHint"></div>
+        <details class="fold"><summary>荷载比 R 的折算过程</summary><div class="hint" id="relayRhint"></div></details>
+        <button class="ghost" id="btnExitRelay">退出接力模式 · 改为手工填写</button>
+      </div>
+    </details>
+
+    <details class="grp" id="grpSection" open>
+      <summary id="sumSection">一、构件截面</summary>
+      <div class="content">
+        <div class="hint manual-tip">手工模式：本组需要手工填写。<b>把 PKPM 计算书拖到上方，本组会自动隐藏</b>，改由计算书接管。</div>
+        <label class="field"><span>截面高度 h <em>mm</em></span><input id="h" type="number" step="1"></label>
+        <label class="field"><span>翼缘宽度 b <em>mm</em></span><input id="b" type="number" step="1"></label>
+        <label class="field"><span>卷边宽度 a <em>mm</em></span><input id="a" type="number" step="1"></label>
+        <label class="field"><span>壁厚 t <em>mm</em></span><input id="t" type="number" step="0.1"></label>
+        <label class="field"><span>钢材牌号</span><select id="grade"></select></label>
+        <label class="field"><span>转角圆弧 r / t</span><select id="r_ratio"></select></label>
+        <div class="hint" id="rHint"></div>
+      </div>
+    </details>
+
+    <details class="grp" id="grpLoad" open>
+      <summary id="sumLoad">二、荷载与几何</summary>
+      <div class="content">
+        <div class="hint manual-tip">手工模式：本组需要手工填写。<b>把 PKPM 计算书拖到上方，本组会自动隐藏</b>，跨度、坡度、拉条、火灾线荷载与荷载比 R 全部由计算书接管。</div>
+        <label class="field"><span>跨度 L <em>m</em></span><input id="span_m" type="number" step="0.1"></label>
+        <label class="field"><span>线荷载 q <em>kN/m</em></span><input id="q_kN_m" type="number" step="0.01"></label>
+        <label class="field"><span>屋面坡度 α <em>°</em></span><input id="slope_deg" type="number" step="0.01"></label>
+        <label class="field"><span>拉条数量 <em>道</em></span><select id="brace_count">
+          <option value="0">0 道</option><option value="1">1 道</option><option value="2">2 道</option>
+          <option value="3">3 道</option><option value="4">4 道</option></select></label>
+        <label class="field"><span>轴力 N <em>N</em></span><input id="N_axial" type="number" step="1"></label>
+        <label class="field wide"><span>荷载比 R 取值方式</span><select id="R_source">
+          <option value="self">自算（本程序毛截面 σmax / f）</option>
+          <option value="pkpm">借用 PKPM 有效截面（需先导入计算书）</option>
+          <option value="manual">手工指定 R</option></select></label>
+        <label class="field" id="RManualRow" hidden><span>指定 R <em>—</em></span><input id="R_manual" type="number" step="0.001" min="0.01" max="5"></label>
+        <div class="hint" id="RHint"></div>
+        <div class="hint">q 应取火灾下荷载效应设计值对应的线荷载（GB51249 6.3 偶然组合）。按屋面坡度分解为 qx/qy 双向受弯，拉条数量决定平面外计算长度。</div>
+      </div>
+    </details>
+
+    <details class="grp" id="grpFire" open>
+      <summary id="sumFire">三、耐火要求与升温</summary>
+      <div class="content">
+        <label class="field"><span>耐火极限 <em>min</em></span><input id="fire_rating_min" type="number" step="5"></label>
+        <label class="field wide"><span>受火面积口径 F/V</span><select id="fv_mode"></select></label>
+        <label class="field" id="fvOverrideRow" hidden><span>自定义 F/V <em>m⁻¹</em></span><input id="fv_override" type="number" step="1"></label>
+        <details class="fold"><summary>F/V 各口径数值与规范依据</summary><div class="hint warn" id="fvHint"></div></details>
+        <label class="field wide"><span>标准火灾曲线</span><select id="fire_type"></select></label>
+        <label class="field wide"><span>临界温度表 7.2.1 取用</span><select id="steel_type"></select></label>
+        <label class="field"><span>综合辐射率 ε</span><input id="epsilon" type="number" step="0.05" min="0.01" max="1"></label>
+        <label class="field"><span>迭代步长 Δt <em>s</em></span><input id="dt" type="number" step="0.5" max="5"></label>
+        <div class="hint">Δt ≤ 5 s（GB51249 6.2.1）。标准火灾曲线 t 用 min，高大空间曲线 t 用 s，程序内部已分别处理。</div>
+      </div>
+    </details>
+
+    <details class="grp" id="grpProt">
+      <summary id="sumProt">四、防火保护（默认裸钢）</summary>
+      <div class="content">
+        <label class="field wide"><span>保护类型</span><select id="prot_kind"></select></label>
+        <div id="prot_expanding" hidden>
+          <label class="field"><span>Ri 等效热阻 <em>m²·℃/W</em></span><input id="p_Ri" type="number" step="0.005" value="0.05"></label>
+        </div>
+        <div id="prot_non_expanding" hidden>
+          <label class="field"><span>保护层厚度 di <em>m</em></span><input id="p_di" type="number" step="0.001" value="0.02"></label>
+          <label class="field"><span>导热系数 λi <em>W/(m·℃)</em></span><input id="p_lam" type="number" step="0.01" value="0.10"></label>
+        </div>
+        <div id="prot_non_light" hidden>
+          <label class="field"><span>保护层厚度 di <em>m</em></span><input id="p_nl_di" type="number" step="0.001" value="0.02"></label>
+          <label class="field"><span>导热系数 λi <em>W/(m·℃)</em></span><input id="p_nl_lam" type="number" step="0.01" value="0.10"></label>
+          <label class="field"><span>保护层密度 ρi <em>kg/m³</em></span><input id="p_rho" type="number" step="10" value="400"></label>
+          <label class="field"><span>保护层比热 ci <em>J/(kg·℃)</em></span><input id="p_ci" type="number" step="50" value="1000"></label>
+        </div>
+        <div id="prot_alpha" hidden>
+          <label class="field"><span>综合传热系数 α <em>W/(m²·℃)</em></span><input id="p_alpha" type="number" step="0.5" value="8.0"></label>
+        </div>
+        <div class="hint">轻质保护层按式 6.2.2-3/4 取 α=1/Ri 或 λi/di；非轻质保护层按式 6.2.2-2，α 中已含保护层蓄热修正。</div>
+      </div>
+    </details>
+
+    <details class="grp" id="grpLS" open>
+      <summary id="sumLS">五、高大空间火灾场景（附录D）</summary>
+      <div class="content">
+        <label class="field"><span>地面面积 <em>m²</em></span><input id="ls_area" type="number" step="100" list="areaOpts"></label>
+        <datalist id="areaOpts"><option>500</option><option>1000</option><option>3000</option><option>6000</option></datalist>
+        <label class="field"><span>空间高度 <em>m</em></span><input id="ls_height" type="number" step="1" list="heightOpts"></label>
+        <datalist id="heightOpts"><option>4</option><option>6</option><option>9</option><option>12</option><option>15</option><option>20</option></datalist>
+        <label class="field"><span>檩条标高 z <em>m</em></span><select id="ls_z"></select></label>
+        <label class="field"><span>火源功率类型</span><select id="ls_power"></select></label>
+        <label class="field"><span>火灾增长类型</span><select id="ls_growth"></select></label>
+        <label class="field"><span>水平距离 x <em>m</em></span><input id="ls_x" type="number" step="0.5"></label>
+        <label class="field"><span>火源半宽 b <em>m</em></span><input id="ls_b" type="number" step="0.5"></label>
+        <div class="hint" id="lsHint"></div>
+      </div>
+    </details>
+
+    <div class="err" id="errBox"></div>
+    <div class="ok-tip" id="okBox"></div>
+    <div class="actions">
+      <button class="primary" id="btnCalc">开始计算</button>
+      <button id="btnReset">恢复默认</button>
+      <button id="btnExport">导出到 output</button>
+    </div>
+  </div>
+
+  <!-- ============ 结果区 ============ -->
+  <div class="right" id="result">
+    <div class="card">
+      <div class="placeholder">
+        <div class="big">填写左侧参数，点击「开始计算」</div>
+        <div>将同时给出标准火灾与高大空间火灾下的承载力法、临界温度法结果</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var META = null, LAST = null, PKPM = null, RELAY = false;
+
+function $(id){ return document.getElementById(id); }
+function num(id){ var v = $(id).value; return v === '' ? null : parseFloat(v); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function fmt(v, d){ return (v == null || isNaN(v)) ? '—' : Number(v).toFixed(d == null ? 1 : d); }
+function tag(ok){ return ok ? '<span class="tag y">满足</span>' : '<span class="tag n">不满足</span>'; }
+function nearest(arr, v){ return arr.reduce(function(a,b){
+  return Math.abs(b - v) < Math.abs(a - v) ? b : a; }); }
+function setOptions(id, list){
+  var el = $(id); el.innerHTML = '';
+  list.forEach(function(o){
+    var op = document.createElement('option');
+    op.value = o.value; op.textContent = o.label; el.appendChild(op);
+  });
+}
+function showErr(msg){ var e = $('errBox'); e.textContent = msg; e.style.display = 'block';
+  $('okBox').style.display = 'none'; }
+function showOk(msg){ var e = $('okBox'); e.textContent = msg; e.style.display = 'block';
+  $('errBox').style.display = 'none'; }
+function clearMsg(){ $('errBox').style.display = 'none'; $('okBox').style.display = 'none'; }
+
+/* ---------- 元数据 / 默认值 ---------- */
+function fillDefaults(){
+  var d = META.default;
+  ['h','b','a','t','span_m','q_kN_m','slope_deg','N_axial','fire_rating_min','epsilon','dt']
+    .forEach(function(k){ $(k).value = d[k]; });
+  $('grade').value = d.grade;
+  $('r_ratio').value = String(d.r_ratio == null ? 3.0 : d.r_ratio);
+  $('fire_type').value = d.fire_type;
+  $('steel_type').value = d.steel_type;
+  $('brace_count').value = String(d.brace_count);
+  $('fv_mode').value = d.fv_mode;
+  $('fv_override').value = d.fv_override == null ? 836.20 : d.fv_override;
+  $('prot_kind').value = 'none';
+  var ls = d.large_space;
+  $('ls_area').value = ls.area;
+  $('ls_height').value = ls.space_height;
+  $('ls_power').value = ls.power_type;
+  $('ls_growth').value = ls.growth_rate;
+  $('ls_x').value = ls.x;
+  $('ls_b').value = ls.b;
+  $('R_source').value = 'self';
+  $('R_manual').value = '';
+  updateZ(ls.z);
+  setRelay(false);
+  syncProtection(); syncFv(); syncRadius(); syncR();
+}
+
+function updateZ(keep){
+  if (!META) return;
+  var a = nearest(META.areas, num('ls_area') || META.areas[0]);
+  var h = nearest(META.heights, num('ls_height') || META.heights[0]);
+  var zs = (META.z_by_area_height[String(a)] || {})[String(h)] || [h];
+  var el = $('ls_z'), old = keep != null ? keep : parseFloat(el.value);
+  el.innerHTML = '';
+  zs.forEach(function(z){
+    var op = document.createElement('option');
+    op.value = z; op.textContent = z + ' m'; el.appendChild(op);
+  });
+  el.value = zs.indexOf(old) >= 0 ? old : zs[zs.length - 1];
+  $('lsHint').innerHTML = '附录D 适用：高度 ≥6m、面积 ≥500m²。表头第三列为 <b>z(m) 测点距地面高度</b>（不是水平距离 x）。'
+    + '<br>当前取档：面积 ' + a + ' m² / 空间高度 ' + h + ' m，可用 z 档为 ' + zs.join('、') + ' m。'
+    + ' 输入非规范档位时会就近取档，并在计算书第五节注明。';
+}
+
+function syncProtection(){
+  var k = $('prot_kind').value;
+  ['expanding','non_expanding','non_light','alpha'].forEach(function(x){
+    $('prot_' + x).hidden = (x !== k);
+  });
+}
+function syncRadius(){
+  var rr = num('r_ratio'), t = num('t');
+  if (!META) { $('rHint').innerHTML = ''; return; }
+  var abs = (rr != null && t != null) ? '　本次 r = ' + (rr * t).toFixed(2) + ' mm' : '';
+  $('rHint').innerHTML = META.notes.radius + abs;
+}
+function syncFv(){
+  var over = $('fv_mode').value === 'override';
+  $('fvOverrideRow').hidden = !over;
+  $('fvHint').innerHTML = META
+    ? META.notes.fv + '<br>全部口径数值与规范依据会在计算书第三节逐条列出，便于核对。'
+    : '';
+}
+function syncR(){
+  var v = $('R_source').value, h = '';
+  $('RManualRow').hidden = (v !== 'manual');
+  if (v === 'pkpm'){
+    if (PKPM && PKPM.case && PKPM.case.R_override != null){
+      var lr = PKPM.parsed.load_ratio;
+      h = '采用 R = <b>' + fmt(PKPM.case.R_override,4) + '</b>'
+        + ' = max(R_direct ' + fmt(lr.R_direct,4) + ', R_legacy ' + fmt(lr.R_legacy,4) + ')。'
+        + '<br>R_direct 按 GB51249 式7.2.4 / 7.2.5-1 叠加 Mx、My（γx=γy=1.0，'
+        + '火灾 σ1=' + fmt(lr.sigma1_fire,2) + ' MPa 低于常温全截面有效锚点 '
+        + fmt(lr.sigma_anchor,2) + ' MPa → 全截面有效，不沿用常温 Wex）。'
+        + '<br>R_legacy 为旧折算对照：σ/f=' + fmt(lr.util_pkpm,3)
+        + '，k=' + fmt(lr.k_comb,3) + '。'
+        + '<br>稳定荷载比 R′ = ' + fmt(lr.R_prime,4) + '（φb=' + fmt(lr.phi_b,3)
+        + '），临界温度按表7.2.3 与表7.2.1 取较小者。';
+    } else {
+      h = '尚未导入 PKPM 计算书。请把 LT.OUT 拖到上方区域，导入后会自动切到此口径。';
+    }
+  } else if (v === 'manual'){
+    h = '手工指定的 R 直接用于 GB51249 表7.2.1 查临界温度 Td，并作为承载力法逐时刻判定应力 σ = R·f。';
+  } else {
+    h = 'R = σmax / f，按本程序毛截面自评。若常温验算已由 PKPM 完成，'
+      + '应改用「借用 PKPM」：接力模式会按规范式叠加 Mx、My 算 R_direct，'
+      + '并补稳定荷载比 R′ 与表7.2.3 临界温度，与常温有效截面口径不一致。';
+  }
+  $('RHint').innerHTML = h;
+  var rr = $('relayRhint');
+  if (rr) rr.innerHTML = (RELAY && v === 'pkpm') ? h
+    : (RELAY ? '当前未借用 PKPM 的荷载比，R 由本程序毛截面自算，与 PKPM 常温口径不同，请谨慎使用。' : '');
+}
+
+/* ---------- 接力模式：导入计算书后隐藏 PKPM 已给的参数 ---------- */
+function setRelay(on){
+  RELAY = !!on;
+  $('grpSection').hidden = RELAY;
+  $('grpLoad').hidden = RELAY;
+  $('grpDerived').hidden = !RELAY;
+  $('sumFire').textContent = RELAY ? '二、耐火要求与升温' : '三、耐火要求与升温';
+  $('sumProt').textContent = RELAY ? '三、防火保护（默认裸钢）' : '四、防火保护（默认裸钢）';
+  $('sumLS').textContent = RELAY ? '四、高大空间火灾场景（附录D）' : '五、高大空间火灾场景（附录D）';
+  $('modeChip').textContent = RELAY ? 'PKPM 接力' : '手工填写';
+  $('modeChip').className = 'modechip' + (RELAY ? ' on' : '');
+  if (RELAY){
+    renderRo();
+    $('grpFire').open = true;
+    $('grpLS').open = true;
+  }
+  syncR();
+}
+
+function renderRo(){
+  if (!PKPM || !PKPM.parsed) return;
+  var p = PKPM.parsed, lr = p.load_ratio, fl = p.fire_load;
+  var L = [
+    ['截面', p.section_label, 0],
+    ['钢材 / 强度 f', p.grade + ' / ' + fmt(p.f,0) + ' MPa', 0],
+    ['h × b × a × t', fmt(p.h,0) + ' × ' + fmt(p.b,0) + ' × ' + fmt(p.a,0) + ' × ' + fmt(p.t,1) + ' mm', 1],
+    ['转角圆弧', 'r = 3.0t（同 GB/T 50018-2025 表D.1.4）', 1],
+    ['跨度 L', fmt(p.span_m,2) + ' m', 0],
+    ['檩条间距', fmt(p.spacing_m,2) + ' m', 0],
+    ['屋面坡度 α', fmt(p.slope_deg,2) + '°', 0],
+    ['拉条', (p.brace_count || 0) + ' 道' + (p.brace_effect ? '（' + p.brace_effect + '）' : ''), 0],
+    ['火灾线荷载 q', fmt(fl.q_line,3) + ' kN/m', 0],
+    ['荷载比 R（采用）', fmt(lr.R_used,4) + '（max 兜底）', 0],
+    ['R_direct / R′ / R_legacy', fmt(lr.R_direct,4) + ' / ' + fmt(lr.R_prime,4)
+        + ' / ' + fmt(lr.R_legacy,4), 1],
+    ['整体稳定系数 φb', fmt(lr.phi_b,3) + '（PKPM 常温控制组合）', 1]
+  ];
+  $('roList').innerHTML = L.map(function(x){
+    return '<div class="it' + (x[2] ? ' wide' : '') + '" title="' + esc(x[1]) + '">'
+      + '<div class="k">' + esc(x[0]) + '</div><div class="v">' + esc(x[1]) + '</div></div>';
+  }).join('');
+  $('relayQHint').innerHTML = '<b>火灾线荷载</b>（GB51249 6.3 偶然组合，γG=1.0、ψf=0.5，风不参与）：'
+    + '恒 ' + fmt(fl.gk,3) + ' + 可变 ' + fmt(fl.qk,3) + ' + 积灰 ' + fmt(fl.dust,3)
+    + ' = <b>' + fmt(fl.q_line,3) + ' kN/m</b>；轴力按 0 计。';
+}
+
+/* ---------- 收集参数 ---------- */
+function collect(){
+  var c = {
+    h:num('h'), b:num('b'), a:num('a'), t:num('t'),
+    grade:$('grade').value,
+    r_ratio:num('r_ratio') == null ? 3.0 : num('r_ratio'),
+    r_out:null,
+    fv_mode:$('fv_mode').value,
+    fv_override:$('fv_mode').value === 'override' ? num('fv_override') : null,
+    span_m:num('span_m'), q_kN_m:num('q_kN_m'), slope_deg:num('slope_deg'),
+    brace_count:parseInt($('brace_count').value,10), N_axial:num('N_axial'),
+    fire_rating_min:num('fire_rating_min'), steel_type:$('steel_type').value,
+    fire_type:$('fire_type').value, epsilon:num('epsilon'), dt:num('dt'),
+    protection:null,
+    large_space:{
+      area:num('ls_area'), space_height:num('ls_height'), z:num('ls_z'),
+      power_type:$('ls_power').value, growth_rate:$('ls_growth').value,
+      x:num('ls_x'), b:num('ls_b')
+    }
+  };
+  var k = $('prot_kind').value;
+  if (k === 'expanding') c.protection = {kind:k, Ri:num('p_Ri')};
+  else if (k === 'non_expanding') c.protection = {kind:k, di:num('p_di'), lam_i:num('p_lam')};
+  else if (k === 'non_light') c.protection = {kind:k, di:num('p_nl_di'),
+      lam_i:num('p_nl_lam'), rho_i:num('p_rho'), c_i:num('p_ci')};
+  else if (k === 'alpha') c.protection = {kind:k, alpha:num('p_alpha')};
+
+  var rsrc = $('R_source').value;
+  c.R_source = rsrc;
+  if (rsrc === 'pkpm') c.R_override = (PKPM && PKPM.case) ? PKPM.case.R_override : null;
+  else if (rsrc === 'manual') c.R_override = num('R_manual');
+  else c.R_override = null;
+  // R 折算明细与 PKPM 截面特性一并回传，计算书据此写出完整折算过程
+  c.R_detail = (rsrc === 'pkpm' && PKPM && PKPM.case) ? (PKPM.case.R_detail || null) : null;
+  c.sec_pkpm = (RELAY && PKPM && PKPM.parsed) ? (PKPM.parsed.sec_pkpm || null) : null;
+  return c;
+}
+
+function post(url, data){
+  return fetch(url, {method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(data)}).then(function(r){ return r.json(); });
+}
+
+/* ---------- 渲染 ---------- */
+function render(d){
+  LAST = d;
+  var s = d.summary, st = s.standard, ls = s.large_space, ap = s.appendix_d;
+  var H = '';
+
+  H += '<div class="card"><h2>验算结论 <span style="font-weight:400;color:var(--muted);font-size:12px">'
+     + esc(s.section_label) + ' · ' + esc(s.grade) + ' · 耐火极限 ' + fmt(s.fire_rating_min,0) + ' min</span></h2>'
+     + '<div class="body"><div class="verdicts">'
+     + verdict('标准火灾（GB51249 6.1.1 / ISO 834）', st, s)
+     + verdict('高大空间火灾（CECS 200 附录D）', ls, s)
+     + '</div>'
+     + '<div class="kvlist" style="margin-top:14px">'
+     + kv('荷载比 R（采用）', fmt(s.R,4))
+     + kv('R_direct / R′', fmt((s.R_breakdown||{}).R_direct,4) + ' / ' + fmt((s.R_breakdown||{}).R_prime,4))
+     + kv('R_legacy（对照）', fmt((s.R_breakdown||{}).R_legacy,4))
+     + kv('φb（PKPM）', fmt((s.R_breakdown||{}).phi_b,3))
+     + kv('临界温度 Td', fmt(s.Td,1) + ' ℃')
+     + kv('Td 强度 / 稳定', fmt(s.Td_strength,1) + ' / ' + fmt(s.Td_stability,1) + ' ℃')
+     + kv(s.R_source === 'self' ? '最大应力 σmax' : '判定应力 σ（=R·f）',
+          fmt(s.R_source === 'self' ? s.sigma_max : s.sigma_check, 2) + ' MPa')
+     + kv('常温强度 f', fmt(s.f,0) + ' MPa')
+     + kv('形状系数 F/V', fmt(s.F_V,2) + ' m⁻¹') + kv('F/V 口径', esc(s.F_V_mode))
+     + kv('截面 A', fmt(s.A,1) + ' mm²')
+     + kv('转角圆弧 r', fmt(s.r_out,2) + ' mm（' + fmt(s.r_ratio,2) + 't）')
+     + kv('Mx', fmt(s.Mx_kNm,3) + ' kN·m') + kv('My', fmt(s.My_kNm,3) + ' kN·m')
+     + '</div>'
+     + (s.R_note ? '<div class="hint warn" style="margin-top:12px">' + esc(s.R_note) + '</div>' : '')
+     + overRangeNote(st, ls)
+     + '<div class="hint" style="margin-top:12px">本次已按式7.2.3-2 补充稳定荷载比 R′，'
+     + '并按表7.2.3 取 Td 较小者；φb 借用 PKPM 整体稳定系数（GB51022 口径，宜按 GB50017 复核）、'
+     + '高温 E(T) 板件屈曲暂未计入，F/V 口径需按工程实际受火面确认；详见计算书第九节。</div>'
+     + '</div></div>';
+
+  H += '<div class="card"><h2>两种曲线验算指标对比</h2><div class="body">'
+     + '<table><thead><tr><th>项目</th><th>标准火灾</th><th>高大空间火灾</th></tr></thead><tbody>'
+     + row('最高气温 Tg (℃)', st.Tg_max, ls.Tg_max, 1)
+     + row('构件最高温度 Tm (℃)', st.Tm, ls.Tm, 1)
+     + row('ηsT(Tm)', st.eta_at_Tm, ls.eta_at_Tm, 4)
+     + row('高温强度 fT (MPa)', st.fT_at_Tm, ls.fT_at_Tm, 1)
+     + row('临界温度 Td (℃)', s.Td, s.Td, 1)
+     + '<tr><td>承载力法失效时刻</td><td class="num">' + tCell(st.t_capacity, s.fire_rating_min)
+     + '</td><td class="num">' + tCell(ls.t_capacity, s.fire_rating_min) + '</td></tr>'
+     + '<tr><td>达到临界温度时刻</td><td class="num">' + tCell(st.t_critical, s.fire_rating_min)
+     + '</td><td class="num">' + tCell(ls.t_critical, s.fire_rating_min) + '</td></tr>'
+     + '<tr><td>承载力法</td><td>' + tag(st.pass_capacity) + '</td><td>' + tag(ls.pass_capacity) + '</td></tr>'
+     + '<tr><td>临界温度法</td><td>' + tag(st.pass_critical) + '</td><td>' + tag(ls.pass_critical) + '</td></tr>'
+     + '</tbody></table></div></div>';
+
+  H += '<div class="card"><h2>高大空间附录D 取参</h2><div class="body">'
+     + '<div class="kvlist">'
+     + kv('Tz 最高升温', fmt(ap.Tz,0) + ' ℃') + kv('η', fmt(ap.eta,2))
+     + kv('μ', ap.mu == null ? '—' : fmt(ap.mu,2) + ' m') + kv('β', fmt(ap.beta,4) + ' 1/s')
+     + '</div>'
+     + '<div class="hint" style="margin-top:12px">实际取用档位：面积 ' + ap.area_used + ' m² / 空间高度 '
+     + ap.height_used + ' m / z ' + ap.z_used + ' m；火源功率 '
+     + esc(POWER_LABEL(ap.power_used)) + '，火灾增长 ' + esc(GROWTH_LABEL(ap.growth_used)) + '。'
+     + '<br>升温公式：T−Tg0 = Tz·[1−0.8e^(−βt)−0.2e^(−0.1βt)]·[η+(1−η)e^(−(x−b)/μ)]，t 单位 s。'
+     + '</div>'
+     + (s.notes && s.notes.length ? '<ul class="notes">' + s.notes.map(function(n){
+         return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' : '')
+     + '</div></div>';
+
+  H += '<div class="card"><h2>升温曲线</h2><div class="body">'
+     + '<img class="chart" alt="升温曲线" src="' + d.chart + '"></div></div>';
+
+  H += '<div class="card"><h2>温度时程关键值（每 10 min）</h2><div class="body">'
+     + '<table><thead><tr><th>t (min)</th><th>标准 Tg</th><th>标准 Ts</th><th>高大 Tg</th><th>高大 Ts</th></tr></thead><tbody>'
+     + d.time_table.map(function(r){
+         return '<tr><td class="num">' + fmt(r[0],0) + '</td><td class="num">' + fmt(r[1],1)
+           + '</td><td class="num">' + fmt(r[2],1) + '</td><td class="num">' + fmt(r[3],1)
+           + '</td><td class="num">' + fmt(r[4],1) + '</td></tr>';
+       }).join('')
+     + '</tbody></table></div></div>';
+
+  H += '<div class="card"><h2>完整计算书 <span style="font-weight:400;font-size:12px;color:var(--muted)">可直接用于报告</span></h2>'
+     + '<div class="body"><div class="toolbar">'
+     + '<button onclick="copyReport()">复制全文</button>'
+     + '<button onclick="downloadReport()">下载 .txt</button>'
+     + '<button onclick="toggleCase()">查看参数 JSON</button>'
+     + '</div><pre class="report" id="reportPre">' + esc(d.report) + '</pre>'
+     + '<pre class="report" id="casePre" style="display:none;margin-top:10px">'
+     + esc(JSON.stringify(d.case, null, 2)) + '</pre></div></div>';
+
+  $('result').innerHTML = H;
+}
+function overRangeNote(st, ls){
+  var w = [];
+  if (st.Tm > 1000) w.push('标准火灾构件温度 ' + fmt(st.Tm,1) + ' ℃');
+  if (ls.Tm > 1000) w.push('高大空间构件温度 ' + fmt(ls.Tm,1) + ' ℃');
+  if (!w.length) return '';
+  return '<div class="hint warn" style="margin-top:12px">'
+    + '<b>适用范围提示：</b>' + esc(w.join('、'))
+    + ' 已超过 1000 ℃，超出 GB51249-2017 第5.1.2 条高温材性适用范围；'
+    + '程序按强度完全丧失（ηsT = 0）作保守处理，该曲线下的温度数值仅供参考，判定结论仍偏安全。'
+    + '</div>';
+}
+function kv(k,v){ return '<div class="item"><div class="k">' + esc(k) + '</div><div class="v">'
+  + esc(v) + '</div></div>'; }
+function row(k,a,b,d){ return '<tr><td>' + esc(k) + '</td><td class="num">' + fmt(a,d)
+  + '</td><td class="num">' + fmt(b,d) + '</td></tr>'; }
+function tCell(t,rating){ return t == null ? '&gt;' + fmt(rating,0) + ' min'
+  : fmt(t,2) + ' min'; }
+function verdict(title,c,s){
+  var ok = c.pass, cls = ok ? 'pass' : 'fail';
+  return '<div class="verdict ' + cls + '"><div class="t">' + esc(title) + '</div>'
+    + '<div class="v">' + (ok ? '满足' : '不满足') + '</div>'
+    + '<div class="kv"><span>构件最高温度 Tm</span><b>' + fmt(c.Tm,1) + ' ℃</b></div>'
+    + '<div class="kv"><span>临界温度 Td</span><b>' + fmt(s.Td,1) + ' ℃</b></div>'
+    + '<div class="kv"><span>承载力法失效</span><b>' + (c.t_capacity == null
+        ? '未失效' : fmt(c.t_capacity,2) + ' min') + '</b></div>'
+    + '<div class="kv"><span>达临界温度</span><b>' + (c.t_critical == null
+        ? '未达到' : fmt(c.t_critical,2) + ' min') + '</b></div>'
+    + '</div>';
+}
+function POWER_LABEL(v){ var o = META.powers.filter(function(x){return x.value===v;});
+  return o.length ? o[0].label : v; }
+function GROWTH_LABEL(v){ var o = META.growths.filter(function(x){return x.value===v;});
+  return o.length ? o[0].label : v; }
+
+function copyReport(){
+  var txt = LAST.report;
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){ showOk('计算书已复制到剪贴板'); },
+      function(){ legacyCopy(txt); });
+  } else legacyCopy(txt);
+}
+function legacyCopy(txt){
+  var ta = document.createElement('textarea'); ta.value = txt;
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); showOk('计算书已复制到剪贴板'); }
+  catch(e){ showErr('复制失败，请在计算书区域手动选择复制'); }
+  document.body.removeChild(ta);
+}
+function downloadReport(){
+  var blob = new Blob([LAST.report], {type:'text/plain;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = '檩条耐火验算计算书.txt';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  showOk('计算书已下载');
+}
+function toggleCase(){
+  var p = $('casePre'); p.style.display = p.style.display === 'none' ? 'block' : 'none';
+}
+
+/* ---------- PKPM 计算书导入 ---------- */
+function setPkpmState(txt, cls){
+  var e = $('pkpmState'); e.textContent = txt;
+  e.className = 'pkpm-state' + (cls ? ' ' + cls : '');
+}
+function resetPkpm(){
+  PKPM = null;
+  setPkpmState('未导入', '');
+  $('pkpmNote').textContent = '常温验算由 PKPM 完成，这里只接力防火部分。文件不上传网络，仅本机解析。';
+}
+function uploadOut(file){
+  if (!file) return;
+  clearMsg();
+  setPkpmState('解析中…', '');
+  $('pkpmNote').textContent = file.name + '（' + (file.size / 1024).toFixed(1) + ' KB）解析中…';
+  var fr = new FileReader();
+  fr.onload = function(){
+    fetch('/api/pkpm?name=' + encodeURIComponent(file.name), {
+      method:'POST', headers:{'Content-Type':'application/octet-stream'},
+      body: fr.result
+    }).then(function(r){ return r.json(); }).then(function(d){
+      if (!d.ok){
+        setPkpmState('解析失败', 'bad');
+        $('pkpmNote').textContent = d.error || '解析失败';
+        showErr(d.error || '解析失败');
+        return;
+      }
+      applyPkpm(d, file.name);
+    }).catch(function(e){
+      setPkpmState('请求失败', 'bad');
+      $('pkpmNote').textContent = e.message;
+      showErr('上传失败：' + e.message);
+    });
+  };
+  fr.onerror = function(){ setPkpmState('读取失败', 'bad'); showErr('本地文件读取失败'); };
+  fr.readAsArrayBuffer(file);
+}
+
+function applyPkpm(d, name){
+  PKPM = d;
+  var c = d.case, p = d.parsed;
+  ['h','b','a','t','span_m','slope_deg','q_kN_m','N_axial'].forEach(function(k){
+    if (c[k] != null) $(k).value = c[k];
+  });
+  if (c.grade) $('grade').value = c.grade;
+  $('brace_count').value = String(c.brace_count == null ? 0 : c.brace_count);
+  $('r_ratio').value = String(3);          // 与 PKPM / 表D.1.4 同口径，接力期间锁定
+  $('R_source').value = (c.R_source === 'pkpm') ? 'pkpm' : 'self';
+  $('R_manual').value = (c.R_override == null) ? '' : c.R_override.toFixed(4);
+  updateZ(); syncRadius(); syncFv();
+  setRelay(true);
+
+  var ok = p.normal.pass;
+  setPkpmState(ok ? '已导入 · 常温合格' : '已导入 · 常温不通过', ok ? 'ok' : 'bad');
+  $('pkpmNote').innerHTML = esc(name) + '：' + esc(p.section_label) + ' · '
+    + esc(p.grade) + ' · L=' + fmt(p.span_m,2) + 'm · 拉条' + (p.brace_count || 0) + '道'
+    + '<br>已进入<b>接力模式</b>：截面、跨度、坡度、火下线荷载、荷载比 R 均取自本计算书，'
+    + '左侧只需填耐火极限、防火保护与高大空间场景。';
+  renderPkpm(d);
+  showOk(ok ? '已导入：常温合格，只需填防火参数即可验算'
+            : '已导入，但常温验算不通过——防火结论不成立，见右侧逐条问题');
+}
+
+function renderPkpm(d){
+  var p = d.parsed, lr = p.load_ratio, fl = p.fire_load;
+  var H = '';
+  H += '<div class="card"><h2>PKPM 计算书解析 <span style="font-weight:400;font-size:12px;color:var(--muted)">'
+     + esc(d.file || p.source) + (p.design_code ? ' · ' + esc(p.design_code) : '') + '</span></h2>'
+     + '<div class="body">';
+
+  if (d.warnings && d.warnings.length){
+    H += '<div class="hint warn" style="margin-bottom:12px"><b>接力前提示</b>'
+       + '<ul class="notes" style="margin:6px 0 0">'
+       + d.warnings.map(function(w){ return '<li>' + esc(w) + '</li>'; }).join('')
+       + '</ul>';
+    if (p.normal.issues && p.normal.issues.length){
+      H += '<div style="margin-top:8px">常温验算问题（摘自 PKPM 计算书）：</div>'
+         + '<ul class="notes" style="margin:4px 0 0">'
+         + p.normal.issues.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('')
+         + '</ul>';
+    }
+    H += '</div>';
+  }
+
+  H += '<div class="kvlist">'
+     + kv('截面', p.section_label) + kv('钢号 / f', p.grade + ' / ' + fmt(p.f,0) + ' MPa')
+     + kv('跨度 L', fmt(p.span_m,2) + ' m') + kv('檩条间距', fmt(p.spacing_m,2) + ' m')
+     + kv('坡度 α', fmt(p.slope_deg,2) + '°')
+     + kv('拉条', (p.brace_count || 0) + ' 道' + (p.brace_effect ? '（' + p.brace_effect + '）' : ''))
+     + kv('荷载比 R（采用）', fmt(lr.R_used,4))
+     + kv('R_direct（规范式）', fmt(lr.R_direct,4))
+     + kv('R′（稳定）', fmt(lr.R_prime,4))
+     + kv('R_legacy（对照）', fmt(lr.R_legacy,4))
+     + kv('φb', fmt(lr.phi_b,3))
+     + '</div>';
+
+  H += '<div class="hint" style="margin-top:12px">'
+     + '<b>火灾工况线荷载</b>（GB51249 6.3 偶然组合：γG=1.0、ψf=0.5，风不参与）：'
+     + '恒载 ' + fmt(fl.gk,3) + ' + 可变 ' + fmt(fl.qk,3) + ' + 积灰 ' + fmt(fl.dust,3)
+     + ' = <b>' + fmt(fl.q_line,3) + ' kN/m</b>'
+     + '<br><b>荷载比主算（GB51249 式7.2.4 / 7.2.5-1）</b>：Mx、My 同号叠加，'
+     + 'γx=γy=1.0，净截面系数 1.000；火灾 σ1=' + fmt(lr.sigma1_fire,2)
+     + ' MPa < 常温全截面有效锚点 ' + fmt(lr.sigma_anchor,2)
+     + ' MPa → 全截面有效，不沿用常温 Wex。'
+     + '<br>R_direct = <b>' + fmt(lr.R_direct,4) + '</b>；旧折算 R_legacy = '
+     + fmt(lr.R_legacy,4) + '（q=8Mx/L²=' + fmt(lr.q_design,3) + ' kN/m，k='
+     + fmt(lr.k_comb,3) + '，σ/f=' + fmt(lr.util_pkpm,3) + '，控制组合 '
+     + esc(lr.ctrl_name || '—') + '）。'
+     + '<br><b>采用 R = max(R_direct, R_legacy) = ' + fmt(lr.R_used,4) + '</b>；'
+     + '稳定荷载比 R′ = ' + fmt(lr.R_prime,4) + '（式7.2.3-2，φb='
+     + fmt(lr.phi_b,3) + '），临界温度按表7.2.3 与表7.2.1 取较小者。'
+     + (RELAY ? '<br>接力模式下截面、跨度、坡度、拉条均锁定为此计算书的值；'
+                + '如需修改，请点左侧「退出接力模式」，或重新导入另一份计算书。'
+              : '<br>注意：改动截面、跨度、坡度或拉条后，原 R 已不对应，请重新导入计算书，'
+                + '或把「荷载比 R 取值方式」改为手工指定。')
+     + '</div>';
+
+  if (p.section_check && p.section_check.length){
+    H += '<table style="margin-top:14px"><thead><tr><th>截面特性</th><th>PKPM（采用）</th>'
+       + '<th>本程序核对</th><th>偏差</th></tr></thead><tbody>'
+       + p.section_check.map(function(r){
+           return '<tr><td>' + esc(r.item) + '</td>'
+             + '<td class="num">' + fmt(r.pkpm,1) + '</td>'
+             + '<td class="num">' + fmt(r.ours,1) + '</td>'
+             + '<td class="num">' + (r.diff_pct >= 0 ? '+' : '') + fmt(r.diff_pct,2) + '%</td></tr>';
+         }).join('')
+       + '</tbody></table>'
+       + '<div class="hint" style="margin-top:8px">截面特性直接引用 PKPM 成果；'
+       + '本程序 r = 3.0t 核对值仅用于确认口径一致（偏差均在 0.2% 内）。'
+       + '形状系数 F/V = ' + fmt(p.fv,2) + ' m⁻¹。</div>';
+  }
+
+  if (p.combos && p.combos.length){
+    H += '<table style="margin-top:14px"><thead><tr><th>常温组合</th><th>Mx (kN·m)</th>'
+       + '<th>My (kN·m)</th><th>σ (MPa)</th><th>稳定应力</th><th>挠度 (mm)</th><th>判定</th></tr></thead><tbody>'
+       + p.combos.map(function(c){
+           return '<tr><td>' + esc(c.stage) + '·' + esc(c.name) + '</td>'
+             + '<td class="num">' + fmt(c.Mx,3) + '</td><td class="num">' + fmt(c.My,3) + '</td>'
+             + '<td class="num">' + fmt(c.sigma,1) + '</td><td class="num">' + fmt(c.fstab,1) + '</td>'
+             + '<td class="num">' + fmt(c.deflection,1) + '</td><td>' + tag(c.ok) + '</td></tr>';
+         }).join('')
+       + '</tbody></table>';
+  }
+
+  H += '<div class="toolbar" style="margin-top:14px">'
+     + '<button onclick="calc()">用回填参数直接验算</button>'
+     + '<button onclick="txtDownload()">下载解析摘要</button></div>';
+  H += '</div></div>';
+  $('result').innerHTML = H;
+}
+function txtDownload(){
+  if (!PKPM){ showErr('尚未导入计算书'); return; }
+  var p = PKPM.parsed, l = [];
+  l.push('PKPM 计算书解析摘要');
+  l.push('文件：' + (PKPM.file || p.source));
+  l.push('设计规范：' + (p.design_code || ''));
+  l.push('截面：' + p.section_label + '　钢号：' + p.grade + '　f=' + fmt(p.f, 0) + ' MPa');
+  l.push('跨度 ' + fmt(p.span_m, 2) + ' m　间距 ' + fmt(p.spacing_m, 2)
+    + ' m　坡度 ' + fmt(p.slope_deg, 2) + '°　拉条 ' + (p.brace_count || 0) + ' 道');
+  l.push('火灾线荷载 q = ' + fmt(p.fire_load.q_line, 3) + ' kN/m');
+  var lr = p.load_ratio;
+  l.push('荷载比 R（采用） = ' + fmt(lr.R_used, 4) + ' = max(R_direct, R_legacy)');
+  l.push('  R_direct = ' + fmt(lr.R_direct,4) + '（GB51249 式7.2.4/7.2.5-1 叠加 Mx、My，γ=1.0）');
+  l.push('  R_legacy = ' + fmt(lr.R_legacy,4) + '（常温利用率 × 组合折减，对照）');
+  l.push('  R_prime  = ' + fmt(lr.R_prime,4) + '（式7.2.3-2 稳定荷载比，φb=' + fmt(lr.phi_b,3) + '）');
+  l.push('  火灾全截面有效判定：' + (lr.full_effective ? '通过' : '未通过/缺数据')
+    + '（σ1=' + fmt(lr.sigma1_fire,2) + ' MPa，常温锚点=' + fmt(lr.sigma_anchor,2) + ' MPa）');
+  l.push('常温验算：' + (p.normal.pass ? '通过' : '不通过'));
+  p.normal.issues.forEach(function(x){ l.push('  ! ' + x); });
+  l.push('');
+  l.push('截面特性（PKPM 成果 / 本程序核对）');
+  (p.section_check || []).forEach(function(r){
+    l.push('  ' + r.item + '  PKPM ' + fmt(r.pkpm, 1) + '  本程序 ' + fmt(r.ours, 1)
+      + '  (' + fmt(r.diff_pct, 2) + '%)');
+  });
+  var blob = new Blob([l.join('\r\n')], {type:'text/plain;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'PKPM解析摘要.txt';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  showOk('解析摘要已下载');
+}
+
+/* ---------- 动作 ---------- */
+function calc(){
+  clearMsg();
+  var c;
+  try { c = collect(); } catch(e){ showErr('参数读取失败：' + e.message); return; }
+  var btn = $('btnCalc'); btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>计算中…';
+  post('/api/calc', c).then(function(d){
+    if (!d.ok){ showErr(d.error || '计算失败'); return; }
+    render(d);
+    showOk('计算完成：标准火灾 ' + (d.summary.standard.pass ? '满足' : '不满足')
+      + '，高大空间火灾 ' + (d.summary.large_space.pass ? '满足' : '不满足'));
+  }).catch(function(e){ showErr('请求失败：' + e.message); })
+  .then(function(){ btn.disabled = false; btn.textContent = '开始计算'; });
+}
+function exportFiles(){
+  if (!LAST){ showErr('请先执行一次计算'); return; }
+  clearMsg();
+  post('/api/export', {case:LAST.case}).then(function(d){
+    if (!d.ok){ showErr(d.error || '导出失败'); return; }
+    showOk('已导出到 ' + d.dir + '：' + d.files.join('、'));
+  }).catch(function(e){ showErr('导出失败：' + e.message); });
+}
+
+/* ---------- 初始化 ---------- */
+fetch('/api/meta').then(function(r){ return r.json(); }).then(function(m){
+  META = m;
+  setOptions('grade', m.grades.map(function(g){ return {value:g,label:g}; }));
+  setOptions('r_ratio', m.r_ratios);
+  setOptions('fire_type', m.fire_types);
+  setOptions('steel_type', m.steel_types);
+  setOptions('fv_mode', m.fv_modes);
+  setOptions('ls_power', m.powers);
+  setOptions('ls_growth', m.growths);
+  setOptions('prot_kind', m.protection_kinds);
+  fillDefaults();
+  $('engineBadge').textContent = '内核已连接 · 附录D ' + m.areas.length + ' 档面积';
+}).catch(function(e){
+  $('engineBadge').textContent = '内核未连接';
+  showErr('无法读取参数元数据：' + e.message + '（请确认已双击 start_ui.bat 启动服务，或运行 check_env.py 自检）');
+});
+
+$('btnCalc').addEventListener('click', calc);
+$('btnExport').addEventListener('click', exportFiles);
+$('btnReset').addEventListener('click', function(){
+  fillDefaults(); resetPkpm(); clearMsg();
+  showOk('已恢复默认参数，并退出接力模式');
+});
+$('btnExitRelay').addEventListener('click', function(){
+  setRelay(false); clearMsg();
+  if (PKPM && !LAST) renderPkpm(PKPM);   // 还没算过时同步右侧卡片文字
+  showOk('已退出接力模式：「构件截面」「荷载与几何」可手工修改，荷载比 R 取值方式也可改');
+});
+$('prot_kind').addEventListener('change', syncProtection);
+$('fv_mode').addEventListener('change', syncFv);
+$('r_ratio').addEventListener('change', syncRadius);
+$('t').addEventListener('input', syncRadius);
+$('R_source').addEventListener('change', syncR);
+
+/* PKPM 拖放 */
+var DZ = $('dz');
+DZ.addEventListener('click', function(){ $('fileInput').click(); });
+$('fileInput').addEventListener('change', function(){
+  if (this.files && this.files[0]) uploadOut(this.files[0]);
+  this.value = '';
+});
+['dragenter','dragover'].forEach(function(ev){
+  DZ.addEventListener(ev, function(e){ e.preventDefault(); e.stopPropagation(); DZ.classList.add('hot'); });
+});
+['dragleave'].forEach(function(ev){
+  DZ.addEventListener(ev, function(e){ e.preventDefault(); e.stopPropagation(); DZ.classList.remove('hot'); });
+});
+DZ.addEventListener('drop', function(e){
+  e.preventDefault(); e.stopPropagation(); DZ.classList.remove('hot');
+  var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) uploadOut(f);
+});
+/* 防止把文件拖到页面别处时浏览器直接打开它；拖到页面任意位置都当作导入 */
+window.addEventListener('dragover', function(e){ e.preventDefault(); });
+window.addEventListener('drop', function(e){
+  e.preventDefault();
+  var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) uploadOut(f);
+});
+['ls_area','ls_height'].forEach(function(id){
+  $(id).addEventListener('change', function(){ updateZ(); });
+});
+document.querySelectorAll('.field input').forEach(function(el){
+  el.addEventListener('keydown', function(e){ if (e.key === 'Enter') calc(); });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{
+  "h": 200.0,
+  "b": 70.0,
+  "a": 20.0,
+  "t": 2.5,
+  "grade": "Q235",
+  "fv_mode": "code4",
+  "fv_override": null,
+  "r_ratio": 3.0,
+  "r_out": null,
+  "R_override": null,
+  "R_source": "self",
+  "span_m": 6.0,
+  "q_kN_m": 1.59,
+  "slope_deg": 5.71,
+  "brace_count": 1,
+  "N_axial": 0.0,
+  "fire_rating_min": 60.0,
+  "steel_type": "structural",
+  "fire_type": "fiber",
+  "epsilon": 0.7,
+  "protection": null,
+  "dt": 5.0,
+  "large_space": {
+    "area": 3000,
+    "space_height": 12,
+    "z": 9,
+    "power_type": "medium",
+    "growth_rate": "fast",
+    "x": 0.0,
+    "b": 0.0
+  }
+}
