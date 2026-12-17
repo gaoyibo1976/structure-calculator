@@ -89,7 +89,7 @@ def main(quiet=False, full=False):
                                 'core/steel_section_properties.py',
                                 'core/fire/temperature.py',
                                 'core/fire/material.py',
-                                'core/config/appendix_d.py')
+                                'core/fire/appendix_d.py')
                 if not os.path.isfile(os.path.join(steel_lib, 'steel', *rel.split('/')))]
         if miss:
             ok = False

@@ -8,7 +8,7 @@
     python main.py --template         导出参数模板 case_beam.json
 
 环境：上级目录 runtime/python.exe（Python 3.7，含 numpy / matplotlib），或任意
-装齐这些库的 Python 3.7+。验算核心位于 steel.core.beam_fire。
+装齐这些库的 Python 3.7+。验算核心位于 steel.core.fire.beam。
 
 输出（写到本目录 output/）：
     计算书.txt      完整验算计算书
@@ -28,7 +28,7 @@ OUTDIR = os.path.join(HERE, 'output')
 
 
 def run(case, outdir=OUTDIR, quiet=False):
-    from steel.core.beam_fire import verify_beam
+    from steel.core.fire.beam import verify_beam
     from beam_report import format_report, plot_curves
 
     res = verify_beam(case)
@@ -72,7 +72,7 @@ def main(argv=None):
     ap.add_argument('--quiet', action='store_true', help='只写文件，不打印计算书')
     args = ap.parse_args(argv)
 
-    from steel.core.beam_fire import DEFAULT_CASE
+    from steel.core.fire.beam import DEFAULT_CASE
     if args.template:
         p = os.path.join(HERE, 'case_beam.json')
         with open(p, 'w', encoding='utf-8') as f:

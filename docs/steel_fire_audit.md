@@ -10,10 +10,10 @@
 
 | 模块 | 职责 |
 |---|---|
-| `config/steel_fire.py` | GB 51249 高温折减、临界温度、稳定参数的常量与数据表 |
+| `fire/config.py` | GB 51249 高温折减、临界温度、稳定参数的常量与数据表 |
 | `config/steel_stability.py` | GB 50017 附录C βb、附录D 轴压稳定系数表 |
 | `config/steel_material.py` | GB 50017 表4.4.1 钢材强度指标及厚度分档数据 |
-| `config/appendix_d.py` | CECS 200:2006 附录D 规范表和参数查表；旧数据唯一来源 |
+| `fire/appendix_d.py` | CECS 200:2006 附录D 规范表和参数查表；旧数据唯一来源 |
 | `utils/interpolation.py` | 线性插值、端点截断、最近档位选择 |
 | `fire/temperature.py` | 标准/高大空间空气升温、钢构件温度时程 |
 | `fire/heat_transfer.py` | 裸钢与保护层综合传热系数、温度变化速率、式 6.2.3 近似式 |
@@ -24,9 +24,10 @@
 | `material_properties.py` | 钢材常温设计指标查询、厚度分档及输入校验 |
 | `fire/critical_temperature.py` | 表 7.2.1、7.2.2、7.2.3 临界温度查表与插值 |
 | `fire/protection.py` | 式 7.2.8 轻质保护层等效热阻反算 |
-| `beam_fire.py` | 钢梁耐火验算全流程：H型钢截面、荷载组合、稳定、保护层设计、时程验算 |
+| `fire/beam.py` | 钢梁耐火验算全流程：H型钢截面、荷载组合、稳定、保护层设计、时程验算 |
+| `fire/temperature_plot.py` | 标准火灾空气升温曲线绘图（只绘图，用核心函数取数） |
 
-这些模块只做计算：不读文件、不绘图、不依赖界面。规范表集中在 `config`，算法集中在 `modules`。
+这些模块只做计算：不读文件、不绘图、不依赖界面。规范表集中在 `config`；防火专用算法和表集中到 `fire`。
 
 ## 2. 功能归并清单
 
@@ -34,18 +35,18 @@
 |---|---|---|
 | 标准火灾空气升温 | `standard_fire_temperature` | `steel_bridge.fire_standard` 直接别名；旧 `get_standard_fire_temperature` 转发并保留一位小数显示 |
 | 高大空间空气升温（s） | `large_space_fire_temperature` | `steel_bridge.fire_large_space` 直接别名；旧 `get_high_space_fire_temperature` 按 min 接收后换算为 s |
-| 附录D 参数查表 | `config.appendix_d.lookup` | `steel_bridge`、`steel.core.beam_fire`、旧 `appendix_d.lookup` 均引用同一函数 |
+| 附录D 参数查表 | `fire.appendix_d.lookup` | `steel_bridge`、`steel.core.fire.beam`、旧 `appendix_d.lookup` 均引用同一函数 |
 | 裸钢综合传热系数 | `bare_heat_transfer_coefficient` | `steel_bridge.alpha_bare` 直接别名；旧 `_get_heat_transfer_no_insulation` 转发 |
 | 保护层综合传热系数 | `protection_heat_transfer_coefficient` | `steel_bridge.protection_alpha` 直接别名；旧三个 `_get_heat_transfer_*` 转发 |
 | 温度增量、变化速率 | `steel_temperature_rate`、`steel_temperature_history` | 檩条、钢梁均通过 `steel_bridge.temperature_history` 使用同一函数；旧时程函数只做参数适配 |
 | 式 6.2.3 近似式 | `light_protection_temperature_approx` | `steel_bridge.temperature_approx_623` 直接别名 |
 | 高温强度折减 | `strength_reduction_factor`、`high_temperature_design_strength` | `steel_bridge.eta_sT` 等直接别名；旧接口仅负责旧格式舍入 |
-| 表 7.1.4 高温稳定参数 | `stability_parameter_alpha_b` | `steel.core.beam_fire.alpha_b` 直接别名 |
-| 式 7.1.4-2 高温整体稳定系数 | `bending_stability_coefficient_at_high_temp` | `steel.core.beam_fire.verify_beam` 的承载力法稳定分支；薄钢梁不可误用旧公式 |
+| 表 7.1.4 高温稳定参数 | `stability_parameter_alpha_b` | `steel.core.fire.beam.alpha_b` 直接别名 |
+| 式 7.1.4-2 高温整体稳定系数 | `bending_stability_coefficient_at_high_temp` | `steel.core.fire.beam.verify_beam` 的承载力法稳定分支；薄钢梁不可误用旧公式 |
 | 表 7.2.1 强度荷载比临界温度 | `critical_temperature_by_strength_ratio` | `steel_bridge.critical_temperature` 直接别名；旧接口舍入一位 |
 | 表 7.2.2 轴压稳定临界温度 | `axial_compression_critical_temperature` | 旧 `get_critical_temperature_by_R_prime` 调用后保留旧舍入格式 |
-| 表 7.2.3 受弯稳定临界温度 | `bending_critical_temperature_by_stability_ratio` | `table_723.critical_temperature_723`、`steel.core.beam_fire` 直接引用同一函数 |
-| 式 7.2.8 等效热阻 | `light_protection_thermal_resistance`、`non_expanding_protection_thermal_resistance` | 旧两个 `get_*_equivalent_thermal_resistance` 与 `steel.core.beam_fire.design_protection` 均调用共享函数 |
+| 表 7.2.3 受弯稳定临界温度 | `bending_critical_temperature_by_stability_ratio` | `table_723.critical_temperature_723`、`steel.core.fire.beam` 直接引用同一函数 |
+| 式 7.2.8 等效热阻 | `light_protection_thermal_resistance`、`non_expanding_protection_thermal_resistance` | 旧两个 `get_*_equivalent_thermal_resistance` 与 `steel.core.fire.beam.design_protection` 均调用共享函数 |
 | 线性插值 | `linear_interpolate` | 临界温度表、αb 表统一调用 |
 | C型檩条双向弯矩 | `steel.core.purlin.bending_moments` | `steel_bridge.purlin_moments` 与旧 `c_section_stress.calculate_bending_moments` 为同一函数对象 |
 | C型钢四角应力 | `steel.core.purlin.c_section_corner_stresses` | 旧 `calculate_c_section_stress` 与 `steel_bridge.section_corner_stress` 均调用同一共享函数 |
@@ -233,7 +234,7 @@ GB 51249-2017 式 7.1.4-2 为：
   `axial_compression_stability_coefficient(lamda,fy,section_class)`，并直接导出旧别名。
 - GB 51249-2017 第7.1.2条规定火灾下轴压稳定系数为 **φT=αc·φ**，αc按表7.1.2
   依钢材类型、温度Ts、λ√(fy/235)查取，不是令 `λn/√ηsT` 后重算常温曲线。
-  旧示例原做法已被替换；表7.1.2全部16×12个值收入 `config/steel_fire.py`，
+  旧示例原做法已被替换；表7.1.2全部16×12个值收入 `fire/config.py`，
   由 `axial_compression_stability_parameter` 双向线性插值并严格校验。
 - 旧轴压示例改用共享φ、ηsT、αc、临界温度、保护层和温度时程函数；示例默认圆管
   D121×8、Q235、N100kN、L0=6m、膨胀型保护设计耐火极限90min。修正后：
@@ -364,13 +365,13 @@ Q355不在2017版表4.4.1的印刷行中，是现行牌号扩展；保留既有�
 
 ### 3.19 钢梁耐火内核归并到唯一核心 steel.core
 
-`steel/beam_fire/beam_core.py` 的全部计算实现已迁至 `steel/core/beam_fire.py`，
+`steel/beam_fire/beam_core.py` 的全部计算实现已迁至 `steel/core/fire/beam.py`，
 不再通过 `steel_bridge`、`table_723`、`appendix_d` 等外围适配入口间接取用共享公式，
 而是直接调用 `steel.core.fire`、`steel.core.config`、`steel.core.material_properties`。
-钢梁截面特性、荷载组合、φb、αb、保护层设计和 `verify_beam` 均在 `steel.core.beam_fire`。
+钢梁截面特性、荷载组合、φb、αb、保护层设计和 `verify_beam` 均在 `steel.core.fire.beam`。
 
-旧 `steel/beam_fire/beam_core.py` 只保留兼容转发，函数对象与核心完全相同；
-`beam_report.py`、`gui_beam.py`、`main.py`、`selftest.py` 已改为直接引用统一核心。
+`beam_report.py`、`gui_beam.py`、`main.py`、`selftest.py` 已改为直接引用统一核心；
+旧 `steel/beam_fire/beam_core.py` 兼容包装随后一并删除。
 报告排版、网页界面和命令行入口仍留在 `steel/beam_fire`，不属于第二套计算内核。
 
 ### 3.20 清理旧防火包装和临时测试
@@ -380,13 +381,18 @@ Q355不在2017版表4.4.1的印刷行中，是现行牌号扩展；保留既有�
 - `steel/core/steel_fire_protection.py` 和 `steel/core/high_space_fire_parameters.py`
   已删除。`steel_bridge.py` 不再导入旧保护模块；`validate.py` 改为直接调用
   `steel.core.fire.material.high_temperature_design_strength` 和
-  `steel.core.config.appendix_d.lookup`；`fire_temperature_plot.py` 直接调用
+  `steel.core.fire.appendix_d.lookup`；`fire/temperature_plot.py` 直接调用
   `steel.core.fire.temperature.standard_fire_temperature`，不再使用旧舍入包装。
 - 所有 `steel/test` 旧教学脚本和历史结果、根目录 19 个 `test_*.py` 临时探索脚本，
   以及已失效的 `steel/purlin_fire/tools/build_appendix_d.py` 数据生成脚本均已删除。
 - 正式 `tests/` 回归套件保留；删除其中仅测试已移除旧包装的断言，保留并继续验证
-  唯一核心、钢梁/檩条共享关系和计算数值。清理后自动测试共135项通过。
+  唯一核心、钢梁/檩条共享关系和计算数值。清理后自动测试共134项通过。
 - `tools/check_env.py` 改为检查现存的 `steel.core` 模块，不再寻找已删除旧文件。
+- 最后一轮目录归并又把散落在 `steel/core` 根目录和 `config` 的防火专用模块移入：
+  `fire/beam.py`（原 `core/beam_fire.py`）、`fire/temperature_plot.py`（原
+  `core/fire_temperature_plot.py`）、`fire/config.py`（原 `config/steel_fire.py`）、
+  `fire/appendix_d.py`（原 `config/appendix_d.py`）。全仓导入同步更新，
+  旧 `steel/core/beam_fire.py` 与 `steel/beam_fire/beam_core.py` 已删除。
 
 ## 4. 保留的兼容行为
 
@@ -396,7 +402,7 @@ Q355不在2017版表4.4.1的印刷行中，是现行牌号扩展；保留既有�
   新代码直接使用 `steel.core.fire`、`steel.core.config`。
 - 共享积分器仍支持显式固定传热系数的 `protection={'kind':'alpha'}` 输入；
   裸钢默认每步重算传热系数，固定值仅用于指定工况。
-- `steel/core/fire_temperature_plot.py` 是保留的绘图工具（不是第二套公式），
+- `steel/core/fire/temperature_plot.py` 是保留的绘图工具（不是第二套公式），
   已直接调用 `steel.core.fire.temperature.standard_fire_temperature`。
 
 ## 5. 自动化验证
@@ -407,7 +413,7 @@ python steel\beam_fire\selftest.py
 python steel\purlin_fire\validate.py
 ```
 
-新增135项测试，覆盖：标准/烃类曲线基准值、高大空间时间与距离衰减、裸钢 GB 表10、保护层
+新增134项测试，覆盖：标准/烃类曲线基准值、高大空间时间与距离衰减、裸钢 GB 表10、保护层
 四类 α、非轻质蓄热项、αb 插值、式7.1.4-2两分支及上限、钢梁三类侧向约束的集成回归、
 βb无支承/单中点支承/多等距支承的规范表值、非等间距与人工βb处理、
 截面形状系数默认/精确周长/人工优先、常温稳定适用性、檩条多拉条数弯矩及四角应力、
@@ -441,7 +447,7 @@ GB50017表4.4.1钢材强度指标逐行及Q420厚板校核、
   截面静矩、节点刚度、常温钢材材料属性。
 - **查错**：审计记录第3节列出公式、单位、插值口径、物理量语义、材料表录入和
   入口接口错误及修正依据；耐火钢、高温稳定、节点刚度等均用规范原式/原表核对。
-- **自动回归**：`python -m unittest discover -s tests -t .` 共135项通过；
+- **自动回归**：`python -m unittest discover -s tests -t .` 共134项通过；
   `steel/beam_fire/selftest.py` 7项全部通过；`steel/purlin_fire/validate.py`
   正常结束且验证报告失败标记为0；修正后的轴压耐火示例正常退出。
 - **边界**：本阶段不宣称所有历史钢结构模块已逐式复核。冷弯薄壁新公式仍属待核对的

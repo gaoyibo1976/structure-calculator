@@ -2,7 +2,7 @@
 """钢梁承载力法中高温整体稳定分支与规范式 7.1.4-2 的集成回归。"""
 import unittest
 
-from steel.core import beam_fire as beam_core
+from steel.core.fire import beam as beam_core
 from steel.beam_fire.beam_report import format_report
 from steel.core.fire.material import (
     stability_parameter_alpha_b,

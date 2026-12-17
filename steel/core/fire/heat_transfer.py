@@ -2,7 +2,7 @@
 """钢结构防火升温中的传热系数和温度变化速率。"""
 import math
 
-from steel.core.config.steel_fire import (
+from steel.core.fire.config import (
     COMPREHENSIVE_EMISSIVITY_BY_TYPE,
     CONVECTION_COEFFICIENT,
     STEEL_DENSITY,

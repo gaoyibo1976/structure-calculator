@@ -13,7 +13,7 @@
     POST /api/export    把计算书、曲线图、结果JSON、参数文件写入 output/
 
 依赖：上级目录 runtime/python.exe（含 numpy/matplotlib）或装齐的 Python 3.7+；
-      计算内核在 steel.core.beam_fire，同目录 beam_report 负责报告与绘图。
+      计算内核在 steel.core.fire.beam，同目录 beam_report 负责报告与绘图。
 """
 import argparse
 import base64
@@ -38,7 +38,7 @@ UI_DIR = os.path.join(HERE, 'ui')
 OUT_DIR = os.path.join(HERE, 'output')
 PLOT_LOCK = threading.Lock()
 
-import steel.core.beam_fire as bc              # noqa: E402
+import steel.core.fire.beam as bc              # noqa: E402
 from beam_report import format_report         # noqa: E402
 
 
@@ -54,7 +54,7 @@ def _get_plt():
 
 # ==================== 元数据 ====================
 def build_meta():
-    from steel.core.config import appendix_d as ad
+    from steel.core.fire import appendix_d as ad
     z_map = {}
     for area, d in ad.APPENDIX_D.items():
         z_map[str(area)] = {}
@@ -329,7 +329,7 @@ def time_table(res):
 
 
 def do_calc(payload):
-    from steel.core.beam_fire import verify_beam
+    from steel.core.fire.beam import verify_beam
     case = build_case(payload)
     res = verify_beam(case)
     return {
@@ -343,7 +343,7 @@ def do_calc(payload):
 
 
 def do_export(payload):
-    from steel.core.beam_fire import verify_beam
+    from steel.core.fire.beam import verify_beam
     case = build_case(payload.get('case') or payload)
     res = verify_beam(case)
     report = format_report(res)

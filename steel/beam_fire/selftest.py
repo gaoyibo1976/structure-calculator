@@ -22,7 +22,7 @@ sys.path.insert(0, PURLIN_DIR)
 sys.path.insert(0, PROJECT_ROOT)
 
 import steel_bridge as sb  # noqa: E402
-import steel.core.beam_fire as bc  # noqa: E402
+import steel.core.fire.beam as bc  # noqa: E402
 from beam_report import format_report  # noqa: E402
 
 # 表10：时间 -> (F/V=200, F/V=250)

@@ -2,7 +2,7 @@
 """
 兼容入口：CECS 200:2006 附录D 规范表。
 
-唯一数据源与查表实现已迁至 steel.core.config.appendix_d，
+唯一数据源与查表实现已迁至 steel.core.fire.appendix_d，
 本文件只转发名称，不再保存第二份数据或算法。
 """
 import os
@@ -13,7 +13,7 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
-from steel.core.config.appendix_d import (
+from steel.core.fire.appendix_d import (
     AREAS,
     SPACE_HEIGHTS,
     POWER_TYPES,

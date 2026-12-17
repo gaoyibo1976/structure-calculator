@@ -52,7 +52,7 @@ except ImportError as exc:
         '原始错误：%s' % (STEEL_LIB, exc)
     )
 
-from steel.core.config.steel_fire import (
+from steel.core.fire.config import (
     AMBIENT_TEMPERATURE as T_G0,
     STEEL_SPECIFIC_HEAT as CS,
     STEEL_DENSITY as RHO_S,

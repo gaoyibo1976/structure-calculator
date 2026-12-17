@@ -12,7 +12,7 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
-from steel.core.config.steel_fire import (
+from steel.core.fire.config import (
     STRENGTH_LOAD_RATIOS as R_PRIME_ROWS,
     BENDING_PHI_B_COLUMNS as PHI_B_COLS,
     BENDING_CRITICAL_TEMPERATURE as TABLE_723,

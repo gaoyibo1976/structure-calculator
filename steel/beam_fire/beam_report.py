@@ -2,8 +2,8 @@
 """钢梁耐火验算计算书（文本）与升温曲线图。"""
 import math
 
-from steel.core.beam_fire import GAMMA_STEEL, alpha_b
-from steel.core.config.appendix_d import POWER_CN, GROWTH_CN
+from steel.core.fire.beam import GAMMA_STEEL, alpha_b
+from steel.core.fire.appendix_d import POWER_CN, GROWTH_CN
 
 LINE = '=' * 78
 THIN = '-' * 74

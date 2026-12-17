@@ -23,8 +23,8 @@
 """
 import math
 
-from steel.core.config.appendix_d import lookup as ls_lookup, POWER_CN, GROWTH_CN
-from steel.core.config.steel_fire import AMBIENT_TEMPERATURE
+from steel.core.fire.appendix_d import lookup as ls_lookup, POWER_CN, GROWTH_CN
+from steel.core.fire.config import AMBIENT_TEMPERATURE
 from steel.core.config.steel_stability import (
     BETA_B_NO_LATERAL_SUPPORT,
     BETA_B_ONE_MIDSPAN_SUPPORT,

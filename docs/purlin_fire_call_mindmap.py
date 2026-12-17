@@ -207,7 +207,7 @@ d4 = box(0.820, 0.167, 0.290, 0.047,
          'fire.critical_temperature\ncritical_temperature_by_strength_ratio\nbending_critical_temperature_by_stability_ratio\n（R_detail 提供 R′/φb 时经 table_723 调用）',
          c, fill, size=11.7)
 d5 = box(0.490, 0.096, 0.290, 0.047,
-         'steel.material_properties + config\nsteel_material_properties.get_steel_material_properties\nconfig.steel_fire：规范常数与参数表\nconfig.appendix_d：附录D唯一数据源',
+         'steel.material_properties + config\nsteel_material_properties.get_steel_material_properties\nfire.config：防火规范常数与参数表\nfire.appendix_d：附录D唯一数据源',
          c, fill, size=11.2)
 d6 = box(0.820, 0.096, 0.290, 0.047,
          '兼容入口 / 适配层\nsteel_bridge.py → 共享 fire / purlin 函数\nsteel.core.steel_material_properties → 共享材性\nappendix_d.py / table_723.py → 共享规范表',

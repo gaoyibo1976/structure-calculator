@@ -75,7 +75,7 @@
 | `steel.core.fire.critical_temperature` | `critical_temperature_by_strength_ratio`、`bending_critical_temperature_by_stability_ratio` | `critical_temperature`、`table_723`、钢梁模块 |
 | `modules.steel.purlin` | `bending_moments`、`c_section_corner_stresses` | `steel_bridge.purlin_moments = bending_moments`、`section_corner_stress` |
 | `modules.steel.material_properties` | `get_steel_material_properties` | `steel_bridge.steel_material`、旧材性入口 |
-| `config.steel_fire` / `config.appendix_d` | 规范常数、高温参数表、附录D数据与查表 | 各共享计算模块 |
+| `fire.config` / `fire.appendix_d` | 规范常数、高温参数表、附录D数据与查表 | 各共享计算模块 |
 
 `steel_bridge.py` 中导入但未被本主链调用的 `high_temperature_design_strength`、`light_protection_temperature_approx` 等导出名未画入核心节点；后者只在[验证脚本](../steel/purlin_fire/validate.py)中使用。`appendix_d.py`、`table_723.py` 以及 `steel.core` 内保留的历史模块名是兼容入口或薄包装，实际公式统一位于 `steel.core.fire` 等共享模块，不再保有第二套防火公式。
 

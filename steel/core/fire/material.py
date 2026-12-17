@@ -2,7 +2,7 @@
 """钢材高温材性和高温稳定参数（GB 51249-2017 5.1.2、表 7.1.4）。"""
 import math
 
-from steel.core.config.steel_fire import (
+from steel.core.fire.config import (
     ALPHA_C_BY_STEEL_TYPE,
     ALPHA_C_SLENDERNESS_COLUMNS,
     ALPHA_C_TEMPERATURES,

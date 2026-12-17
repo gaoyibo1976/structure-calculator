@@ -3,7 +3,7 @@
 import math
 import numbers
 
-from steel.core.config.steel_fire import (
+from steel.core.fire.config import (
     AXIAL_CRITICAL_TEMPERATURE,
     AXIAL_SLENDERNESS_COLUMNS,
     AXIAL_SLENDERNESS_LABELS,
