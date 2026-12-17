@@ -51,6 +51,27 @@ def stability_parameter_alpha_b(Ts, steel_type='structural'):
     return linear_interpolate(Ts, ALPHA_B_TEMPERATURES, ALPHA_B_BY_STEEL_TYPE[steel_type])
 
 
+def bending_stability_coefficient_at_high_temp(alpha_b, phi_b):
+    """
+    高温下受弯钢构件的整体稳定系数 φbT，GB 51249-2017 式 7.1.4-2。
+
+        φbT = αb·φb                                    (αb·φb ≤ 0.6)
+        φbT = min(1.07 - 0.282/(αb·φb), 1.0)          (αb·φb > 0.6)
+
+    alpha_b 为表7.1.4参数；phi_b 为 GB50017 常温计算所得未修正 φb。
+    按第7.1.4条符号说明，即使 φb>0.6 也直接传入原 φb，不先替换成 φb'。
+    分支和修正都针对乘积 αb·φb，不能在 αb 外再乘一次修正值。
+    """
+    alpha_b = float(alpha_b)
+    phi_b = float(phi_b)
+    if not (math.isfinite(alpha_b) and math.isfinite(phi_b) and alpha_b > 0 and phi_b > 0):
+        raise ValueError('alpha_b 和 phi_b 必须为大于 0 的有限数值')
+    product = alpha_b * phi_b
+    if product <= 0.6:
+        return product
+    return min(1.07 - 0.282 / product, 1.0)
+
+
 def steel_material_properties(grade, thickness=2.5):
     """取得常温钢材材性；具体规范数据仍由既有 steel_material_properties 管理。"""
     from steel.core.steel_material_properties import get_steel_material_properties

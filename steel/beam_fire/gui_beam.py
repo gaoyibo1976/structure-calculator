@@ -282,6 +282,8 @@ def summarize(res):
             't_capacity': c.get('t_capacity'), 't_critical': c.get('t_critical'),
             'pass_capacity': c.get('pass_capacity'), 'pass_critical': c.get('pass_critical'),
             'pass_strength': c.get('pass_strength'), 'pass_stability': c.get('pass_stability'),
+            'stability_applicable': c.get('stability_applicable', True),
+            'phi_bT_at_Tm': c.get('phi_bT_at_Tm'),
             'approx_Tm_623': c.get('approx_Tm_623'), 'pass': c['pass'],
         }
 
@@ -294,7 +296,7 @@ def summarize(res):
         'F_V_options': res['F_V_options'],
         'epsilon': res['epsilon'], 'epsilon_source': res['epsilon_source'],
         'gamma_x': res['gamma_x'], 'gamma_x_note': res['gamma_x_note'],
-        'phi_b': res['phi_b'], 'phi_b_info': res['phi_b_info'],
+        'phi_b': res['phi_b'], 'phi_b_raw': res.get('phi_b_raw'), 'phi_b_info': res['phi_b_info'],
         'M_fire': res['M_fire'], 'V_fire': res['V_fire'],
         'R': res['R'], 'R_prime': res['R_prime'],
         'Td': res['Td'], 'Td_strength': res['Td_strength'],

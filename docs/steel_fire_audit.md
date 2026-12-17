@@ -33,6 +33,7 @@
 | 式 6.2.3 近似式 | `light_protection_temperature_approx` | `steel_bridge.temperature_approx_623` 直接别名 |
 | 高温强度折减 | `strength_reduction_factor`、`high_temperature_design_strength` | `steel_bridge.eta_sT` 等直接别名；旧接口仅负责旧格式舍入 |
 | 表 7.1.4 高温稳定参数 | `stability_parameter_alpha_b` | `beam_core.alpha_b` 直接别名 |
+| 式 7.1.4-2 高温整体稳定系数 | `bending_stability_coefficient_at_high_temp` | `beam_core.verify_beam` 的承载力法稳定分支；薄钢梁不可误用旧公式 |
 | 表 7.2.1 强度荷载比临界温度 | `critical_temperature_by_strength_ratio` | `steel_bridge.critical_temperature` 直接别名；旧接口舍入一位 |
 | 表 7.2.2 轴压稳定临界温度 | `axial_compression_critical_temperature` | 旧 `get_critical_temperature_by_R_prime` 调用后保留旧舍入格式 |
 | 表 7.2.3 受弯稳定临界温度 | `bending_critical_temperature_by_stability_ratio` | `table_723.critical_temperature_723`、`beam_core` 直接引用同一函数 |
@@ -88,6 +89,52 @@ CECS 200:2006 式 6.2.2 的时间为 s，β 的量级为 1/s。旧库
 - 旧时程 API 传入超过 Δt≤5s 的步长时按规范报错，不再静默计算。
 - 新共享核心严格校验温度范围、插值参数、保护层参数和时间步长；旧接口只在边界做格式兼容。
 
+### 3.6 钢梁高温整体稳定系数 φbT 套用了错误分支
+
+GB 51249-2017 式 7.1.4-2 为：
+
+```text
+φbT = αb·φb                                      (αb·φb ≤ 0.6)
+φbT = min(1.07 − 0.282/(αb·φb), 1.0)            (αb·φb > 0.6)
+```
+
+条文说明明确：式中的 φb 是 GB50017 算出的**未修正值**；即使 φb>0.6，
+也不先用 φb′ 替换。分支判断和修正都应针对 αb·φb，不能在 αb 外再乘一次修正值。
+该公式另与公开解析文章《建筑钢结构防火设计的规范理解与软件应用》式(2)逐项核对。
+
+旧 `beam_core.py` 写成了
+`αb(Ts) * (φb if φb>0.6 else min(1.07-0.282/φb,1.0))`：
+
+- 分支条件用常温 φb 而不是 αb·φb；
+- 对 φb>0.6 直接跳过修正，只把未修正的常温修正值 φb′ 再乘 αb；
+- 对 φb≤0.6 反而做了本应在高温乘积超过0.6才做的修正；
+- `overall_stability_coefficient` 返回的已是 φb′，直接传入会重复修正。
+
+现新增共享函数 `bending_stability_coefficient_at_high_temp`；`overall_stability_coefficient`
+的 `phi_raw` 始终保存未修正 φb，`verify_beam` 稳定分支用它计算。
+同时修正适用性：受压翼缘有可靠侧向支承时，按 GB50017 6.2.1 本就不计算整体稳定，
+火灾下也不再执行7.1.4稳定分支（结果中 `stability_applicable=False`、`t_stability=None`）。
+
+典型数值：
+
+| αb | φb（未修正） | 旧错误值 | 修正后 φbT |
+|---:|---:|---:|---:|
+| 0.80 | 0.80 | 0.6400 | 0.629375 |
+| 1.00 | 1.00（非约束原始值） | 1.0000 | 0.7880 |
+| 0.905 | 1.00 | 0.9050 | 0.758398 |
+| 1.20 | 0.80 | 0.9600 | 0.776250 |
+
+集成工况（默认H400×200×8×8，Q355B）：
+
+- 侧向可靠约束：旧实现仍以 φb=1、φbT=αb 得到稳定失效14.50 min；
+  现在不执行稳定分支，仅由强度控制，失效时刻14.75 min，结论仍不满足。
+- 跨度11.4m、跨内支承距2.85m：旧稳定失效13.9167 min；
+  修正后φbT采用未修正原始φb=2.3550，稳定失效14.1667 min。
+- 人工指定φb=0.9：旧稳定失效13.4167 min；修正后12.75 min（更不利，因旧实现漏掉高温修正）。
+
+计算书原第4、5条说明了旧公式，已改为规范公式及适用条件；GUI/JSON输出增加
+`phi_b_raw`、`stability_applicable`、`phi_bT_at_Tm` 便于审计。
+
 默认工况前后对照：
 
 | 项目 | 重构前 | 重构后 |
@@ -119,9 +166,10 @@ python steel\beam_fire\selftest.py
 python steel\purlin_fire\validate.py
 ```
 
-新增测试覆盖：标准/烃类曲线基准值、高大空间时间与距离衰减、裸钢 GB 表10、保护层
-四类 α、非轻质蓄热项、αb 插值、强度折减分段和边界、三个临界温度表及双线性插值、
-式 7.2.8 反算、异常输入、旧入口兼容及“唯一函数”身份关系。
+新增67项测试，覆盖：标准/烃类曲线基准值、高大空间时间与距离衰减、裸钢 GB 表10、保护层
+四类 α、非轻质蓄热项、αb 插值、式7.1.4-2两分支及上限、钢梁三类侧向约束的集成回归、
+强度折减分段和边界、三个临界温度表及双线性插值、式7.2.8反算、异常输入、
+旧入口兼容及“唯一函数”身份关系。
 
 ## 6. 尚未在本轮完成
 

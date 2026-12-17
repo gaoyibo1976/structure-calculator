@@ -38,6 +38,7 @@ from appendix_d import lookup as ls_lookup, POWER_CN, GROWTH_CN  # noqa: E402
 from structure_calc.config.steel_fire import AMBIENT_TEMPERATURE  # noqa: E402
 from structure_calc.modules.steel.fire.material import (  # noqa: E402
     stability_parameter_alpha_b as alpha_b,
+    bending_stability_coefficient_at_high_temp,
 )
 from structure_calc.modules.steel.fire.protection import (  # noqa: E402
     light_protection_thermal_resistance,
@@ -182,20 +183,28 @@ def overall_stability_coefficient(sec, fy, span_m, lateral):
     lateral:
       {'mode': 'restrained'}                      受压翼缘有可靠侧向支承（铺板/檩条+拉条
                                                   牢固相连），按 GB50017 6.2.1 可不计算
-                                                  整体稳定，φb = 1.0
+                                                  整体稳定，返回 φb = 1.0 供显示与
+                                                  R' 口径使用，并标记稳定分支不适用
       {'mode': 'braced', 'l1_m': 2.85,
        'load': 'uniform_top'|'uniform_bottom'|'point_top'|'point_bottom',
        'beta_b': 可选}                           侧向支承点间距 l1（m），按附录C 计算
-      {'mode': 'manual', 'phi_b': 0.9}            直接给定
+      {'mode': 'manual', 'phi_b': 0.9}            直接给定；高温式7.1.4-2按未修正φb使用
+
+    braced 时 info['phi_raw'] 为 GB50017 公式算得的未修正稳定系数；
+    返回的 phi 为常温验算使用的值（φb>0.6 时取 φb'）。GB51249 式7.1.4-2
+    要求传未修正的 φb，不能传这里已修正的返回值。
     """
     mode = (lateral or {}).get('mode', 'restrained')
     if mode == 'restrained':
-        return 1.0, {'mode': mode, 'note': '受压翼缘有可靠侧向支承，φb=1.0（GB50017 6.2.1）'}
+        return 1.0, {'mode': mode, 'stability_applicable': False, 'phi_raw': 1.0,
+                     'note': '受压翼缘有可靠侧向支承，按GB50017 6.2.1不计算整体稳定；'
+                             '承载力法不再执行7.1.4稳定分支'}
     if mode == 'manual':
         pb = float(lateral.get('phi_b') or 0)
         if not 0.0 < pb <= 1.0:
             raise ValueError('人工给定的 φb 应在 (0, 1] 区间')
-        return pb, {'mode': mode, 'note': '人工指定 φb=%.4f' % pb}
+        return pb, {'mode': mode, 'stability_applicable': True, 'phi_raw': pb,
+                    'note': '人工指定 φb=%.4f（高温式按未修正φb使用）' % pb}
     if mode != 'braced':
         raise ValueError('整体稳定模式无效：%r' % mode)
 
@@ -229,9 +238,9 @@ def overall_stability_coefficient(sec, fy, span_m, lateral):
         corr = 'φb>0.6，按式(C.0.1-7)修正'
     else:
         phi, corr = phi_raw, 'φb≤0.6，不修正'
-    return phi, {'mode': mode, 'l1_m': l1, 'load': load, 'lambda_y': lam_y, 'xi': xi,
-                 'beta_b': beta, 'beta_source': src, 'phi_raw': phi_raw,
-                 'correction': corr, 'braced': braced}
+    return phi, {'mode': mode, 'stability_applicable': True, 'l1_m': l1, 'load': load,
+                 'lambda_y': lam_y, 'xi': xi, 'beta_b': beta, 'beta_source': src,
+                 'phi_raw': phi_raw, 'correction': corr, 'braced': braced}
 
 
 # ================= 荷载组合 =================
@@ -433,6 +442,8 @@ def verify_beam(case):
         raise ValueError('净截面系数应在 (0, 1] 区间')
     Wn = sec['Wx'] * net_factor
     phi_b, phi_info = overall_stability_coefficient(sec, fy, span, c.get('lateral') or {'mode': 'restrained'})
+    stability_applicable = phi_info.get('stability_applicable', True)
+    phi_b_raw = phi_info.get('phi_raw', phi_b)
 
     # ---- 荷载 ----
     lc = load_combination(c.get('loads') or {}, sec['q_self'])
@@ -518,13 +529,16 @@ def verify_beam(case):
                 strength_ok.append(False)
             else:
                 strength_ok.append(True)
-            phi_bT = alpha_b(Ts, steel_type) * (phi_b if phi_b > 0.6 else min(1.07 - 0.282 / phi_b, 1.0))
-            if sigma_st > phi_bT * fT:
-                if t_stab is None:
-                    t_stab = t
-                stab_ok.append(False)
-            else:
-                stab_ok.append(True)
+            if stability_applicable:
+                phi_bT = bending_stability_coefficient_at_high_temp(
+                    alpha_b(Ts, steel_type), phi_b_raw
+                )
+                if sigma_st > phi_bT * fT:
+                    if t_stab is None:
+                        t_stab = t
+                    stab_ok.append(False)
+                else:
+                    stab_ok.append(True)
         t_cap = None
         for tt in (t_strength, t_stab):
             if tt is not None and (t_cap is None or tt < t_cap):
@@ -534,14 +548,21 @@ def verify_beam(case):
             approx = sb.temperature_approx_623(alpha_fixed, F_V, rating * 60.0)
         else:
             approx = None
+        phi_bT_at_Tm = (
+            bending_stability_coefficient_at_high_temp(alpha_b(Tm, steel_type), phi_b_raw)
+            if stability_applicable else None
+        )
         curves[name] = {
             't_min': t_list, 'Ts': Ts_list, 'Tg': Tg_list,
             'Tm': Tm, 'Tg_max': max(Tg_list), 'eta_at_Tm': _safe_eta(Tm),
             'fT_at_Tm': _safe_eta(Tm) * f,
             't_strength': t_strength, 't_stability': t_stab, 't_capacity': t_cap,
             't_critical': t_crit,
+            'stability_applicable': stability_applicable,
+            'phi_bT_at_Tm': phi_bT_at_Tm,
             'pass_capacity': all(strength_ok) and all(stab_ok),
-            'pass_strength': all(strength_ok), 'pass_stability': all(stab_ok),
+            'pass_strength': all(strength_ok),
+            'pass_stability': all(stab_ok) if stability_applicable else True,
             'pass_critical': t_crit is None,
             'approx_Tm_623': approx,
         }
@@ -569,7 +590,7 @@ def verify_beam(case):
         'epsilon': eps, 'epsilon_source': eps_src,
         'F_V': F_V, 'F_V_mode': fv_mode, 'F_V_options': fv_opts,
         'gamma_x': gamma_x, 'gamma_x_note': gx_why, 'eps_k': eps_k, 'Wn': Wn,
-        'phi_b': phi_b, 'phi_b_info': phi_info,
+        'phi_b': phi_b, 'phi_b_raw': phi_b_raw, 'phi_b_info': phi_info,
         'loads': lc, 'M_fire': Mf, 'V_fire': Vf,
         'sigma_strength': sigma_s, 'sigma_stability': sigma_st,
         'R': R, 'R_prime': R_prime,

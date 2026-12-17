@@ -54,6 +54,9 @@ def format_report(res):
     span = float(c.get('span_m'))
     curves = res['curves']
     names = [n for n in ('standard', 'large_space') if n in curves]
+    phi_info = res['phi_b_info']
+    # 可靠侧向支承时 GB50017 不要求计算整体稳定，承载力法也不执行7.1.4分支。
+    stability_applicable = phi_info.get('stability_applicable', res['phi_b'] < 1.0)
 
     add(LINE)
     add('钢梁耐火验算计算书')
@@ -111,7 +114,7 @@ def format_report(res):
            _yn(res['normal']['flange_ok'] and res['normal']['web_ok'])))
     add('  抗弯强度    : σ = M/(γx·Wn) = %.1f ≤ f = %.0f N/mm²                   → %s'
         % (res['normal']['sigma'], res['normal']['f'], _yn(res['normal']['strength_ok'])))
-    if res['phi_b'] < 1.0:
+    if stability_applicable:
         add('  整体稳定    : σ = M/(φb·Wx) = %.1f ≤ f = %.0f N/mm²                  → %s'
             % (res['normal']['sigma_st'], res['normal']['f'], _yn(res['normal']['stability_ok'])))
     else:
@@ -135,7 +138,7 @@ def format_report(res):
     add('    T\'d = %.1f ℃（表7.2.1，%s，线性插值）'
         % (res['Td_strength'], '结构钢' if res['steel_type'] == 'structural' else '耐火钢'))
     add('  2 稳定荷载比 R\'（式7.2.3-2）与常温整体稳定系数 φb')
-    pi = res['phi_b_info']
+    pi = phi_info
     add('    φb = %.4f（%s）' % (res['phi_b'], LATERAL_CN.get(pi.get('mode'), '')))
     if pi.get('mode') == 'braced':
         add('      侧向支承点间距 l1 = %.2f m，%s' % (pi['l1_m'], LOAD_CN.get(pi['load'], pi['load'])))
@@ -206,11 +209,14 @@ def format_report(res):
     row('Tm 处 fT (N/mm²)', 'fT_at_Tm')
     add('  %-16s' % '临界温度 Td (℃)' + ''.join('%16.1f' % res['Td'] for n in names))
     trow('强度失效时刻', 't_strength')
-    if res['phi_b'] < 1.0:
+    show_stability_row = any(
+        curves[n].get('stability_applicable', stability_applicable) for n in names
+    )
+    if show_stability_row:
         trow('整体失稳时刻', 't_stability')
     trow('达临界温度时刻', 't_critical')
     crow('承载力法·强度', 'pass_strength')
-    if res['phi_b'] < 1.0:
+    if show_stability_row:
         crow('承载力法·整体稳定', 'pass_stability')
     crow('临界温度法 Tm≤Td', 'pass_critical')
     crow('结论', 'pass')
@@ -267,10 +273,12 @@ def format_report(res):
     add('     宜偏安全取 ε=0.7 复核（仅影响裸钢升温，有保护层时 α 与 ε 无关）。')
     add('  3. 上翼缘不参与受火是以围护在火灾中保持完好为前提；火灾中屋面板变形、脱落')
     add('     会使上翼缘暴露，必要时按四面受火工况（F/V=(2h+4b-2tf)/A）复核。')
-    add('  4. φb 取常温值（GB50017 附录C）。受压翼缘与屋面板/檩条牢固相连时取 1.0；')
-    add('     否则应按实际侧向支承点间距计算，并注意火灾中屋面板约束作用可能减弱。')
-    add('  5. 承载力法整体稳定按 7.1.4：φbT = αb·φbT0，φbT0 在 φb≤0.6 时取 1.07−0.282/φb；')
-    add('     φb=1.0 时仍计入 αb（偏保守）。')
+    add('  4. 受压翼缘与屋面板/檩条牢固相连时按 GB50017 6.2.1 不计算整体稳定，')
+    add('     火灾下也不执行 GB51249 7.1.4 的稳定分支；否则按附录C的侧向支承间距计算 φb，')
+    add('     并注意火灾中屋面板约束作用可能减弱。')
+    add('  5. 火灾下整体稳定按式7.1.4-2：αb·φb≤0.6 时 φbT=αb·φb；αb·φb>0.6 时')
+    add('     φbT=min(1.07−0.282/(αb·φb),1.0)。式中 φb 是 GB50017 算得的未修正值，')
+    add('     即使 φb>0.6 也不先用 φb′ 替换；常温验算仍按 GB50017 取修正后的 φb′。')
     add('  6. 表7.2.1/7.2.3 的 R 范围为 0.30~0.90，越界按边界取值并在第六节注明；')
     add('     两表为离散值线性插值，与按 ηsT(Td)=R 反算的结果可能相差数摄氏度。')
     add('  7. 保护层设计先用式7.2.8 求初值，再按 6.2.2 增量法试算校核，以增量法为准。')

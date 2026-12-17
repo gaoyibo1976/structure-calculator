@@ -6,6 +6,7 @@ from structure_calc.modules.steel.fire.material import (
     strength_reduction_factor,
     high_temperature_design_strength,
     stability_parameter_alpha_b,
+    bending_stability_coefficient_at_high_temp,
 )
 
 
@@ -57,6 +58,50 @@ class HighTemperatureStabilityParameterTest(unittest.TestCase):
     def test_invalid_steel_type(self):
         with self.assertRaises(ValueError):
             stability_parameter_alpha_b(500, 'invalid')
+
+
+class HighTemperatureBendingStabilityCoefficientTest(unittest.TestCase):
+
+    def test_lower_branch_is_product_without_extra_correction(self):
+        # GB51249 式7.1.4-2：αb·φb≤0.6 时 φbT=αb·φb。
+        self.assertAlmostEqual(bending_stability_coefficient_at_high_temp(1.0, 0.5), 0.5)
+        self.assertAlmostEqual(bending_stability_coefficient_at_high_temp(0.9, 0.5), 0.45)
+        self.assertAlmostEqual(bending_stability_coefficient_at_high_temp(0.6, 0.5), 0.3)
+
+    def test_upper_branch_is_correction_of_product(self):
+        # αb·φb>0.6 时 φbT=min(1.07-0.282/(αb·φb),1.0)。
+        self.assertAlmostEqual(
+            bending_stability_coefficient_at_high_temp(0.8, 0.8), 0.629375, places=12
+        )
+        self.assertAlmostEqual(
+            bending_stability_coefficient_at_high_temp(1.0, 1.0), 0.788, places=12
+        )
+        self.assertAlmostEqual(
+            bending_stability_coefficient_at_high_temp(0.905, 1.0),
+            0.7583977900552488, places=12
+        )
+        # 不能把修正值再在外层乘一次 αb。
+        self.assertNotAlmostEqual(
+            bending_stability_coefficient_at_high_temp(0.8, 0.8), 0.8 * 0.8
+        )
+
+    def test_boundary_and_one_cap(self):
+        self.assertAlmostEqual(bending_stability_coefficient_at_high_temp(0.6, 1.0), 0.6)
+        self.assertAlmostEqual(
+            bending_stability_coefficient_at_high_temp(0.600001, 1.0),
+            1.07 - 0.282 / 0.600001, places=12
+        )
+        self.assertLessEqual(bending_stability_coefficient_at_high_temp(5.0, 1.0), 1.0)
+        self.assertEqual(bending_stability_coefficient_at_high_temp(5.0, 1.0), 1.0)
+        self.assertAlmostEqual(
+            bending_stability_coefficient_at_high_temp(2.64, 1.0), 0.9631818181818183, places=12
+        )
+
+    def test_invalid_values_rejected(self):
+        for alpha_b, phi_b in ((0, 0.5), (1, 0), (-1, 0.5), (1, -0.5),
+                               (float('nan'), 0.5), (1, float('inf'))):
+            with self.assertRaises(ValueError):
+                bending_stability_coefficient_at_high_temp(alpha_b, phi_b)
 
 
 if __name__ == '__main__':
