@@ -4,7 +4,7 @@ import os
 # 将项目根目录添加到 Python 路径中
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from steel.core.steel_fire_protection import get_structural_steel_design_strength_at_high_temp, get_steel_temperature_time_history, _get_heat_transfer_no_insulation, _get_heat_transfer_non_expanding
+from steel.core.steel_fire_protection import get_structural_steel_design_strength_at_high_temp, get_steel_temperature_time_history_standard, _get_heat_transfer_no_insulation, _get_heat_transfer_non_expanding
 
 print("测试综合功能")
 print("=" * 60)
@@ -21,7 +21,7 @@ alpha_no_insulation = _get_heat_transfer_no_insulation(Tg0 + 100, Ts0)  # 使用
 
 # 测试纤维类火灾下Q355钢材强度随时间变化（无防火保护）
 print("纤维类火灾下Q355钢材强度随时间变化（无防火保护）:")
-time_history = get_steel_temperature_time_history(
+time_history = get_steel_temperature_time_history_standard(
     alpha_no_insulation, fire_type='fiber', Tg0=Tg0, F_V=F_V, time_step=time_step, total_time=total_time, Ts0=Ts0
 )
 for t, temp in time_history:
@@ -41,7 +41,7 @@ di = 0.02  # 保护层厚度
 lam_i = 0.1  # 热传导系数
 alpha_non_expanding = _get_heat_transfer_non_expanding(di, lam_i)
 
-time_history = get_steel_temperature_time_history(
+time_history = get_steel_temperature_time_history_standard(
     alpha_non_expanding, fire_type='fiber', Tg0=Tg0, F_V=F_V, time_step=time_step, total_time=total_time, Ts0=Ts0
 )
 print("轻质非膨胀型防火保护层:")
@@ -56,7 +56,7 @@ print()
 
 # 测试烃类火灾下Q355钢材强度随时间变化（无防火保护）
 print("烃类火灾下Q355钢材强度随时间变化（无防火保护）:")
-time_history = get_steel_temperature_time_history(
+time_history = get_steel_temperature_time_history_standard(
     alpha_no_insulation, fire_type='hydrocarbon', Tg0=Tg0, F_V=F_V, time_step=time_step, total_time=total_time, Ts0=Ts0
 )
 for t, temp in time_history:

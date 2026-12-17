@@ -215,34 +215,51 @@ def _get_heat_transfer_non_expanding(di, lam_i):
     return alpha
 
 
-def get_steel_temperature_rate(Tg, Ts, F_V, alpha):
+def get_steel_specific_heat(T):
+    """
+    钢材比热容随温度变化 (GB 51249-2017 表5.1.1)
+
+    参数:
+        T (float): 钢材温度 (℃)
+
+    返回:
+        float: 比热容 c_s (J/(kg·℃))
+    """
+    if T <= 600:
+        return 425 + 0.773 * T - 1.69e-3 * T ** 2 + 2.22e-6 * T ** 3
+    elif T < 735:
+        return 666 + 13002 / (738 - T)
+    elif T < 900:
+        return 545 + 17820 / (T - 731)
+    else:
+        return 650
+
+
+def get_steel_temperature_rate(Tg, Ts, F_V, alpha, c_s=None):
     """
     计算钢构件在火灾下的温度变化速率
-    
+
     参数:
         Tg (float): 火灾温度 (℃)
         Ts (float): 钢构件当前温度 (℃)
         F_V (float): 钢构件的截面系数 (m^-1)，即构件周长与截面面积之比
         alpha (float): 综合传热系数 (W/(m²·℃))
-    
+        c_s (float): 比热容 (J/(kg·℃))，若为 None 则按 GB 51249-2017 表5.1.1 随温度取值
+
     返回:
         float: 钢构件温度变化速率 (℃/s)
-    
+
     公式来源: GB 51249-2017 《建筑钢结构防火技术规范》 6.2.1-6.2.2
-    
-    说明:
-        - 无防火保护钢构件: dTs/dt = (α / (CS * RHO_S)) * (F/V) * (Tg - Ts)
-        - 有防火保护钢构件: dTs/dt = (α / (CS * RHO_S)) * (F/V) * (Tg - Ts)
-        - α为综合传热系数，按6.2.1-3或6.2.2计算
     """
-    # 计算温度变化速率
-    temperature_rate = (alpha / (CS * RHO_S)) * F_V * (Tg - Ts)
-    
+    if c_s is None:
+        c_s = get_steel_specific_heat(Ts)
+    temperature_rate = (alpha / (c_s * RHO_S)) * F_V * (Tg - Ts)
     return temperature_rate
 
 
 def get_steel_temperature_time_history_standard(
-    alpha,
+    alpha=None,
+    epsilon=None,
     fire_type='fiber',
     Tg0=20,
     F_V=100,
@@ -252,44 +269,58 @@ def get_steel_temperature_time_history_standard(
 ):
     """
     计算钢构件在标准火灾下的温度随时间变化（使用标准升温曲线）
-    
+
     参数:
-        alpha (float): 综合传热系数 (W/(m²·℃))
+        alpha (float): 综合传热系数 (W/(m²·℃))，常数（有防火保护时用）
+        epsilon (float): 综合辐射率（无防火保护时用，每步动态重算 α）
         fire_type (str): 火灾类型，'fiber'或'hydrocarbon'
         Tg0 (float): 火灾前室内环境的温度 (℃)
         F_V (float): 钢构件的截面系数 (m^-1)
         time_step (float): 时间步长 (s)
         total_time (float): 总计算时间 (min)
         Ts0 (float): 钢构件初始温度 (℃)
-    
+
     返回:
         list: [(时间min, 钢构件温度℃), ...]
-    
+
     公式来源: GB 51249-2017 《建筑钢结构防火技术规范》 6.2.1-6.2.2
+
+    说明:
+        - alpha 和 epsilon 至少传一个
+        - 传 epsilon 时为无防火保护工况，α 按式(6.2.1-3) 每步重算
+        - 传 alpha 时为有防火保护工况，α 取常数
     """
-    Ts = Ts0  # 钢构件当前温度(℃)
-    time_history = [(0, Ts)]  # 温度时间历史记录，格式为[(时间min, 钢构件温度℃), ...]
-    
-    total_seconds = total_time * 60  # 总计算时间转换为秒(s)
-    current_time = 0  # 当前计算时间(s)
-    
+    Ts = Ts0
+    time_history = [(0, Ts)]
+
+    total_seconds = total_time * 60
+    current_time = 0
+
     while current_time < total_seconds:
-        current_time += time_step  # 更新当前时间
-        t_min = current_time / 60  # 当前时间转换为分钟(min)
-        
-        Tg = get_standard_fire_temperature(t_min, fire_type, Tg0)  # 计算当前时刻的火灾温度(℃)
-        
-        temperature_rate = get_steel_temperature_rate(Tg, Ts, F_V, alpha)  # 计算钢构件温度变化速率(℃/s)
-        
-        Ts += temperature_rate * time_step  # 更新钢构件温度(℃)
-        
-        time_history.append((round(t_min, 2), round(Ts, 3)))  # 记录当前时刻的温度数据
-    
+        current_time += time_step
+        t_min = current_time / 60
+
+        Tg = get_standard_fire_temperature(t_min, fire_type, Tg0)
+
+        if epsilon is not None:
+            a = _get_heat_transfer_no_insulation(Tg, Ts, epsilon)
+        elif alpha is not None:
+            a = alpha
+        else:
+            raise ValueError("必须传入 alpha 或 epsilon")
+
+        temperature_rate = get_steel_temperature_rate(Tg, Ts, F_V, a)
+
+        Ts += temperature_rate * time_step
+
+        time_history.append((round(t_min, 2), round(Ts, 3)))
+
     return time_history
 
 
 def get_steel_temperature_time_history_high_space(
-    alpha,
+    alpha=None,
+    epsilon=None,
     Tg0=20,
     F_V=100,
     time_step=5,
@@ -305,9 +336,10 @@ def get_steel_temperature_time_history_high_space(
 ):
     """
     计算钢构件在高大空间建筑火灾下的温度随时间变化（使用高大空间升温曲线）
-    
+
     参数:
-        alpha (float): 综合传热系数 (W/(m²·℃))
+        alpha (float): 综合传热系数 (W/(m²·℃))，常数（有防火保护时用）
+        epsilon (float): 综合辐射率（无防火保护时用，每步动态重算 α）
         Tg0 (float): 火灾前高大空间内平均空气温度，取20℃
         F_V (float): 钢构件的截面系数 (m^-1)
         time_step (float): 时间步长 (s)
@@ -320,30 +352,37 @@ def get_steel_temperature_time_history_high_space(
         b (float): 火源形状中心至火源最外边缘的距离 (m)
         eta (float): 与火源中心水平距离为x处的温度衰减系数（无量纲）
         mu (float): 系数
-    
+
     返回:
         list: [(时间min, 钢构件温度℃), ...]
-    
+
     公式来源: 高大空间建筑火灾升温公式
     """
-    Ts = Ts0  # 钢构件当前温度(℃)
-    time_history = [(0, Ts)]  # 温度时间历史记录，格式为[(时间min, 钢构件温度℃), ...]
-    
-    total_seconds = total_time * 60  # 总计算时间转换为秒(s)
-    current_time = 0  # 当前计算时间(s)
-    
+    Ts = Ts0
+    time_history = [(0, Ts)]
+
+    total_seconds = total_time * 60
+    current_time = 0
+
     while current_time < total_seconds:
-        current_time += time_step  # 更新当前时间
-        t_min = current_time / 60  # 当前时间转换为分钟(min)
-        
-        Tg = get_high_space_fire_temperature(t_min, x, z, Ts_high, beta, b, eta, mu, Tg0)  # 计算当前时刻的火灾温度(℃)
-        
-        temperature_rate = get_steel_temperature_rate(Tg, Ts, F_V, alpha)  # 计算钢构件温度变化速率(℃/s)
-        
-        Ts += temperature_rate * time_step  # 更新钢构件温度(℃)
-        
-        time_history.append((round(t_min, 2), round(Ts, 3)))  # 记录当前时刻的温度数据
-    
+        current_time += time_step
+        t_min = current_time / 60
+
+        Tg = get_high_space_fire_temperature(t_min, x, z, Ts_high, beta, b, eta, mu, Tg0)
+
+        if epsilon is not None:
+            a = _get_heat_transfer_no_insulation(Tg, Ts, epsilon)
+        elif alpha is not None:
+            a = alpha
+        else:
+            raise ValueError("必须传入 alpha 或 epsilon")
+
+        temperature_rate = get_steel_temperature_rate(Tg, Ts, F_V, a)
+
+        Ts += temperature_rate * time_step
+
+        time_history.append((round(t_min, 2), round(Ts, 3)))
+
     return time_history
 
 def get_structural_steel_design_strength_at_high_temp(f, Ts):

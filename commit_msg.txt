@@ -1,0 +1,1 @@
+修复带孔C型钢模块的导入错误：用box + Geometry替代不存在的Rectangle
