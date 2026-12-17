@@ -21,7 +21,6 @@ except NameError:
     pass
 
 from steel.core.inward_lipped_channel import inward_lipped_channel_section
-from steel.core.cold_formed_steel_functions import calculate_effective_width_ratio, calculate_stiffened_plate_stability_coefficient, calculate_plate_group_constraint_coefficient, calculate_partially_stiffened_plate_stability_coefficient
 from typing import Dict, Tuple, Optional
 from structure_calc.modules.steel.purlin import (
     bending_moments as calculate_bending_moments,
@@ -150,6 +149,7 @@ def calculate_c_purlin_internal_forces_and_stress(
     return (Mx, My), (sigma_LU, sigma_RU, sigma_LD, sigma_RD)
 
 
+# 旧“腹板屈曲范围”探索函数已停用；保留函数名仅为明确提示，不再进入旧公式。
 def calculate_web_buckling_range(
     sigma_min: float,    # 最小应力 (MPa)
     sigma_max: float,    # 最大应力 (MPa)
@@ -182,6 +182,12 @@ def calculate_web_buckling_range(
             - be2: 下边缘有效宽度 (mm)
             - neutral_axis: 中和轴位置 (mm)，从截面顶部算起
     """
+    raise NotImplementedError(
+        "旧 calculate_web_buckling_range 基于已被替换的冷弯板件函数接口，"
+        "且其有效宽度/中和轴近似尚未按 GB/T 50018-2025 重新核对，已停用。"
+        "请勿用该函数结果绘图或设计；有效宽度可直接调用 "
+        "steel.core.cold_formed_steel_functions.calculate_effective_width_ratio。"
+    )
     # 计算psi
     psi = sigma_min / sigma_max
     
