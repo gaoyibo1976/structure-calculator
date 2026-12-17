@@ -36,6 +36,11 @@ import steel_bridge as sb                      # noqa: E402
 from table_723 import critical_temperature_723  # noqa: E402
 from appendix_d import lookup as ls_lookup, POWER_CN, GROWTH_CN  # noqa: E402
 from structure_calc.config.steel_fire import AMBIENT_TEMPERATURE  # noqa: E402
+from structure_calc.config.steel_stability import (  # noqa: E402
+    BETA_B_NO_LATERAL_SUPPORT,
+    BETA_B_ONE_MIDSPAN_SUPPORT,
+    BETA_B_MULTIPLE_SUPPORTS,
+)
 from structure_calc.modules.steel.fire.material import (  # noqa: E402
     stability_parameter_alpha_b as alpha_b,
     bending_stability_coefficient_at_high_temp,
@@ -164,16 +169,26 @@ def plastic_factor(sec, fy, gamma_x='auto'):
 
 
 # ================= 整体稳定系数 φb =================
-def _beta_b(load_pos, xi):
-    """GB 50017-2017 表 C.0.1 项次 1~4（跨中无侧向支承）。"""
-    table = {
-        'uniform_top': (0.69 + 0.13 * xi, 0.95),
-        'uniform_bottom': (1.73 - 0.20 * xi, 1.33),
-        'point_top': (0.73 + 0.18 * xi, 1.09),
-        'point_bottom': (2.23 - 0.28 * xi, 1.67),
-    }
-    lo, hi = table[load_pos]
-    return lo if xi <= 2.0 else hi
+def _beta_b(load_pos, xi, interior_support_count=0):
+    """
+    GB 50017-2017 表 C.0.1 的等效弯矩系数 βb。
+
+    interior_support_count 为跨度内部的等距侧向支承点数量（不含两端支座）：
+      0      项次1~4，跨中无侧向支承，按 ξ 与2.0比较；
+      1      项次5~7，跨度中点一个侧向支承点；
+      >=2    项次8~9，跨中不少于两个等距离侧向支承点。
+    """
+    if load_pos not in ('uniform_top', 'uniform_bottom', 'point_top', 'point_bottom'):
+        raise ValueError('荷载作用位置无效：%r' % (load_pos,))
+    count = int(interior_support_count)
+    if count < 0:
+        raise ValueError('跨内侧向支承点数量不能为负')
+    if count == 0:
+        (a, b), high = BETA_B_NO_LATERAL_SUPPORT[load_pos]
+        return a + b * xi if xi <= 2.0 else high
+    if count == 1:
+        return BETA_B_ONE_MIDSPAN_SUPPORT[load_pos]
+    return BETA_B_MULTIPLE_SUPPORTS[load_pos]
 
 
 def overall_stability_coefficient(sec, fy, span_m, lateral):
@@ -221,14 +236,29 @@ def overall_stability_coefficient(sec, fy, span_m, lateral):
     lam_y = l1 * 1000.0 / iy
     xi = l1 * 1000.0 * tf / (b * h)
     braced = l1 < span_m - 1e-9          # 跨内有侧向支承点
+    interior_support_count = 0
     if lateral.get('beta_b') is not None:
         beta = float(lateral['beta_b'])
+        if not math.isfinite(beta) or beta <= 0:
+            raise ValueError('人工给定的 βb 必须为大于 0 的有限数值')
         src = '人工指定'
     elif braced:
-        if not load.endswith('top'):
-            raise ValueError('跨内有侧向支承点时，本程序仅内置荷载作用于上翼缘的 βb；'
-                             '下翼缘受荷请人工给出 beta_b')
-        beta, src = 1.20, '表C.0.1 项次5（跨中有一个侧向支承点，均布/集中荷载作用于上翼缘）'
+        segments = span_m / l1
+        nearest_segments = int(round(segments))
+        if nearest_segments < 2 or abs(segments - nearest_segments) > 1e-6 * max(1, nearest_segments):
+            raise ValueError(
+                '自动计算 βb 要求 l1 为跨度的整数分之一（等间距侧向支承），'
+                '当前 l1=%.3fm、L=%.3fm；请调整 l1 或人工给定 beta_b' % (l1, span_m)
+            )
+        interior_support_count = nearest_segments - 1
+        beta = _beta_b(load, xi, interior_support_count)
+        if interior_support_count == 1:
+            item = {'uniform_top': 5, 'uniform_bottom': 6,
+                    'point_top': 7, 'point_bottom': 7}[load]
+            src = '表C.0.1 项次%d（跨度中点一个侧向支承点）' % item
+        else:
+            item = 8 if load.endswith('top') else 9
+            src = '表C.0.1 项次%d（跨中%d个等距侧向支承点）' % (item, interior_support_count)
     else:
         beta, src = _beta_b(load, xi), '表C.0.1（跨中无侧向支承，ξ=%.3f）' % xi
     phi_raw = (beta * 4320.0 / lam_y ** 2 * (A * h / Wx)
@@ -240,6 +270,7 @@ def overall_stability_coefficient(sec, fy, span_m, lateral):
         phi, corr = phi_raw, 'φb≤0.6，不修正'
     return phi, {'mode': mode, 'stability_applicable': True, 'l1_m': l1, 'load': load,
                  'lambda_y': lam_y, 'xi': xi, 'beta_b': beta, 'beta_source': src,
+                 'interior_support_count': interior_support_count,
                  'phi_raw': phi_raw, 'correction': corr, 'braced': braced}
 
 
