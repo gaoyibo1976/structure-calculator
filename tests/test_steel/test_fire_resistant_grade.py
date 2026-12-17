@@ -2,7 +2,7 @@
 """耐火钢选项必须贯穿高温强度、稳定参数和临界温度的回归测试。"""
 import unittest
 
-from steel.beam_fire import beam_core
+from steel.core import beam_fire as beam_core
 from steel.purlin_fire import verify as purlin_verify
 from steel.core.fire.material import (
     strength_reduction_factor,

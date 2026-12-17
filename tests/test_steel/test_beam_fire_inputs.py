@@ -2,7 +2,7 @@
 """钢梁防火验算的上游输入口径回归：截面形状系数、稳定适用性。"""
 import unittest
 
-from steel.beam_fire import beam_core
+from steel.core import beam_fire as beam_core
 
 
 class BeamSectionFactorTest(unittest.TestCase):

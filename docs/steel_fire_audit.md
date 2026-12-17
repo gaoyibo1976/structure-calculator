@@ -24,6 +24,7 @@
 | `material_properties.py` | 钢材常温设计指标查询、厚度分档及输入校验 |
 | `fire/critical_temperature.py` | 表 7.2.1、7.2.2、7.2.3 临界温度查表与插值 |
 | `fire/protection.py` | 式 7.2.8 轻质保护层等效热阻反算 |
+| `beam_fire.py` | 钢梁耐火验算全流程：H型钢截面、荷载组合、稳定、保护层设计、时程验算 |
 
 这些模块只做计算：不读文件、不绘图、不依赖界面。规范表集中在 `config`，算法集中在 `modules`。
 
@@ -33,18 +34,18 @@
 |---|---|---|
 | 标准火灾空气升温 | `standard_fire_temperature` | `steel_bridge.fire_standard` 直接别名；旧 `get_standard_fire_temperature` 转发并保留一位小数显示 |
 | 高大空间空气升温（s） | `large_space_fire_temperature` | `steel_bridge.fire_large_space` 直接别名；旧 `get_high_space_fire_temperature` 按 min 接收后换算为 s |
-| 附录D 参数查表 | `config.appendix_d.lookup` | `steel_bridge`、`beam_core`、旧 `appendix_d.lookup` 均引用同一函数 |
+| 附录D 参数查表 | `config.appendix_d.lookup` | `steel_bridge`、`steel.core.beam_fire`、旧 `appendix_d.lookup` 均引用同一函数 |
 | 裸钢综合传热系数 | `bare_heat_transfer_coefficient` | `steel_bridge.alpha_bare` 直接别名；旧 `_get_heat_transfer_no_insulation` 转发 |
 | 保护层综合传热系数 | `protection_heat_transfer_coefficient` | `steel_bridge.protection_alpha` 直接别名；旧三个 `_get_heat_transfer_*` 转发 |
 | 温度增量、变化速率 | `steel_temperature_rate`、`steel_temperature_history` | 檩条、钢梁均通过 `steel_bridge.temperature_history` 使用同一函数；旧时程函数只做参数适配 |
 | 式 6.2.3 近似式 | `light_protection_temperature_approx` | `steel_bridge.temperature_approx_623` 直接别名 |
 | 高温强度折减 | `strength_reduction_factor`、`high_temperature_design_strength` | `steel_bridge.eta_sT` 等直接别名；旧接口仅负责旧格式舍入 |
-| 表 7.1.4 高温稳定参数 | `stability_parameter_alpha_b` | `beam_core.alpha_b` 直接别名 |
-| 式 7.1.4-2 高温整体稳定系数 | `bending_stability_coefficient_at_high_temp` | `beam_core.verify_beam` 的承载力法稳定分支；薄钢梁不可误用旧公式 |
+| 表 7.1.4 高温稳定参数 | `stability_parameter_alpha_b` | `steel.core.beam_fire.alpha_b` 直接别名 |
+| 式 7.1.4-2 高温整体稳定系数 | `bending_stability_coefficient_at_high_temp` | `steel.core.beam_fire.verify_beam` 的承载力法稳定分支；薄钢梁不可误用旧公式 |
 | 表 7.2.1 强度荷载比临界温度 | `critical_temperature_by_strength_ratio` | `steel_bridge.critical_temperature` 直接别名；旧接口舍入一位 |
 | 表 7.2.2 轴压稳定临界温度 | `axial_compression_critical_temperature` | 旧 `get_critical_temperature_by_R_prime` 调用后保留旧舍入格式 |
-| 表 7.2.3 受弯稳定临界温度 | `bending_critical_temperature_by_stability_ratio` | `table_723.critical_temperature_723`、`beam_core` 直接引用同一函数 |
-| 式 7.2.8 等效热阻 | `light_protection_thermal_resistance`、`non_expanding_protection_thermal_resistance` | 旧两个 `get_*_equivalent_thermal_resistance` 与 `beam_core.design_protection` 均调用共享函数 |
+| 表 7.2.3 受弯稳定临界温度 | `bending_critical_temperature_by_stability_ratio` | `table_723.critical_temperature_723`、`steel.core.beam_fire` 直接引用同一函数 |
+| 式 7.2.8 等效热阻 | `light_protection_thermal_resistance`、`non_expanding_protection_thermal_resistance` | 旧两个 `get_*_equivalent_thermal_resistance` 与 `steel.core.beam_fire.design_protection` 均调用共享函数 |
 | 线性插值 | `linear_interpolate` | 临界温度表、αb 表统一调用 |
 | C型檩条双向弯矩 | `steel.core.purlin.bending_moments` | `steel_bridge.purlin_moments` 与旧 `c_section_stress.calculate_bending_moments` 为同一函数对象 |
 | C型钢四角应力 | `steel.core.purlin.c_section_corner_stresses` | 旧 `calculate_c_section_stress` 与 `steel_bridge.section_corner_stress` 均调用同一共享函数 |
@@ -361,6 +362,17 @@ Q355不在2017版表4.4.1的印刷行中，是现行牌号扩展；保留既有�
 - 钢梁/檩条防火主流程与统一四角应力函数不调用这些冷弯探索函数；清理后既有防火
   自检及正式自动测试不等价于给冷弯公式背书。冷弯函数仍需后续按正式标准逐式复核。
 
+### 3.19 钢梁耐火内核归并到唯一核心 steel.core
+
+`steel/beam_fire/beam_core.py` 的全部计算实现已迁至 `steel/core/beam_fire.py`，
+不再通过 `steel_bridge`、`table_723`、`appendix_d` 等外围适配入口间接取用共享公式，
+而是直接调用 `steel.core.fire`、`steel.core.config`、`steel.core.material_properties`。
+钢梁截面特性、荷载组合、φb、αb、保护层设计和 `verify_beam` 均在 `steel.core.beam_fire`。
+
+旧 `steel/beam_fire/beam_core.py` 只保留兼容转发，函数对象与核心完全相同；
+`beam_report.py`、`gui_beam.py`、`main.py`、`selftest.py` 已改为直接引用统一核心。
+报告排版、网页界面和命令行入口仍留在 `steel/beam_fire`，不属于第二套计算内核。
+
 ## 4. 保留的兼容行为
 
 - `steel/purlin_fire/steel_bridge.py` 保留旧名称及檩条截面/内力/应力适配逻辑，
@@ -417,7 +429,7 @@ GB50017表4.4.1钢材强度指标逐行及Q420厚板校核、
   截面静矩、节点刚度、常温钢材材料属性。
 - **查错**：审计记录第3节列出公式、单位、插值口径、物理量语义、材料表录入和
   入口接口错误及修正依据；耐火钢、高温稳定、节点刚度等均用规范原式/原表核对。
-- **自动回归**：`python -m unittest discover -s tests -t .` 共135项通过；
+- **自动回归**：`python -m unittest discover -s tests -t .` 共140项通过；
   `steel/beam_fire/selftest.py` 7项全部通过；`steel/purlin_fire/validate.py`
   正常结束且验证报告失败标记为0；修正后的轴压耐火示例正常退出。
 - **边界**：本阶段不宣称所有历史钢结构模块已逐式复核。冷弯薄壁新公式仍属待核对的

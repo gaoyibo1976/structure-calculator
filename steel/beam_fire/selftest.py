@@ -15,12 +15,14 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.join(os.path.dirname(HERE), 'purlin_fire')   # 共用内核在平级目录
+PURLIN_DIR = os.path.join(os.path.dirname(HERE), 'purlin_fire')
+PROJECT_ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
-sys.path.insert(0, ROOT)
+sys.path.insert(0, PURLIN_DIR)
+sys.path.insert(0, PROJECT_ROOT)
 
 import steel_bridge as sb  # noqa: E402
-import beam_core as bc  # noqa: E402
+import steel.core.beam_fire as bc  # noqa: E402
 from beam_report import format_report  # noqa: E402
 
 # 表10：时间 -> (F/V=200, F/V=250)

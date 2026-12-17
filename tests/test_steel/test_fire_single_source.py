@@ -7,7 +7,8 @@ import steel.core.steel_fire_protection as old
 import steel.purlin_fire.appendix_d as app_d
 import steel.purlin_fire.steel_bridge as bridge
 import steel.purlin_fire.table_723 as t723
-from steel.beam_fire import beam_core
+from steel.core import beam_fire as beam_core
+from steel.beam_fire import beam_core as legacy_beam_core
 from steel.core.config.appendix_d import lookup
 from steel.core.fire import (
     standard_fire_temperature,
@@ -47,6 +48,12 @@ class SharedFireFunctionsTest(unittest.TestCase):
         self.assertIs(beam_core.alpha_b, stability_parameter_alpha_b)
         self.assertIs(beam_core.critical_temperature_723, bending_critical_temperature_by_stability_ratio)
         self.assertIs(beam_core.ls_lookup, lookup)
+
+    def test_legacy_beam_core_module_is_only_a_wrapper(self):
+        for name in ('verify_beam', 'welded_h_section', 'section_factor',
+                     'overall_stability_coefficient', 'design_protection', 'refine_design'):
+            self.assertIs(getattr(legacy_beam_core, name), getattr(beam_core, name), name)
+        self.assertEqual(legacy_beam_core.DEFAULT_CASE, beam_core.DEFAULT_CASE)
 
     def test_old_fixed_alpha_history_calls_shared_integrator(self):
         new_t, new_Ts, _ = steel_temperature_history(
