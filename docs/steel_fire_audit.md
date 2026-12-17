@@ -40,6 +40,8 @@
 | 表 7.2.3 受弯稳定临界温度 | `bending_critical_temperature_by_stability_ratio` | `table_723.critical_temperature_723`、`beam_core` 直接引用同一函数 |
 | 式 7.2.8 等效热阻 | `light_protection_thermal_resistance`、`non_expanding_protection_thermal_resistance` | 旧两个 `get_*_equivalent_thermal_resistance` 与 `beam_core.design_protection` 均调用共享函数 |
 | 线性插值 | `linear_interpolate` | 临界温度表、αb 表统一调用 |
+| C型檩条双向弯矩 | `modules.steel.purlin.bending_moments` | `steel_bridge.purlin_moments` 与旧 `c_section_stress.calculate_bending_moments` 为同一函数对象 |
+| C型钢四角应力 | `modules.steel.purlin.c_section_corner_stresses` | 旧 `calculate_c_section_stress` 与 `steel_bridge.section_corner_stress` 均调用同一共享函数 |
 
 以上“直接别名”关系由 `tests/test_steel/test_fire_single_source.py` 用 `assertIs` 锁定，防止后续又复制出独立函数。
 
@@ -163,6 +165,28 @@ GB 51249-2017 式 7.1.4-2 为：
 - L=11.4m、l1=2.85m 时有3个等距内支承，统一取βb=1.20只是对本工况碰巧正确，
   不能作为旧算法对一般支承数量正确的依据。
 
+### 3.8 钢梁输入口径与“可不计算稳定”的一致性
+
+- `section_factor` 的默认参数原为无效值 `fv_mode='code'`，直接按默认调用会报错。
+  现默认随 exposure 取 three/four；`fv_override` 明确优先；`exact` 在四面受火时也可用。
+  `exact` 按无焊缝圆角的薄壁H形轮廓计算实际暴露周长：四面 `2h+4b−2tw`、
+  三面 `2h+3b−2tw`；表9的 `−2tf` 偏保守近似仍作为默认口径。
+- 常温复核字典原先把 `stability_ok` 一律计入 `normal['ok']`，即使该构件是可靠侧向
+  支承、根本不需要计算整体稳定。示例 H400×200×8×12、Q355B、活载11.5kN/m：
+  γx=1.05，强度应力297.43≤305 MPa，但 M/Wx=312.30>305 MPa；旧代码因此把常温复核
+  误判为不满足。现 `normal['stability_applicable']=False`、`stability_ok=True`、
+  `normal['ok']=True`，不再用无关的隐藏稳定项否定常温复核。
+
+### 3.9 檩条弯矩和四角应力仍有第二份公式，已统一
+
+旧 `steel_bridge.purlin_moments` 对 n=0/1/2 调旧库、对 n>2 再算一遍同一公式；
+`steel_bridge.section_corner_stress` 又复制了一份 `c_section_stress` 的四角公式。
+现集中到 `structure_calc/modules/steel/purlin.py`：
+
+- `bending_moments`：统一支持任意非负整数拉条数，并校验整数、跨度、有限数值；
+- `c_section_corner_stresses`：轴力+双向弯矩四角应力唯一实现；
+- 檩条旧入口与 steel_bridge 均为别名或薄包装，不再自行展开公式。
+
 默认工况前后对照：
 
 | 项目 | 重构前 | 重构后 |
@@ -194,9 +218,10 @@ python steel\beam_fire\selftest.py
 python steel\purlin_fire\validate.py
 ```
 
-新增73项测试，覆盖：标准/烃类曲线基准值、高大空间时间与距离衰减、裸钢 GB 表10、保护层
+新增86项测试，覆盖：标准/烃类曲线基准值、高大空间时间与距离衰减、裸钢 GB 表10、保护层
 四类 α、非轻质蓄热项、αb 插值、式7.1.4-2两分支及上限、钢梁三类侧向约束的集成回归、
 βb无支承/单中点支承/多等距支承的规范表值、非等间距与人工βb处理、
+截面形状系数默认/精确周长/人工优先、常温稳定适用性、檩条多拉条数弯矩及四角应力、
 强度折减分段和边界、三个临界温度表及双线性插值、式7.2.8反算、异常输入、
 旧入口兼容及“唯一函数”身份关系。
 

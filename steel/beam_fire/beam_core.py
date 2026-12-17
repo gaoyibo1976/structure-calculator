@@ -96,7 +96,7 @@ def welded_h_section(h, b, tw, tf):
     }
 
 
-def section_factor(sec, exposure='three', fv_mode='code', fv_override=None):
+def section_factor(sec, exposure='three', fv_mode=None, fv_override=None):
     """
     截面形状系数 F/V (m⁻¹)。GB 51249-2017 术语 2.1.5、条文说明表 9（裸钢）/ 表 11（保护层）。
 
@@ -104,20 +104,29 @@ def section_factor(sec, exposure='three', fv_mode='code', fv_override=None):
              F/V = (2h+3b-2tf)/A                        —— 表9 / 表11 外边缘型
       four   四面受火：F/V = (2h+4b-2tf)/A              —— 表9 / 表11 外边缘型
       box    非外边缘型保护（防火板盒式包覆）：F/V = 2(h+b)/A —— 表11
-      exact  按实际暴露表面积精确计算（供对照，不作为默认口径）
+      exact  按无焊缝圆角的薄壁H形轮廓实际暴露周长精确计算（供对照）
       override  人工给定数值 fv_override
     """
+    if exposure not in ('three', 'four'):
+        raise ValueError('受火工况仅支持 three 或 four，当前为 %r' % (exposure,))
     h, b, tw, tf, A = sec['h'], sec['b'], sec['tw'], sec['tf'], sec['A']
+    if fv_mode in (None, 'code'):
+        fv_mode = 'three' if exposure == 'three' else 'four'
     opts = {
         'three': (2 * h + 3 * b - 2 * tf) / A * 1000.0,
         'four': (2 * h + 4 * b - 2 * tf) / A * 1000.0,
         'box': 2 * (h + b) / A * 1000.0,
-        'exact': (2 * h + 3 * b - 2 * tw if exposure == 'three' else 2 * h + 4 * b) / A * 1000.0,
+        # 无焊缝圆角的H形截面实际暴露周长：
+        # 四面 = 2h+4b-2tw，三面（上翼缘顶面被遮挡）=2h+3b-2tw。
+        'exact': (2 * h + (3 if exposure == 'three' else 4) * b - 2 * tw) / A * 1000.0,
     }
+    if fv_override is not None:
+        value = float(fv_override)
+        if not math.isfinite(value) or value <= 0:
+            raise ValueError('自定义 F/V 必须给出大于 0 的有限数值 (m⁻¹)')
+        return value, 'override', opts
     if fv_mode == 'override':
-        if fv_override is None or fv_override <= 0:
-            raise ValueError('自定义 F/V 必须给出大于 0 的数值 (m⁻¹)')
-        return float(fv_override), 'override', opts
+        raise ValueError('F/V 口径为 override 时必须给出大于 0 的 fv_override')
     if fv_mode not in ('three', 'four', 'box', 'exact'):
         raise ValueError('F/V 口径无效：%r' % fv_mode)
     if fv_mode == 'three' and exposure != 'three':
@@ -125,8 +134,6 @@ def section_factor(sec, exposure='three', fv_mode='code', fv_override=None):
     if fv_mode == 'four' and exposure != 'four':
         raise ValueError('受火工况为三面受火时，F/V 口径应选 three；'
                          '如需按四面受火保守取值，请把受火工况也改为 four')
-    if fv_mode == 'exact' and exposure == 'four':
-        raise ValueError('四面受火的 exact 口径尚未提供，请改用 four')
     return opts[fv_mode], fv_mode, opts
 
 
@@ -608,7 +615,9 @@ def verify_beam(case):
         'tau': Vn * 1e3 * sec['Sx'] / (sec['Ix'] * sec['tw']),
         'f': f, 'fv': fv,
         'strength_ok': Mn * 1e6 / (gamma_x * Wn) <= f,
-        'stability_ok': Mn * 1e6 / (phi_b * sec['Wx']) <= f,
+        'stability_applicable': stability_applicable,
+        'stability_ok': (Mn * 1e6 / (phi_b * sec['Wx']) <= f
+                         if stability_applicable else True),
         'shear_ok': Vn * 1e3 * sec['Sx'] / (sec['Ix'] * sec['tw']) <= fv,
         'flange_ok': sec['b1_tf'] <= eps_limit,
         'web_ok': sec['h0_tw'] <= 80 * eps_k,

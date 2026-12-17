@@ -23,6 +23,10 @@ except NameError:
 from steel.core.inward_lipped_channel import inward_lipped_channel_section
 from steel.core.cold_formed_steel_functions import calculate_effective_width_ratio, calculate_stiffened_plate_stability_coefficient, calculate_plate_group_constraint_coefficient, calculate_partially_stiffened_plate_stability_coefficient
 from typing import Dict, Tuple, Optional
+from structure_calc.modules.steel.purlin import (
+    bending_moments as calculate_bending_moments,
+    c_section_corner_stresses,
+)
 
 def calculate_c_section_stress(
     N: float,        # 轴力 (N)
@@ -77,63 +81,15 @@ def calculate_c_section_stress(
     Wy1 = section_props['Wy1']  # 绕y轴截面模量1 (mm³)
     Wy2 = section_props['Wy2']  # 绕y轴截面模量2 (mm³)
 
-    # 直接计算四个角的正应力 (MPa)
-    # 正应力公式：σ = N/A ± Mx/Wx ± My/Wy
-    # 注意单位转换：1 MPa = 1 N/mm²
-    sigma_LU = N/A + Mx/Wx1 - My/Wy2  # 左上角：轴力 + 顶部弯矩 + 左侧弯矩（左侧受压）
-    sigma_RU = N/A + Mx/Wx1 + My/Wy1  # 右上角：轴力 + 顶部弯矩 + 右侧弯矩（右侧受拉）
-    sigma_LD = N/A - Mx/Wx2 - My/Wy2  # 左下角：轴力 + 底部弯矩（受压） + 左侧弯矩（受压）
-    sigma_RD = N/A - Mx/Wx2 + My/Wy1  # 右下角：轴力 + 底部弯矩（受压） + 右侧弯矩（受拉）
-
-    # 返回结果
-    return {
-        'sigma_LU': sigma_LU,  # 左上角正应力 (MPa)
-        'sigma_RU': sigma_RU,  # 右上角正应力 (MPa)
-        'sigma_LD': sigma_LD,  # 左下角正应力 (MPa)
-        'sigma_RD': sigma_RD,  # 右下角正应力 (MPa)
-        'section_props': section_props  # 截面特性字典
-    }
+    # 四角正应力统一由 structure_calc 的共享函数计算 (1 MPa = 1 N/mm²)。
+    stress = c_section_corner_stresses(
+        N, Mx, My, A, Wx1, Wx2, Wy1, Wy2
+    )
+    stress['section_props'] = section_props
+    return stress
 
 
 
-
-
-def calculate_bending_moments(
-    q: float,        # 每延米荷载 (kN/m)
-    slope: float,    # 屋面坡度 (度)
-    l0x: float,      # 平面内计算长度 (m)
-    brace_count: int = 0  # 拉条数量，支持0、1、2
-) -> Tuple[float, float]:
-    """
-    计算C型檩条的Mx和My弯矩
-
-    参数：
-        q: 每延米荷载 (kN/m)
-        slope: 屋面坡度 (度)
-        l0x: 平面内计算长度 (m)
-        brace_count: 拉条数量，支持0、1、2，默认为0
-
-    返回：
-        Tuple[float, float]: (Mx, My)，分别为绕x轴和y轴的弯矩 (kN·m)
-    """
-    # 计算x轴和y轴方向的荷载
-    qx = q * math.sin(slope * PI / 180)    #x轴荷载 (kN/m)
-    qy = q * math.cos(slope * PI / 180)    #y轴荷载 (kN/m)
-    
-    # 计算x轴弯矩（平面内弯矩）
-    Mx = qy * l0x ** 2 / 8    #x轴弯矩 (kN·m)
-    
-    # 验证拉条数量
-    if brace_count not in [0, 1, 2]:
-        raise ValueError("拉条数量必须为0、1或2")
-    
-    # 计算平面外计算长度：平面内计算长度/(拉条数量+1)
-    l0y = l0x / (brace_count + 1)
-    
-    # 计算y轴弯矩（平面外弯矩）
-    My = qx * l0y ** 2 / 8    #y轴弯矩 (kN·m)
-    
-    return Mx, My
 
 
 def calculate_c_purlin_internal_forces_and_stress(
@@ -414,4 +370,3 @@ if __name__ == "__main__":
     
     print("=" * 80)
     
-

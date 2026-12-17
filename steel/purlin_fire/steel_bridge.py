@@ -6,7 +6,6 @@
 structure_calc.modules.steel.fire；本文件只保留旧名称、钢材路径定位，
 以及 C 型钢截面/内力/应力的既有适配逻辑，不再保留第二套防火公式。
 """
-import math
 import os
 import sys
 
@@ -45,7 +44,6 @@ if STEEL_LIB not in sys.path:
 
 try:
     from steel.core.steel_material_properties import get_steel_material_properties
-    from steel.core.c_section_stress import calculate_bending_moments
     # 仅用于旧版 validate.py 的兼容对照；该函数内部也委托到同一防火共享库。
     from steel.core.steel_fire_protection import (
         get_structural_steel_design_strength_at_high_temp,
@@ -81,6 +79,10 @@ from structure_calc.modules.steel.fire.material import (
 )
 from structure_calc.modules.steel.fire.critical_temperature import (
     critical_temperature_by_strength_ratio as critical_temperature,
+)
+from structure_calc.modules.steel.purlin import (
+    bending_moments,
+    c_section_corner_stresses,
 )
 
 
@@ -243,36 +245,13 @@ def purlin_section(h, b, a, t, r_out=None, fv_mode='code4', fv_override=None,
     return dict(out)
 
 
-def purlin_moments(q, slope_deg, span_m, brace_count=0):
-    """
-    檩条双向弯矩 (Mx, My)，单位 kN·m。
-    q: 线荷载设计值 kN/m；slope_deg: 屋面坡度(度)；
-    span_m: 跨度 m；brace_count: 拉条数量，决定平面外计算长度 l0y = L/(n+1)。
-
-    原库 calculate_bending_moments 只接受 0/1/2 道；PKPM 檩条计算允许 3、4 道，
-    故此处放宽为任意非负整数，按拉条等间距布置取 l0y = L/(n+1)，
-    Mx = qy·L²/8 保持不变。0/1/2 仍走原库，保证与既有结果一致。
-    """
-    n = int(brace_count or 0)
-    if n < 0:
-        raise ValueError('拉条数量不能为负（当前 %d）' % n)
-    if n in (0, 1, 2):
-        return calculate_bending_moments(q, slope_deg, span_m, n)
-    qy = q * math.cos(math.radians(slope_deg))
-    qx = q * math.sin(math.radians(slope_deg))
-    l0y = span_m / (n + 1.0)
-    return qy * span_m ** 2 / 8.0, qx * l0y ** 2 / 8.0
+# 旧名称指向共享库中的同一个函数对象，拉条数统一支持任意非负整数。
+purlin_moments = bending_moments
 
 
 def section_corner_stress(N, Mx_Nmm, My_Nmm, sec):
     """
-    C 型钢四角正应力 (MPa)，与原库 c_section_stress.calculate_c_section_stress
-    相同的公式，但复用已算好的截面，避免重复有限元网格计算。
+    C 型钢四角正应力 (MPa)：复用已算好的截面，调用共享应力函数。
     """
     A, Wx1, Wx2, Wy1, Wy2 = sec['A'], sec['Wx1'], sec['Wx2'], sec['Wy1'], sec['Wy2']
-    return {
-        'sigma_LU': N / A + Mx_Nmm / Wx1 - My_Nmm / Wy2,
-        'sigma_RU': N / A + Mx_Nmm / Wx1 + My_Nmm / Wy1,
-        'sigma_LD': N / A - Mx_Nmm / Wx2 - My_Nmm / Wy2,
-        'sigma_RD': N / A - Mx_Nmm / Wx2 + My_Nmm / Wy1,
-    }
+    return c_section_corner_stresses(N, Mx_Nmm, My_Nmm, A, Wx1, Wx2, Wy1, Wy2)
