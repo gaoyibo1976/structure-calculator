@@ -20,12 +20,25 @@ import math
 from typing import Dict, List, Optional
 
 try:
-    from sectionproperties.analysis import Section
-    from sectionproperties.pre.library import (
-        circular_hollow_section as sp_chs,
-        cee_section,
-        i_section,
-    )
+    try:
+        # 2.1.x 的 Section 位于 analysis.section 子模块。
+        from sectionproperties.analysis.section import Section
+    except ImportError:
+        from sectionproperties.analysis import Section
+    try:
+        # sectionproperties 2.1.x 起将钢截面构造器移到 steel_sections 子模块。
+        from sectionproperties.pre.library.steel_sections import (
+            circular_hollow_section as sp_chs,
+            cee_section,
+            i_section,
+        )
+    except ImportError:
+        # 兼容仍从 library 顶层导出的旧版本。
+        from sectionproperties.pre.library import (
+            circular_hollow_section as sp_chs,
+            cee_section,
+            i_section,
+        )
     _SP = True
 except ImportError:
     _SP = False
@@ -110,10 +123,11 @@ def circular_hollow_section(D: float, t: float) -> Dict:
     Ix, Iy, _ = sec.get_ic()
     # 弹性截面模量（正负方向）
     zx_p, zx_m, zy_p, zy_m = sec.get_z()
-    # 塑性截面模量（正负方向）
-    Zx_p, Zx_m, Zy_p, Zy_m = sec.get_zp()
-    # 静矩
-    Sx, Sy = sec.get_as()
+    # get_s() 才是形心轴塑性截面模量；get_zp() 是主轴弹性模量，
+    # get_As()/get_as() 是剪切面积，二者均不可当成塑性模量或静矩。
+    Zx, Zy = sec.get_s()
+    # 半截面对形心轴的静矩，用于剪应力 Q 计算；圆环两个方向相同。
+    Sx = Sy = (D ** 3 - d ** 3) / 12.0
     # 扭转特性
     J = sec.get_j()          # 圣维南扭转常数 It
     gamma = sec.get_gamma()  # 翘曲常数 Iw
@@ -129,7 +143,7 @@ def circular_hollow_section(D: float, t: float) -> Dict:
         "q": A * DENSITY_STEEL / 1e6, "xc": xc, "yc": yc, "Av": A,
         "F_V": (math.pi * D / A) * 1000,
         "D": D, "t": t, "d": d,
-        "Zx": min(Zx_p, Zx_m), "Zy": min(Zy_p, Zy_m),
+        "Zx": Zx, "Zy": Zy,
         "Sx": Sx, "Sy": Sy, "Iw": gamma,
         "geometry": geom, "section": sec,
     }
@@ -213,9 +227,12 @@ def welded_i_section(h: float, b: float, tw: float, tf: float) -> Dict:
     Ix, Iy, _ = sec.get_ic()       # 对形心轴的惯性矩 (Ix, Iy)
     # 弹性截面模量（正负方向：zx_p/zx_m 为 x 方向，zy_p/zy_m 为 y 方向）
     zx_p, zx_m, zy_p, zy_m = sec.get_z()
-    # 塑性截面模量（正负方向：Zx_p/Zx_m 为 x 方向，Zy_p/Zy_m 为 y 方向）
-    Zx_p, Zx_m, Zy_p, Zy_m = sec.get_zp()
-    Sx, Sy = sec.get_as()          # 静矩 (Sx, Sy)
+    # get_s() 返回形心轴塑性截面模量，不能误用主轴弹性模量 get_zp()。
+    Zx, Zy = sec.get_s()
+    h0 = h - 2.0 * tf
+    # 双轴对称焊接H形：半个截面对形心轴的静矩解析值（供剪应力Q使用）。
+    Sx = b * tf * (h - tf) / 2.0 + h0 ** 2 * tw / 8.0
+    Sy = tf * b ** 2 / 4.0 + tw ** 2 * h0 / 8.0
     J = sec.get_j()                 # 圣维南扭转常数 It
     gamma = sec.get_gamma()         # 翘曲常数 Iw
 
@@ -236,7 +253,7 @@ def welded_i_section(h: float, b: float, tw: float, tf: float) -> Dict:
         "Ip": Ix + Iy, "It": J, "Wt": Wt, "q": A * DENSITY_STEEL / 1e6,
         "xc": xc, "yc": yc, "Av": Av, "F_V": u / A * 1000,
         "h": h, "b": b, "tw": tw, "tf": tf,
-        "Zx": min(Zx_p, Zx_m), "Zy": min(Zy_p, Zy_m), "Sx": Sx, "Sy": Sy,
+        "Zx": Zx, "Zy": Zy, "Sx": Sx, "Sy": Sy,
         "Iw": gamma, "geometry": geom, "section": sec,
     }
 

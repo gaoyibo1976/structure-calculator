@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-钢梁整体稳定计算的规范系数（GB 50017-2017 附录 C 表 C.0.1）。
+钢梁与轴压构件稳定计算的规范系数（GB 50017-2017 附录C、附录D）。
 
 本模块只保存规范表及系数，不实现插值或验算逻辑。
 ξ = l1·t1/(b1·h)。
@@ -29,4 +29,15 @@ BETA_B_MULTIPLE_SUPPORTS = {
     'uniform_bottom': 1.40,  # 项次9：任意荷载作用在下翼缘
     'point_top': 1.20,
     'point_bottom': 1.40,
+}
+
+# GB 50017-2017 附录D 式(D.0.5)：钢材弹性模量及轴压稳定系数公式参数
+STEEL_ELASTIC_MODULUS = 206000.0
+AXIAL_STABILITY_TRANSITION = 0.215
+AXIAL_STABILITY_CLASS_LIMIT = 1.05
+AXIAL_STABILITY_COEFFICIENTS = {
+    'a': {'low': (0.41, 0.986, 0.152), 'high': (0.41, 0.986, 0.152)},
+    'b': {'low': (0.65, 0.965, 0.300), 'high': (0.65, 0.965, 0.300)},
+    'c': {'low': (0.73, 0.906, 0.595), 'high': (0.73, 1.216, 0.302)},
+    'd': {'low': (1.35, 0.868, 0.915), 'high': (1.35, 1.375, 0.432)},
 }

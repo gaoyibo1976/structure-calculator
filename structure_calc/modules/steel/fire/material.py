@@ -3,6 +3,9 @@
 import math
 
 from structure_calc.config.steel_fire import (
+    ALPHA_C_BY_STEEL_TYPE,
+    ALPHA_C_SLENDERNESS_COLUMNS,
+    ALPHA_C_TEMPERATURES,
     ALPHA_B_BY_STEEL_TYPE,
     ALPHA_B_TEMPERATURES,
     MAX_STRENGTH_TEMPERATURE,
@@ -80,6 +83,42 @@ def bending_stability_coefficient_at_high_temp(alpha_b, phi_b):
     if product <= 0.6:
         return product
     return min(1.07 - 0.282 / product, 1.0)
+
+
+def axial_compression_stability_parameter(Ts, reduced_slenderness,
+                                           steel_type='structural'):
+    """
+    高温下轴心受压钢构件的稳定验算参数 αc，GB 51249 表7.1.2。
+
+    reduced_slenderness 为 λ√(fy/235)，其中 fy 为常温下钢材屈服强度标准值。
+    表内温度、长细比双向线性插值；温度<=50℃取1.0，表外按端档取值。
+    αc 可以大于1（规范对某些高温/耐火钢工况给出大于1的强度提高参数）。
+    """
+    if steel_type not in STEEL_TYPES:
+        raise ValueError('钢材类型无效：%r' % (steel_type,))
+    Ts, reduced_slenderness = float(Ts), float(reduced_slenderness)
+    if not (math.isfinite(Ts) and math.isfinite(reduced_slenderness)):
+        raise ValueError('温度与长细比参数必须为有限数值')
+    if reduced_slenderness <= 0:
+        raise ValueError('λ√(fy/235) 必须大于 0')
+    rows = ALPHA_C_BY_STEEL_TYPE[steel_type]
+    at_slenderness_columns = [
+        linear_interpolate(Ts, ALPHA_C_TEMPERATURES, [row[j] for row in rows])
+        for j in range(len(ALPHA_C_SLENDERNESS_COLUMNS))
+    ]
+    return linear_interpolate(
+        reduced_slenderness, ALPHA_C_SLENDERNESS_COLUMNS, at_slenderness_columns
+    )
+
+
+def high_temperature_axial_stability_coefficient(Ts, reduced_slenderness, phi,
+                                                  steel_type='structural'):
+    """高温下轴心受压钢构件的稳定系数 φT=αc·φ（GB 51249 式7.1.2-2）。"""
+    phi = float(phi)
+    if not math.isfinite(phi) or not 0.0 < phi <= 1.0:
+        raise ValueError('常温轴压稳定系数 φ 应在 (0, 1] 区间')
+    alpha_c = axial_compression_stability_parameter(Ts, reduced_slenderness, steel_type)
+    return alpha_c * phi
 
 
 def steel_material_properties(grade, thickness=2.5):

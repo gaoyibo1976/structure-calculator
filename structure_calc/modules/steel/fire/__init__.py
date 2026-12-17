@@ -24,6 +24,8 @@ from .material import (
     high_temperature_design_strength,
     stability_parameter_alpha_b,
     bending_stability_coefficient_at_high_temp,
+    axial_compression_stability_parameter,
+    high_temperature_axial_stability_coefficient,
     steel_material_properties,
 )
 from .critical_temperature import (
@@ -53,6 +55,8 @@ __all__ = [
     'high_temperature_design_strength',
     'stability_parameter_alpha_b',
     'bending_stability_coefficient_at_high_temp',
+    'axial_compression_stability_parameter',
+    'high_temperature_axial_stability_coefficient',
     'steel_material_properties',
     'critical_temperature_by_strength_ratio',
     'axial_compression_critical_temperature',

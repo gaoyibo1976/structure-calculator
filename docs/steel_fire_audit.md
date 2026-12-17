@@ -10,12 +10,13 @@
 | 模块 | 职责 |
 |---|---|
 | `config/steel_fire.py` | GB 51249 高温折减、临界温度、稳定参数的常量与数据表 |
-| `config/steel_stability.py` | GB 50017 附录C 表C.0.1 的 βb 规范系数 |
+| `config/steel_stability.py` | GB 50017 附录C βb、附录D 轴压稳定系数表 |
 | `config/appendix_d.py` | CECS 200:2006 附录D 规范表和参数查表；旧数据唯一来源 |
 | `utils/interpolation.py` | 线性插值、端点截断、最近档位选择 |
 | `modules/steel/fire/temperature.py` | 标准/高大空间空气升温、钢构件温度时程 |
 | `modules/steel/fire/heat_transfer.py` | 裸钢与保护层综合传热系数、温度变化速率、式 6.2.3 近似式 |
-| `modules/steel/fire/material.py` | 高温强度折减、高温强度、表 7.1.4 参数 αb |
+| `modules/steel/fire/material.py` | 高温强度折减（结构钢/耐火钢）、αb、表7.1.2 αc及φT |
+| `modules/steel/stability.py` | GB 50017 附录D 轴压构件常温稳定系数 |
 | `modules/steel/fire/critical_temperature.py` | 表 7.2.1、7.2.2、7.2.3 临界温度查表与插值 |
 | `modules/steel/fire/protection.py` | 式 7.2.8 轻质保护层等效热阻反算 |
 
@@ -42,6 +43,8 @@
 | 线性插值 | `linear_interpolate` | 临界温度表、αb 表统一调用 |
 | C型檩条双向弯矩 | `modules.steel.purlin.bending_moments` | `steel_bridge.purlin_moments` 与旧 `c_section_stress.calculate_bending_moments` 为同一函数对象 |
 | C型钢四角应力 | `modules.steel.purlin.c_section_corner_stresses` | 旧 `calculate_c_section_stress` 与 `steel_bridge.section_corner_stress` 均调用同一共享函数 |
+| 轴压常温稳定系数 | `modules.steel.stability.axial_compression_stability_coefficient` | `steel.core.get_stability_coefficient`、旧带空格文件中的同名函数均为同一函数对象 |
+| 轴压高温稳定系数 | `modules.steel.fire.material.high_temperature_axial_stability_coefficient` | 按GB51249式7.1.2-2计算 φT=αc·φ；旧轴压示例已改用 |
 
 以上“直接别名”关系由 `tests/test_steel/test_fire_single_source.py` 用 `assertIs` 锁定，防止后续又复制出独立函数。
 
@@ -214,7 +217,48 @@ GB 51249-2017 式 7.1.4-2 为：
 
 该公式对照了本地下载的住房城乡建设部标准 PDF 第20页（5.1.4条）原式。
 
-默认工况前后对照：
+### 3.11 轴压稳定旧示例误传参数，并把高温稳定系数算成“降低屈服强度后的常温φ”
+
+- 旧 `steel/main/轴心受压构件耐火验算.py` 曾把归一化长细比 `λn` 和强度设计值 `f`
+  传给 `get_stability_coefficient(λ,fy)`，而函数要求实际长细比 λ 与屈服强度 fy，
+  内部还会再归一化一次。旧批量测试也调用同错口径。现共享实现只接受
+  `axial_compression_stability_coefficient(lamda,fy,section_class)`，并直接导出旧别名。
+- GB 51249-2017 第7.1.2条规定火灾下轴压稳定系数为 **φT=αc·φ**，αc按表7.1.2
+  依钢材类型、温度Ts、λ√(fy/235)查取，不是令 `λn/√ηsT` 后重算常温曲线。
+  旧示例原做法已被替换；表7.1.2全部16×12个值收入 `config/steel_fire.py`，
+  由 `axial_compression_stability_parameter` 双向线性插值并严格校验。
+- 旧轴压示例改用共享φ、ηsT、αc、临界温度、保护层和温度时程函数；示例默认圆管
+  D121×8、Q235、N100kN、L0=6m、膨胀型保护设计耐火极限90min。修正后：
+  常温φ=0.3080，λ√(fy/235)=149.93，R=0.1674，R'=0.5325，Td=581.63℃；
+  90min时Ts=607.34℃，ηsT=0.4343、αc=1.0537、φT=0.3246，稳定验算不通过。
+- 旧 `steel/core` 带空格的稳定模块现仅为兼容入口，直接引用新函数对象；旧
+  `钢材稳定性测试.py` 可正常运行。
+
+### 3.12 旧截面库对 sectionproperties 的导入和物理量含义错误
+
+安装的 sectionproperties 2.1.4 中：
+
+- `Section` 位于 `sectionproperties.analysis.section`；
+- 钢截面构造器位于 `pre.library.steel_sections`；
+- **`get_As()` 返回剪切面积，不是截面静矩 Sx/Sy**；
+- **`get_zp()` 返回主轴弹性截面模量，不是塑性截面模量 Zx/Zy**；
+- 塑性模量应调用 `get_s()`（`calculate_plastic_properties` 后）。
+
+旧 `steel_section_properties.py` 的旧导入路径使圆管、焊接工字钢接口在当前依赖下
+全部报“需要 sectionproperties”。修复兼容导入后还发现 `Sx/Sy` 实际返回剪切面积
+（圆管约1429 vs 正确51161 mm³）、`Zx/Zy` 实为弹性模量。现：
+
+- 导入先试2.1.x路径，失败回退旧顶层路径；
+- 圆管和双轴对称焊接H形钢的塑性模量取 `get_s()`；
+- 半截面对形心轴的静矩用解析式：圆环 `Sx=Sy=(D³−d³)/12`；焊接H形
+  `Sx=b·tf(h−tf)/2 + tw(h−2tf)²/8`、`Sy=tf·b²/4+tw²(h−2tf)/8`；
+- 自动测试用解析值对照圆管/工字钢；旧轴压耐火示例已完整运行。
+
+**尚未修正的相关问题**：`inward_lipped_channel.py` 仍把 `get_As()` 当作 Sx/Sy 返回，
+`perforated_inward_lipped_channel.py` 同类接口也可能受影响；这两处需要下一轮单独
+处理。当前钢梁防火主程序使用 `welded_h_section` 的解析 Sx，不依赖上述错误返回值。
+
+### 3.13 默认工况前后对照
 
 | 项目 | 重构前 | 重构后 |
 |---|---:|---:|
@@ -245,11 +289,12 @@ python steel\beam_fire\selftest.py
 python steel\purlin_fire\validate.py
 ```
 
-新增93项测试，覆盖：标准/烃类曲线基准值、高大空间时间与距离衰减、裸钢 GB 表10、保护层
+新增108项测试，覆盖：标准/烃类曲线基准值、高大空间时间与距离衰减、裸钢 GB 表10、保护层
 四类 α、非轻质蓄热项、αb 插值、式7.1.4-2两分支及上限、钢梁三类侧向约束的集成回归、
 βb无支承/单中点支承/多等距支承的规范表值、非等间距与人工βb处理、
 截面形状系数默认/精确周长/人工优先、常温稳定适用性、檩条多拉条数弯矩及四角应力、
 耐火钢5.1.4两段式及钢梁验算贯通、
+GB50017附录D稳定系数与表值对照、GB51249表7.1.2 αc插值/φT、新旧截面接口与静矩塑性模量、
 强度折减分段和边界、三个临界温度表及双线性插值、式7.2.8反算、异常输入、
 旧入口兼容及“唯一函数”身份关系。
 
@@ -257,7 +302,10 @@ python steel\purlin_fire\validate.py
 
 - 表 7.2.2/7.2.3 部分 OCR 原表存在识别噪声；本轮沿用库内既有数值并集中在配置层，
   已用测试锁定，仍需后续拿正式规范原表独立逐格复核。
+- 已确认 `inward_lipped_channel.py`/`perforated_inward_lipped_channel.py` 的 Sx/Sy
+  误用 sectionproperties 的剪切面积接口，尚未修正；其净截面静矩同样需复核。
+- 旧 `steel/test/轴心受压构件耐火验算批量测试.py` 仍引用已删除模块并保留旧高温算法，
+  不应作为正式验算；后续需停用或改为调用新共享函数。
 - C 型钢截面快速路径与完整路径、H 型钢 φb/塑性发展系数/荷载组合、节点刚度、
-  稳定系数、材料参数表等尚未全部迁入新包，也未完成逐项独立校核。
-- `steel/main/轴心受压构件耐火验算.py` 仍有无效导入，部分旧探索脚本未纳入测试。
+  材料参数表等尚未全部迁入新包，也未完成逐项独立校核。
 - 目标目录中的 `data_io`、`entrypoints` 迁移与打包验证尚未进行。

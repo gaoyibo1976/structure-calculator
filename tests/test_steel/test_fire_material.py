@@ -7,6 +7,8 @@ from structure_calc.modules.steel.fire.material import (
     high_temperature_design_strength,
     stability_parameter_alpha_b,
     bending_stability_coefficient_at_high_temp,
+    axial_compression_stability_parameter,
+    high_temperature_axial_stability_coefficient,
 )
 
 
@@ -144,6 +146,57 @@ class HighTemperatureBendingStabilityCoefficientTest(unittest.TestCase):
                                (float('nan'), 0.5), (1, float('inf'))):
             with self.assertRaises(ValueError):
                 bending_stability_coefficient_at_high_temp(alpha_b, phi_b)
+
+
+class HighTemperatureAxialStabilityTest(unittest.TestCase):
+
+    def test_table_712_reference_values(self):
+        self.assertEqual(axial_compression_stability_parameter(20, 100, 'structural'), 1.0)
+        self.assertEqual(axial_compression_stability_parameter(50, 250, 'fire_resistant'), 1.0)
+        self.assertEqual(axial_compression_stability_parameter(100, 10, 'structural'), 0.998)
+        self.assertEqual(axial_compression_stability_parameter(800, 250, 'structural'), 1.0)
+        self.assertEqual(axial_compression_stability_parameter(550, 150, 'fire_resistant'), 1.073)
+        self.assertEqual(axial_compression_stability_parameter(800, 250, 'fire_resistant'), 2.149)
+
+    def test_double_linear_interpolation(self):
+        # T=100，λ√档位10→0.998、50→0.995，中点30为0.9965。
+        self.assertAlmostEqual(
+            axial_compression_stability_parameter(100, 30, 'structural'), 0.9965, places=12
+        )
+        # T=125在100与150正中，λ档100列：结构钢(.988+.979)/2=.9835。
+        self.assertAlmostEqual(
+            axial_compression_stability_parameter(125, 100, 'structural'), 0.9835, places=12
+        )
+        # 耐火钢 T=575在550、600中点，λ档150： (1.073+1.136)/2=1.1045。
+        self.assertAlmostEqual(
+            axial_compression_stability_parameter(575, 150, 'fire_resistant'), 1.1045, places=12
+        )
+
+    def test_clamping_and_high_temperature_coefficient(self):
+        self.assertEqual(axial_compression_stability_parameter(80, 5, 'structural'),
+                         axial_compression_stability_parameter(80, 10, 'structural'))
+        self.assertEqual(axial_compression_stability_parameter(80, 500, 'structural'),
+                         axial_compression_stability_parameter(80, 250, 'structural'))
+        self.assertEqual(axial_compression_stability_parameter(900, 100, 'structural'),
+                         axial_compression_stability_parameter(800, 100, 'structural'))
+        self.assertAlmostEqual(
+            high_temperature_axial_stability_coefficient(550, 150, 0.5, 'fire_resistant'),
+            0.5 * 1.073, places=12
+        )
+        self.assertAlmostEqual(
+            high_temperature_axial_stability_coefficient(600, 100, 0.8, 'structural'),
+            0.8 * 1.050, places=12
+        )
+
+    def test_invalid_axial_parameters(self):
+        for args in ((500, 0), (500, -1), (float('nan'), 100), (500, float('inf'))):
+            with self.assertRaises(ValueError):
+                axial_compression_stability_parameter(*args)
+        with self.assertRaises(ValueError):
+            axial_compression_stability_parameter(500, 100, 'invalid')
+        for phi in (0, -0.1, 1.01, float('nan')):
+            with self.assertRaises(ValueError):
+                high_temperature_axial_stability_coefficient(500, 100, phi)
 
 
 if __name__ == '__main__':
