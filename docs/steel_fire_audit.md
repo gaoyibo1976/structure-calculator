@@ -11,6 +11,7 @@
 |---|---|
 | `config/steel_fire.py` | GB 51249 高温折减、临界温度、稳定参数的常量与数据表 |
 | `config/steel_stability.py` | GB 50017 附录C βb、附录D 轴压稳定系数表 |
+| `config/steel_material.py` | GB 50017 表4.4.1 钢材强度指标及厚度分档数据 |
 | `config/appendix_d.py` | CECS 200:2006 附录D 规范表和参数查表；旧数据唯一来源 |
 | `utils/interpolation.py` | 线性插值、端点截断、最近档位选择 |
 | `modules/steel/fire/temperature.py` | 标准/高大空间空气升温、钢构件温度时程 |
@@ -19,6 +20,7 @@
 | `modules/steel/stability.py` | GB 50017 附录D 轴压构件常温稳定系数 |
 | `modules/steel/section_geometry.py` | 由 shapely 实际截面几何积分半截面对形心轴的静矩 |
 | `modules/steel/joints.py` | GB 50017 附录H 无加劲圆管/矩管节点刚度及刚性判别 |
+| `modules/steel/material_properties.py` | 钢材常温设计指标查询、厚度分档及输入校验 |
 | `modules/steel/fire/critical_temperature.py` | 表 7.2.1、7.2.2、7.2.3 临界温度查表与插值 |
 | `modules/steel/fire/protection.py` | 式 7.2.8 轻质保护层等效热阻反算 |
 
@@ -48,6 +50,7 @@
 | 轴压常温稳定系数 | `modules.steel.stability.axial_compression_stability_coefficient` | `steel.core.get_stability_coefficient`、旧带空格文件中的同名函数均为同一函数对象 |
 | 轴压高温稳定系数 | `modules.steel.fire.material.high_temperature_axial_stability_coefficient` | 按GB51249式7.1.2-2计算 φT=αc·φ；旧轴压示例已改用 |
 | 圆管/矩管节点刚度 | `modules.steel.joints` 的圆形T、圆形X、矩形T函数 | 旧 `steel.core.joint_stiffness` 全部旧名称直接别名或薄包装 |
+| 钢材常温材性 | `modules.steel.material_properties.get_steel_material_properties` | `steel.core.steel_material_properties`、防火 `steel_material_properties` 薄包装均调用它 |
 
 以上“直接别名”关系由 `tests/test_steel/test_fire_single_source.py` 用 `assertIs` 锁定，防止后续又复制出独立函数。
 
@@ -325,6 +328,23 @@ GB 51249-2017 式 7.1.4-2 为：
 旧函数名全部保留为别名或薄包装，`test_joint_stiffness_auto.py` 可正常运行。
 新返回字典同时给出规范名 `K_nX/K_mX/K_moX` 与旧键 `K_ix/K_mx/K_mox`（值相同）。
 
+### 3.17 钢材表 Q420 厚板屈服强度录入错误
+
+对照从规范网站下载的 GB50017-2017 表4.4.1 原图逐档复核。旧材料表
+`Q420 >63~100mm` 写为 `fy=400`，规范原值为 **360 MPa**；同一行
+`f=305、fv=175、fce=440、fu=520` 均正确。旧值导致该档屈服强度（400）
+反而高于较薄档>40~63mm（380），明显不符合随厚度增加强度降低的规律。
+这不影响Q420该档的抗拉/抗压/抗弯设计强度f，但影响用fy计算的正则化长细比、
+常温稳定系数和高温稳定参数。例如λ=100时，b类φ由误用fy=400的0.38535
+更正为0.41740；λ√(fy/235)由130.47改为123.77。
+
+全部材料数据已迁至 `structure_calc/config/steel_material.py`，查询逻辑迁至
+`structure_calc/modules/steel/material_properties.py`。测试逐行覆盖官方表内
+Q235/Q345/Q390/Q420/Q460的所有厚度档及边界；旧模块与防火材料封装均委托共享实现。
+Q355不在2017版表4.4.1的印刷行中，是现行牌号扩展；保留既有数据并单独验证单调性，
+不把它宣称为原表逐行核对结果。同时新增正厚度、有限数值、牌号合法性和超过100mm
+时拒绝取用强度指标的校验。
+
 ## 4. 保留的兼容行为
 
 - `steel/purlin_fire/steel_bridge.py` 保留旧名称及檩条截面/内力/应力适配逻辑，
@@ -346,7 +366,7 @@ python steel\beam_fire\selftest.py
 python steel\purlin_fire\validate.py
 ```
 
-新增127项测试，覆盖：标准/烃类曲线基准值、高大空间时间与距离衰减、裸钢 GB 表10、保护层
+新增133项测试，覆盖：标准/烃类曲线基准值、高大空间时间与距离衰减、裸钢 GB 表10、保护层
 四类 α、非轻质蓄热项、αb 插值、式7.1.4-2两分支及上限、钢梁三类侧向约束的集成回归、
 βb无支承/单中点支承/多等距支承的规范表值、非等间距与人工βb处理、
 截面形状系数默认/精确周长/人工优先、常温稳定适用性、檩条多拉条数弯矩及四角应力、
@@ -354,6 +374,7 @@ python steel\purlin_fire\validate.py
 GB50017附录D稳定系数与表值对照、GB51249表7.1.2 αc插值/φT、新旧截面接口与静矩塑性模量、
 C型钢及带孔C型钢的静矩/塑性模量语义与几何值、
 GB50017附录H圆管T/X、矩形管T节点刚度公式及刚接/半刚接阈值、
+GB50017表4.4.1钢材强度指标逐行及Q420厚板校核、
 强度折减分段和边界、三个临界温度表及双线性插值、式7.2.8反算、异常输入、
 旧入口兼容及“唯一函数”身份关系。
 
@@ -364,5 +385,5 @@ GB50017附录H圆管T/X、矩形管T节点刚度公式及刚接/半刚接阈值�
 - 旧 `steel/test/轴心受压构件耐火验算批量测试.py` 已在第7轮停用旧算法，仅保留
   迁移指引；其原“温度超临界但强度通过”的实验结论不再具有效性。
 - C 型钢截面快速路径与完整路径、H 型钢 φb/塑性发展系数/荷载组合、
-  材料参数表、冷弯板件稳定函数等尚未全部迁入新包，也未完成逐项独立校核。
+  冷弯板件稳定函数等尚未全部迁入新包，也未完成逐项独立校核。
 - 目标目录中的 `data_io`、`entrypoints` 迁移与打包验证尚未进行。

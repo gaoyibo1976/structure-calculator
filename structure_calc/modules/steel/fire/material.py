@@ -15,6 +15,7 @@ from structure_calc.config.steel_fire import (
     STRENGTH_POLYNOMIAL_END,
 )
 from structure_calc.utils.interpolation import linear_interpolate
+from structure_calc.modules.steel.material_properties import get_steel_material_properties
 
 
 def strength_reduction_factor(Ts, steel_type='structural'):
@@ -122,7 +123,5 @@ def high_temperature_axial_stability_coefficient(Ts, reduced_slenderness, phi,
 
 
 def steel_material_properties(grade, thickness=2.5):
-    """取得常温钢材材性；具体规范数据仍由既有 steel_material_properties 管理。"""
-    from steel.core.steel_material_properties import get_steel_material_properties
-
+    """取得常温钢材材性；统一委托共享材料模块，保留本函数默认厚度2.5mm。"""
     return get_steel_material_properties(grade, thickness)
