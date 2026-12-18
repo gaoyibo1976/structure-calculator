@@ -81,11 +81,13 @@ def build_meta():
             {'value': 'three', 'label': '三面受火（上翼缘与屋面围护接触，不参与受火）'},
             {'value': 'four', 'label': '四面受火（全截面暴露）'},
         ],
+        'contour_formulas': bc.CONTOUR_FORMULAS,
+        'box_formulas': bc.BOX_FORMULAS,
         'fv_modes': [
-            {'value': 'three', 'label': '三面受火 (2h+3b-2tf)/A'},
-            {'value': 'four', 'label': '四面受火 (2h+4b-2tf)/A'},
-            {'value': 'exact', 'label': '精确暴露周长/A'},
-            {'value': 'box', 'label': '盒式包覆 2(h+b)/A'},
+            {'value': 'three', 'label': '三面受火 ' + bc.CONTOUR_FORMULAS['three']},
+            {'value': 'four', 'label': '四面受火 ' + bc.CONTOUR_FORMULAS['four']},
+            {'value': 'exact', 'label': '按受火面的截面轮廓（兼容旧算例）'},
+            {'value': 'box', 'label': '盒式包覆（按受火面）'},
             {'value': 'override', 'label': '自定义 F/V 数值'},
         ],
         'lateral_modes': [
@@ -143,7 +145,7 @@ def build_case(payload):
         c['grade'] = str(p['grade'])
     c['span_m'] = _f(p.get('span_m'), 11.4)
     c['exposure'] = p.get('exposure') or 'three'
-    c['fv_mode'] = p.get('fv_mode') or 'three'
+    c['fv_mode'] = p.get('fv_mode') or c['exposure']
     if p.get('fv_override') not in (None, ''):
         c['fv_override'] = _f(p['fv_override'])
     c['epsilon'] = p.get('epsilon') or 'auto'

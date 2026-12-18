@@ -5,7 +5,9 @@
 """
 import re
 import unittest
-from unittest.mock import patch
+from unittest.mock import mock_open, patch
+
+from steel.beam_fire import main as cli
 
 from steel.beam_fire.beam_report import format_report
 from steel.beam_fire.gui_beam import build_case
@@ -90,20 +92,46 @@ class SectionBenchmark(unittest.TestCase):
         r = beam.verify_beam(case(exposure=exposure, fv_mode=mode, protection=protection))
         self.assertAlmostEqual(r['F_V'], mm * 1000 / 7808, places=8)
 
-    @unittest.expectedFailure
     def test_bf10_three(self):
         self.check_perimeter('three', 'three', 1384)
 
-    @unittest.expectedFailure
     def test_bf10_four(self):
         self.check_perimeter('four', 'four', 1584)
 
-    @unittest.expectedFailure
     def test_bf10_box_three(self):
         self.check_perimeter('three', 'box', 1000)
 
     def test_box_four(self):
         self.check_perimeter('four', 'box', 1200)
+
+    def test_reject_box_without_protection(self):
+        for protection in (None, {'kind': 'none'}):
+            with self.subTest(protection=protection), self.assertRaisesRegex(ValueError, '盒式'):
+                beam.verify_beam(case(fv_mode='box', protection=protection))
+
+    def test_protected_section_and_report(self):
+        # H500×250×10×16，净腹板高468，截面积12680 mm²。
+        for exp, mode, perimeter, formula in [
+                ('three', 'three', 1730, '(2h+3b-2tw)/A'),
+                ('four', 'four', 1980, '(2h+4b-2tw)/A'),
+                ('three', 'box', 1250, '(2h+b)/A'),
+                ('four', 'box', 1500, '2(h+b)/A')]:
+            with self.subTest(exp=exp, mode=mode):
+                r = beam.verify_beam(case(section=dict(h=500, b=250, tw=10, tf=16),
+                    exposure=exp, fv_mode=mode, protection=dict(kind='non_expanding', di=.02, lam_i=.1)))
+                self.assertAlmostEqual(r['F_V'], perimeter * 1000 / 12680)
+                self.assertIn(formula, format_report(r))
+
+    def test_four_sided_partial_inputs(self):
+        self.assertEqual(build_case({'exposure': 'four'})['fv_mode'], 'four')
+        with patch('builtins.open', mock_open(read_data='{"exposure":"four"}')), patch.object(cli, 'run') as run:
+            cli.main(['case.json', '--quiet'])
+        self.assertEqual(run.call_args[0][0]['fv_mode'], 'four')
+
+    def test_manual_value_report(self):
+        r = beam.verify_beam(build_case(case(fv_mode='override', fv_override=222)))
+        self.assertEqual(r['F_V'], 222)
+        self.assertIn('采用人工指定值', format_report(r))
 
 
 class LoadBenchmark(unittest.TestCase):

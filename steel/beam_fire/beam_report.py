@@ -2,7 +2,7 @@
 """钢梁耐火验算计算书（文本）与升温曲线图。"""
 import math
 
-from steel.core.fire.beam import GAMMA_STEEL, alpha_b
+from steel.core.fire.beam import BOX_FORMULAS, CONTOUR_FORMULAS, GAMMA_STEEL, alpha_b
 from steel.core.fire.appendix_d import POWER_CN, GROWTH_CN
 
 LINE = '=' * 78
@@ -10,8 +10,6 @@ THIN = '-' * 74
 
 EXPOSURE_CN = {'three': '三面受火（上翼缘与楼板/屋面围护接触，不参与受火）',
                'four': '四面受火'}
-FV_FORMULA = {'three': '(2h+3b-2tf)/A', 'four': '(2h+4b-2tf)/A', 'box': '2(h+b)/A',
-              'exact': '按实际暴露周长/A', 'override': '人工指定'}
 FIRE_TYPE_CN = {'fiber': '纤维类火灾（ISO 834，式6.1.1-1）',
                 'hydrocarbon': '烃类火灾（式6.1.1-2）'}
 CURVE_CN = {'standard': '标准火灾', 'large_space': '高大空间火灾'}
@@ -96,12 +94,18 @@ def format_report(res):
     add('  ix = %.1f mm       iy = %.1f mm      自重 = %.3f kN/m（钢材 %.1f kN/m³）'
         % (sec['ix'], sec['iy'], sec['q_self'], GAMMA_STEEL))
     o = res['F_V_options']
-    add('  截面形状系数 F/V = %.1f m⁻¹（GB51249 术语2.1.5、条文说明表9/表11）' % res['F_V'])
-    add('    采用口径 %s：%s' % (res['F_V_mode'], FV_FORMULA.get(res['F_V_mode'], '—')))
-    add('    对照：三面受火 %.1f / 四面受火 %.1f / 精确暴露周长 %.1f / 盒式包覆 2(h+b)/A %.1f m⁻¹'
-        % (o['three'], o['four'], o['exact'], o['box']))
-    add('    注：8.2.x 对钢-混凝土组合梁要求按腹板+下翼缘的倒T形截面取 Fi/V；本构件为')
-    add('        屋面钢梁，上翼缘仅与围护接触，按表9 三面受火整截面取值。')
+    exposure = c.get('exposure', 'three')
+    mode = res['F_V_mode']
+    symbol = 'Fi/V' if res['protection'] else 'F/V'
+    add('  截面形状系数 %s = %.3f m⁻¹' % (symbol, res['F_V']))
+    if mode == 'override':
+        add('    采用人工指定值')
+    else:
+        formula = BOX_FORMULAS[exposure] if mode == 'box' else CONTOUR_FORMULAS[exposure]
+        add('    %s %s（GB51249 条文说明表%s，尺寸按 mm，结果乘 1000 换算为 m⁻¹）'
+            % ('盒式包覆' if mode == 'box' else '截面轮廓', formula, '11' if res['protection'] else '9'))
+    add('    轮廓对照：三面受火 %.3f / 四面受火 %.3f m⁻¹（tw 为腹板厚度）'
+        % (o['three'], o['four']))
     add('')
     add('四、常温下承载能力复核（基本组合，仅供参考）')
     add('  线荷载 q = %.2f×%.4f + %.2f×%.3f = %.3f kN/m，M = qL²/8 = %.2f kN·m，V = qL/2 = %.2f kN'
@@ -271,8 +275,10 @@ def format_report(res):
     add('     α = αc + εσ(Tg⁴−Ts⁴)/(Tg−Ts)，αc=25 W/(m²·℃)，每步重算。')
     add('  2. 综合辐射率按表6.2.1 取用；表列类型以混凝土楼板为对象，屋面为轻质围护时')
     add('     宜偏安全取 ε=0.7 复核（仅影响裸钢升温，有保护层时 α 与 ε 无关）。')
-    add('  3. 上翼缘不参与受火是以围护在火灾中保持完好为前提；火灾中屋面板变形、脱落')
-    add('     会使上翼缘暴露，必要时按四面受火工况（F/V=(2h+4b-2tf)/A）复核。')
+    if exposure == 'three':
+        add('  3. 三面受火以上翼缘顶面持续被遮挡为前提，遮挡可能失效时应复核四面受火工况。')
+    else:
+        add('  3. 四面受火时计入上翼缘顶面受火。')
     add('  4. 受压翼缘与屋面板/檩条牢固相连时按 GB50017 6.2.1 不计算整体稳定，')
     add('     火灾下也不执行 GB51249 7.1.4 的稳定分支；否则按附录C的侧向支承间距计算 φb，')
     add('     并注意火灾中屋面板约束作用可能减弱。')

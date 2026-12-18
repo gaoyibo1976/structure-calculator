@@ -86,6 +86,8 @@ def main(argv=None):
             case = json.load(f)
         base = json.loads(json.dumps(DEFAULT_CASE))
         _merge(base, case)
+        if 'exposure' in case and 'fv_mode' not in case:
+            base['fv_mode'] = base['exposure']
         case = base
         if not args.quiet:
             print('读取参数文件：%s' % args.case)

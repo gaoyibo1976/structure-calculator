@@ -84,7 +84,8 @@ def check_section():
         assert abs(A - s['A']) < 1e-9 and abs(Ix - s['Ix']) / Ix < 1e-12 and abs(Iy - s['Iy']) / Iy < 1e-12
         # 形状系数
         fv3, _, opts = bc.section_factor(s, 'three', 'three')
-        assert abs(fv3 - (2 * h + 3 * b - 2 * tf) / A * 1000.0) < 1e-9
+        assert abs(fv3 - (2 * h + 3 * b - 2 * tw) / A * 1000.0) < 1e-9
+        assert abs(opts['box'] - (2 * h + b) / A * 1000.0) < 1e-9
         assert opts['four'] > opts['three'] > opts['box']
 
 

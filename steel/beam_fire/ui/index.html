@@ -261,8 +261,16 @@ function fillForm(d){
   syncAll();
 }
 
-function syncAll(){ syncFv(); syncLat(); syncProt(); syncLs(); syncExpHint() }
-function syncFv(){ $('fv_override_row').hidden = ($('fv_mode').value!=='override') }
+function syncAll(){ syncLat(); syncProt(); syncLs(); syncFv() }
+function syncFv(){
+  var el=$('fv_mode'), exp=$('exposure').value;
+  if(el.value==='three'||el.value==='four') el.value=exp;
+  Array.from(el.options).forEach(function(o){
+    o.disabled=(o.value==='three'||o.value==='four') && o.value!==exp;
+  });
+  $('fv_override_row').hidden = el.value!=='override';
+  syncExpHint();
+}
 function syncLat(){
   var m=$('lat_mode').value;
   $('lat_braced').hidden = (m!=='braced');
@@ -298,9 +306,14 @@ function syncLs(){
   }
 }
 function syncExpHint(){
-  $('exp_hint').textContent = ($('exposure').value==='three')
-    ? '三面受火：上翼缘与屋面板/围护接触，不参与受火（F/V 取 (2h+3b-2tf)/A）。'
-    : '四面受火：全截面暴露（F/V 取 (2h+4b-2tf)/A）。';
+  var exp=$('exposure').value, mode=$('fv_mode').value;
+  var tip=exp==='three'?'三面受火，上翼缘顶面不受火。':'四面受火。';
+  if(mode==='override') tip+='采用自定义形状系数（m⁻¹）。';
+  else if(mode==='box') {
+    tip+='盒式包覆 Fi/V = '+META.box_formulas[exp]+'。';
+    if($('prot_kind').value==='none') tip+='请指定防火保护层。';
+  } else tip+='截面轮廓 '+META.contour_formulas[exp]+'，tw 为腹板厚度。';
+  $('exp_hint').textContent=tip;
 }
 
 function collect(){
@@ -434,10 +447,10 @@ function init(){
     fillForm(m.default);
   }).catch(function(e){showErr('加载参数失败：'+e.message)});
 
-  ['exposure'].forEach(function(id){$(id).addEventListener('change',syncExpHint)});
+  $('exposure').addEventListener('change',syncFv);
   $('fv_mode').addEventListener('change',syncFv);
   $('lat_mode').addEventListener('change',syncLat);
-  $('prot_kind').addEventListener('change',syncProt);
+  $('prot_kind').addEventListener('change',function(){syncProt();syncExpHint()});
   $('ls_on').addEventListener('change',syncLs);
   $('ls_area').addEventListener('change',syncLs);
   $('ls_height').addEventListener('change',syncLs);

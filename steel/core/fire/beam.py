@@ -96,30 +96,30 @@ def welded_h_section(h, b, tw, tf):
     }
 
 
+CONTOUR_FORMULAS = {'three': '(2h+3b-2tw)/A', 'four': '(2h+4b-2tw)/A'}
+BOX_FORMULAS = {'three': '(2h+b)/A', 'four': '2(h+b)/A'}
+
+
 def section_factor(sec, exposure='three', fv_mode=None, fv_override=None):
     """
     截面形状系数 F/V (m⁻¹)。GB 51249-2017 术语 2.1.5、条文说明表 9（裸钢）/ 表 11（保护层）。
 
-      three  上翼缘与楼板/屋面围护接触不参与受火，三面受火：
-             F/V = (2h+3b-2tf)/A                        —— 表9 / 表11 外边缘型
-      four   四面受火：F/V = (2h+4b-2tf)/A              —— 表9 / 表11 外边缘型
-      box    非外边缘型保护（防火板盒式包覆）：F/V = 2(h+b)/A —— 表11
-      exact  按无焊缝圆角的薄壁H形轮廓实际暴露周长精确计算（供对照）
+      three/four  按腹板厚度 tw 扣减轮廓周长，三面受火时不计上翼缘顶面。
+      box    表11矩形包覆，三面受火时不计顶边。
+      exact  旧参数兼容，随受火面采用相同的无圆角 H 形轮廓。
       override  人工给定数值 fv_override
     """
     if exposure not in ('three', 'four'):
         raise ValueError('受火工况仅支持 three 或 four，当前为 %r' % (exposure,))
-    h, b, tw, tf, A = sec['h'], sec['b'], sec['tw'], sec['tf'], sec['A']
+    h, b, tw, A = sec['h'], sec['b'], sec['tw'], sec['A']
     if fv_mode in (None, 'code'):
         fv_mode = 'three' if exposure == 'three' else 'four'
     opts = {
-        'three': (2 * h + 3 * b - 2 * tf) / A * 1000.0,
-        'four': (2 * h + 4 * b - 2 * tf) / A * 1000.0,
-        'box': 2 * (h + b) / A * 1000.0,
-        # 无焊缝圆角的H形截面实际暴露周长：
-        # 四面 = 2h+4b-2tw，三面（上翼缘顶面被遮挡）=2h+3b-2tw。
-        'exact': (2 * h + (3 if exposure == 'three' else 4) * b - 2 * tw) / A * 1000.0,
+        'three': (2 * h + 3 * b - 2 * tw) / A * 1000.0,
+        'four': (2 * h + 4 * b - 2 * tw) / A * 1000.0,
+        'box': (2 * h + (b if exposure == 'three' else 2 * b)) / A * 1000.0,
     }
+    opts['exact'] = opts[exposure]
     if fv_override is not None:
         value = float(fv_override)
         if not math.isfinite(value) or value <= 0:
@@ -517,6 +517,8 @@ def verify_beam(case):
     prot_cfg = c.get('protection')
     if prot_cfg in (None, '', {'kind': 'none'}):
         prot_cfg = None
+    if fv_mode == 'box' and prot_cfg is None:
+        raise ValueError('盒式包覆仅适用于有防火保护的钢梁，请指定保护层或改用截面轮廓。')
     if prot_cfg is not None and not isinstance(prot_cfg, dict):
         raise ValueError('防火保护参数格式错误')
     design_info = None

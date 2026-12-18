@@ -17,8 +17,8 @@ class BeamSectionFactorTest(unittest.TestCase):
         value4, mode4, _ = beam_core.section_factor(self.sec, 'four')
         self.assertEqual(mode3, 'three')
         self.assertEqual(mode4, 'four')
-        self.assertAlmostEqual(value3, (2 * 400 + 3 * 200 - 2 * 12) / self.A * 1000.0, places=12)
-        self.assertAlmostEqual(value4, (2 * 400 + 4 * 200 - 2 * 12) / self.A * 1000.0, places=12)
+        self.assertAlmostEqual(value3, 1384 / self.A * 1000.0, places=12)
+        self.assertAlmostEqual(value4, 1584 / self.A * 1000.0, places=12)
         self.assertIn('exact', opts)
 
     def test_exact_exposed_perimeter_for_both_exposures(self):
@@ -28,8 +28,8 @@ class BeamSectionFactorTest(unittest.TestCase):
         self.assertAlmostEqual(value3, opts['exact'], places=12)
         self.assertAlmostEqual(value3, (2 * 400 + 3 * 200 - 2 * 8) / self.A * 1000.0, places=12)
         self.assertAlmostEqual(value4, (2 * 400 + 4 * 200 - 2 * 8) / self.A * 1000.0, places=12)
-        # 表9的 -2tf 是偏保守近似；实际无圆角H形周长应扣除腹板厚度两侧。
-        self.assertGreater(value4, (2 * 400 + 4 * 200 - 2 * 12) / self.A * 1000.0)
+        self.assertEqual(value3, opts['three'])
+        self.assertEqual(value4, opts['four'])
 
     def test_override_takes_priority(self):
         value, mode, _ = beam_core.section_factor(self.sec, 'four', 'three', fv_override=220)
