@@ -492,7 +492,8 @@ def verify_beam(case):
 
     # ---- 荷载比与临界温度 ----
     sigma_s = Mf * 1e6 / (gamma_x * Wn)                 # 强度应力（火灾组合）
-    sigma_st = Mf * 1e6 / (phi_b * sec['Wx'])           # 稳定应力（火灾组合）
+    sigma_gross = Mf * 1e6 / sec['Wx']                 # 式7.1.4-1：M/W ≤ φbT·fT
+    sigma_st = Mf * 1e6 / (phi_b * sec['Wx'])          # 仅用于式7.2.3-2 的 R' 及其报告
     R = sigma_s / f
     R_prime = sigma_st / f
     Td_s = critical_temperature(R, steel_type)
@@ -572,7 +573,7 @@ def verify_beam(case):
                 phi_bT = bending_stability_coefficient_at_high_temp(
                     alpha_b(Ts, steel_type), phi_b_raw
                 )
-                if sigma_st > phi_bT * fT:
+                if sigma_gross > phi_bT * fT:
                     if t_stab is None:
                         t_stab = t
                     stab_ok.append(False)
