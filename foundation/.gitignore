@@ -1,0 +1,4 @@
+/incoming/*
+!/incoming/README.md
+/output/
+/.cache/
