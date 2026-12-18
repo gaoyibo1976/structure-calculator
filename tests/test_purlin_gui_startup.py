@@ -98,6 +98,32 @@ class RunningGuiStartupTest(unittest.TestCase):
         self.assertTrue(result.get('report'))
         self.assertTrue(str(result.get('chart', '')).startswith('data:image/png;base64,'))
 
+    def test_section_factor_switch_after_warmup(self):
+        # PF-01：同一服务和同一截面，比较正反两种切换顺序下的两条曲线。
+        def calculate(mode, value):
+            case = dict(self.meta['default'], fv_mode=mode, fv_override=value,
+                        protection={'kind': 'expanding', 'Ri': 0.20})
+            req = urllib.request.Request(self.base + '/api/calc',
+                                         data=json.dumps(case).encode('utf-8'),
+                                         headers={'Content-Type': 'application/json'})
+            with urllib.request.urlopen(req, timeout=90) as response:
+                data = json.load(response)
+            self.assertTrue(data['ok'])
+            result = data['summary']
+            self.assertEqual(result['F_V_mode'], mode)
+            self.assertIn('F/V = %.2f' % result['F_V'], data['report'])
+            return result
+
+        contour = calculate('code4', None)
+        manual = calculate('override', 200)
+        self.assertEqual(calculate('override', 350)['F_V'], 350)
+        self.assertEqual(contour, calculate('code4', None))
+        self.assertEqual(manual, calculate('override', 200))
+        self.assertAlmostEqual(contour['F_V'], 841.3635, places=3)
+        self.assertEqual(manual['F_V'], 200)
+        self.assertFalse(contour['standard']['pass'])
+        self.assertTrue(manual['standard']['pass'])
+
     def test_service_stays_running_until_closed(self):
         # 正常启动提示的可读性在 tearDownClass 关闭进程后检查。
         self.assertIsNone(self.proc.poll(), '界面服务在测试过程中不应提前退出')

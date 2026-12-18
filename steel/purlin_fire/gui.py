@@ -84,7 +84,10 @@ def _import_matches(case):
 
 def _default_case():
     """默认算例（延迟导入，避免为了一个 dict 拖入整个计算内核）。"""
-    from main import DEFAULT_CASE
+    if __package__:
+        from .main import DEFAULT_CASE
+    else:  # 直接执行 gui.py
+        from main import DEFAULT_CASE
     return DEFAULT_CASE
 
 
@@ -261,8 +264,10 @@ def build_case(payload):
 
     # F/V 口径
     if case['fv_mode'] == 'override':
+        if isinstance(case.get('fv_override'), bool):
+            raise ValueError('自定义 F/V 必须给出大于 0 的数值 (m⁻¹)')
         case['fv_override'] = _num(case, 'fv_override')
-        if case['fv_override'] is None or case['fv_override'] <= 0:
+        if case['fv_override'] is None or not 0 < case['fv_override'] < float('inf'):
             raise ValueError('自定义 F/V 必须给出大于 0 的数值 (m⁻¹)')
     else:
         if case['fv_mode'] not in ('code4', 'code4_plain', 'code3', 'box',

@@ -6,8 +6,10 @@
 steel.core.fire；本文件只保留旧名称、钢材路径定位，
 以及 C 型钢截面/内力/应力的既有适配逻辑，不再保留第二套防火公式。
 """
+import math
 import os
 import sys
+from functools import lru_cache
 
 # Windows 控制台默认 GBK，而计算书/报告含 ²、⁻¹、℃、ε 等字符。
 try:
@@ -88,9 +90,6 @@ def steel_material(grade, thickness=2.5):
 
 # ================= 截面与檩条内力 =================
 # ---------- 截面特性快速路径 ----------
-_SECTION_CACHE = {}
-
-
 def _section_fast(h, b, a, t, r_out):
     """
     只求毛截面几何特性（A / Ix / Iy / Wx / Wy），跳过翘曲求解。
@@ -120,6 +119,12 @@ def _section_fast(h, b, a, t, r_out):
     return {'A': sec.get_area(), 'xc': xc, 'yc': yc,
             'Ix': Ix, 'Iy': Iy,
             'Wx1': Wx1, 'Wx2': Wx2, 'Wy1': Wy1, 'Wy2': Wy2}
+
+
+@lru_cache(maxsize=64)
+def _cached_geometry(h, b, a, t, r_out):
+    """只缓存标量几何特性。调用方复制后再对外返回。"""
+    return _section_fast(h, b, a, t, r_out)
 
 
 def purlin_section(h, b, a, t, r_out=None, fv_mode='code4', fv_override=None,
@@ -191,16 +196,13 @@ def purlin_section(h, b, a, t, r_out=None, fv_mode='code4', fv_override=None,
     else:
         r_out = float(r_out)
 
-    key = (float(h), float(b), float(a), float(t), r_out, bool(warping))
-    if key in _SECTION_CACHE:
-        return dict(_SECTION_CACHE[key])
-
     if warping:
+        # 完整求解返回可变的几何体和 Section 对象，不跨请求共享。
         from steel.core.inward_lipped_channel import inward_lipped_channel_section
         p = inward_lipped_channel_section(h=h, b=b, a=a, t=t, r_out=r_out)
         It, Iw, q_line = p['It'], p['Iw'], p['q']
     else:
-        p = _section_fast(h, b, a, t, r_out)
+        p = _cached_geometry(h, b, a, t, r_out).copy()
         It = Iw = None
         q_line = p['A'] * RHO_S / 1e6        # 线密度 kg/m，与用户库同式
     A = p['A']
@@ -214,13 +216,18 @@ def purlin_section(h, b, a, t, r_out=None, fv_mode='code4', fv_override=None,
         'lib':         (2 * h + 2 * b + 2 * a) / A * 1000.0,
     }
     if fv_override is not None:
-        F_V = float(fv_override)
+        try:
+            F_V = float(fv_override)
+        except (TypeError, ValueError, OverflowError):
+            raise ValueError('自定义 F/V 必须是大于 0 的有限数值 (m⁻¹)') from None
+        if isinstance(fv_override, bool) or not math.isfinite(F_V) or F_V <= 0:
+            raise ValueError('自定义 F/V 必须是大于 0 的有限数值 (m⁻¹)')
     elif fv_mode in fv_options:
         F_V = fv_options[fv_mode]
     else:
         raise ValueError('fv_mode 无效: %r，可选 %s' % (fv_mode, list(fv_options)))
 
-    out = {
+    return {
         'A': A, 'Ix': p['Ix'], 'Iy': p['Iy'],
         'Wx1': p['Wx1'], 'Wx2': p['Wx2'],
         'Wy1': p['Wy1'], 'Wy2': p['Wy2'],
@@ -235,10 +242,6 @@ def purlin_section(h, b, a, t, r_out=None, fv_mode='code4', fv_override=None,
         'r_out': r_out, 'r_ratio': r_out / t if t else r_ratio,
         'raw': p,
     }
-    if len(_SECTION_CACHE) > 64:
-        _SECTION_CACHE.clear()
-    _SECTION_CACHE[key] = out
-    return dict(out)
 
 
 # 旧名称指向共享库中的同一个函数对象，拉条数统一支持任意非负整数。
