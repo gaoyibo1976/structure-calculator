@@ -5,6 +5,7 @@ from collections.abc import Iterable
 
 from foundation.core.models import METHOD
 from foundation.core.interaction import Envelope, PROCESSES
+from foundation.core.checks import CalculationOptions, LoadCase, check_load as _check_load
 from foundation.core.units import to_n
 from foundation.core.section import solve_section
 from .catalog import MissingBasis, load_catalog
@@ -99,3 +100,34 @@ def capacity_at_n(inputs_path: Path, key: str, process: str, n_kn: float) -> dic
 def interaction_curve(inputs_path: Path, key: str, process: str, steps: int = 64) -> dict:
     """G2.1 分段候选点与平台，单位 kN、kN·m。缺文件抛 FileNotFoundError。"""
     return _interaction(inputs_path, key, process, steps=steps, n_kn=None)
+
+
+def _check_failure(key: str, status: str, reason: str, process: str = "") -> dict:
+    return {"key": key, "method": METHOD, "mode": "atlas", "process": process, "environment": None,
+            "status": status, "conclusion": "UNDETERMINED", "checks": [],
+            "missing": [], "diagnostics": {}, "warnings": [], "reason": reason}
+
+
+def check_load(inputs_path: Path, key: str, options: CalculationOptions, *,
+               design: LoadCase | None = None, standard: LoadCase | None = None,
+               quasi_permanent: LoadCase | None = None) -> dict:
+    """R5 受限图集工况组合判定；返回与本模块其余入口一致的 JSON 可序列化字典。"""
+    try:
+        material, catalog = load_catalog(inputs_path)
+    except MissingBasis as exc:
+        return _check_failure(key, "UNVERIFIED", str(exc))
+    except ValueError as exc:
+        return _check_failure(key, "INVALID_INPUT", str(exc))
+    if key == "PHC400AB95":
+        result = _check_failure(key, "AMBIGUOUS", "请指定配筋变体")
+        result["candidates"] = list(catalog)
+        return result
+    if not isinstance(key, str) or key not in catalog:
+        return _check_failure(key, "INVALID_INPUT", "未找到配筋键")
+    try:
+        return _check_load(catalog[key], material, options, design=design,
+                           standard=standard, quasi_permanent=quasi_permanent)
+    except (TypeError, ValueError) as exc:
+        return _check_failure(key, "INVALID_INPUT", str(exc), getattr(options, "process", ""))
+    except ArithmeticError as exc:
+        return _check_failure(key, "NON_CONVERGED", str(exc), getattr(options, "process", ""))
