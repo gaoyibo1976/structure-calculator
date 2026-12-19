@@ -3,7 +3,8 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from foundation.core.models import METHOD, SIGNED, Material, PileSpec
+from foundation.core.models import METHOD, Material, PileSpec
+from foundation.core.phc_full import G4_SIGNED
 
 
 class MissingBasis(ValueError):
@@ -47,7 +48,7 @@ def load_catalog(path: Path) -> tuple[Material, dict[str, PileSpec]]:
         if material.get(name) in (None, ""):
             raise MissingBasis(f"缺少 {name}")
     _verify(material, asdict(Material()))
-    allowed = {p.key: p for p in SIGNED}
+    allowed = {p.key: p for p in G4_SIGNED}
     result = {}
     for row in piles:
         if not isinstance(row, dict) or type(row.get("bars")) is not int:

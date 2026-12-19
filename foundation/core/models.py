@@ -1,4 +1,4 @@
-"""G1.1 唯一签发的材料和配筋范围。"""
+"""G1.1 材料、G3 两候选与 G4 全库签发的配筋范围。"""
 from dataclasses import dataclass
 
 METHOD = "PHC-23G409-R1"
@@ -43,3 +43,7 @@ class PileSpec:
 
 
 SIGNED = (PileSpec(7, "10.7", 90), PileSpec(10, "9.0", 64))
+
+# 23G409 第 24～28 页 PHC 表的公称单根钢筋面积，mm²（D01 notes 第 115 行核对 NT）。
+# 不得由直径的外接圆面积反推；G4 全库装载与面积一致性校验共用。
+NOMINAL_BAR_AREA_MM2 = {"7.1": 40, "9.0": 64, "10.7": 90, "12.6": 125, "14.0": 154}

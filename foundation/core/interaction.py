@@ -3,9 +3,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from math import cos, isfinite, pi, sin
 
-from .models import Material, PileSpec, SIGNED
+from .models import Material, PileSpec
 from .section import solve_section
 from .units import to_kn, to_knm, to_n
+from .phc_full import G4_SIGNED
 
 PROCESSES = ("hammer", "side_press", "top_press")
 
@@ -63,7 +64,7 @@ class Envelope:
     @classmethod
     def build(cls, pile: PileSpec, material: Material, process: str) -> "Envelope":
         """图集模式，不允许修改压屈、二阶系数或借用其他桩型。"""
-        if process not in PROCESSES or pile not in SIGNED or material != Material():
+        if process not in PROCESSES or pile not in G4_SIGNED or material != Material():
             raise ValueError("工艺或截面不在签发范围")
         v = solve_section(pile, material)
         concrete = material.alpha_1 * material.fc_mpa * v["area_mm2"]
@@ -75,8 +76,12 @@ class Envelope:
         model = cls(pile.key, process, concrete + steel, initial, tension,
                     concrete * radius + steel * v["rp_mm"], tension * v["rp_mm"],
                     max(pile.d_mm / 30, 20), -v["nt_kn"], v[cap], v["mr_knm"])
-        if not (tension > 0 and model.slope_n > 0 and
-                0 <= model.alpha(model.lower_kn) < model.alpha(model.axial_cap_kn) <= 1):
+        # Q15 的 alpha 几何域为 [0,1]。当 NR 对应 alpha>1（高配筋 C 型顶压）时，
+        # 轴压上限先与 alpha<=1 求交，再由外矩非负性截断；不得把 alpha>1 当曲线外推。
+        if not (tension > 0 and model.slope_n > 0
+                and 0 <= model.alpha(model.lower_kn) < 1
+                and model.axial_cap_kn > model.lower_kn
+                and model.force(1) > to_n(model.lower_kn)):
             raise ArithmeticError("截面参数或单调域异常")
         if abs(model.external(0) - model.pure_knm) > 1e-9 + 1e-10 * model.pure_knm:
             raise ArithmeticError("零轴力与独立纯弯式不符")
@@ -112,14 +117,16 @@ class Envelope:
 
     def bounds(self) -> tuple[Root, Root, str]:
         """受拉段递增，受压段严格凹。定位峰值和下降段零点或轴压平台。"""
-        if self.gradient(0) <= 0 or self.gradient(self.axial_cap_kn) >= 0:
-            raise ArithmeticError("超出双样本已验证峰值区间")
-        peak = _root(self.gradient, 0, self.axial_cap_kn)
+        # 轴压表值可能对应 alpha>1；实际包络只能搜索到 alpha=1 的物理端点。
+        search_cap = min(self.axial_cap_kn, to_kn(self.force(1)))
+        if self.gradient(0) <= 0 or self.gradient(search_cap) >= 0:
+            raise ArithmeticError("峰值不在单调域内")
+        peak = _root(self.gradient, 0, search_cap)
         if abs(peak.residual) > 1e-10:
             raise ArithmeticError("峰值斜率未收敛")
-        if self.external(self.axial_cap_kn) >= 0:
-            return peak, Root(self.axial_cap_kn, 0, 0, 0), "AXIAL_CAP"
-        end = _root(self.external, peak.n_kn, self.axial_cap_kn)
+        if self.external(search_cap) >= 0:
+            return peak, Root(search_cap, 0, 0, 0), "AXIAL_CAP"
+        end = _root(self.external, peak.n_kn, search_cap)
         if abs(end.residual) > 1e-9:
             raise ArithmeticError("外矩零点未收敛")
         return peak, end, "ZERO_MOMENT"

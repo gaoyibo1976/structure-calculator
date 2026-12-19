@@ -65,7 +65,7 @@ def _interaction(path: Path, key: str, process: str, *, steps: int | None,
         peak, end, kind = model.bounds()
         result = dict(key=key, process=process, method=METHOD, status="OK",
                       warnings=[material.release_basis, "ATLAS_ONLY", "P0_LOSS_ASSUMPTION",
-                                "G3_PENDING", "NO_BUCKLING"],
+                                "G4_LIMITED_CANDIDATE", "NO_BUCKLING"],
                       eta=1.0, compression_ea_mm=model.ea_mm, moment_basis="external",
                       axial_cap_kn=model.axial_cap_kn, lower_kn=model.lower_kn,
                       upper_kn=end.n_kn, upper_control=kind)

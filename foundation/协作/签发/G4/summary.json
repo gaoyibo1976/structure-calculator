@@ -1,0 +1,149 @@
+{
+  "inputs": {
+    "keys": 69,
+    "pile_types": 47,
+    "rejected": 0,
+    "issues": 0,
+    "reference_rows": 69,
+    "signed_g4": 69,
+    "signed_g3_is_subset": true
+  },
+  "table": {
+    "solve_status": {
+      "OK": 69
+    },
+    "cell_status": {
+      "MATCH": 621
+    },
+    "max_abs_delta": {
+      "sigma_pc_mpa": 0.004998515317183205,
+      "mr_knm": 0.49314974069852724,
+      "mcr1_knm": 0.48841490054546455,
+      "mcr2_knm": 0.4998127855024883,
+      "nt_kn": 0.5,
+      "ncr1_kn": 0.49817009536627666,
+      "ncr2_kn": 0.49518099224405887,
+      "nr_side_hammer_kn": 0.4752274279840094,
+      "nr_top_kn": 0.37821164472006785
+    }
+  },
+  "curves": {
+    "processes": 3,
+    "total": 207,
+    "ok": 207,
+    "points": 27117,
+    "max_abs_residual_n": 3.725290298461914e-09,
+    "max_alpha": 0.9529761683549397,
+    "upper_control": {
+      "hammer": {
+        "AXIAL_CAP": 65,
+        "ZERO_MOMENT": 4
+      },
+      "side_press": {
+        "AXIAL_CAP": 65,
+        "ZERO_MOMENT": 4
+      },
+      "top_press": {
+        "ZERO_MOMENT": 57,
+        "AXIAL_CAP": 12
+      }
+    },
+    "alpha_cap_over_one": 20
+  },
+  "batch": {
+    "exit_code": 0,
+    "requests_total": 69,
+    "item_status_counts": {
+      "OK": 69
+    },
+    "metric_status_counts": {
+      "MATCH": 621
+    },
+    "conservation": {
+      "requests": 69,
+      "item_groups_total": 69,
+      "item_ok": 69,
+      "item_failed": 0,
+      "item_counts_conserved": true,
+      "metric_cells_expected": 621,
+      "metric_groups_total": 621,
+      "metric_counts_conserved": true,
+      "ok": true
+    }
+  },
+  "d04": {
+    "points": 166,
+    "platform_not_compared": 29,
+    "compared": 137,
+    "within_dm_knm": 131,
+    "outside_domain": 0,
+    "exceed": [
+      {
+        "sample": "S02",
+        "key": "PHC600B130/16x12.6",
+        "n_kn": -500.85,
+        "m_read_knm": 328.22,
+        "abs_delta_knm": 12.83,
+        "dm_knm": 12.6,
+        "ratio": 1.018,
+        "segment": "tension_arc",
+        "quality": "normal"
+      },
+      {
+        "sample": "S02",
+        "key": "PHC600B130/16x12.6",
+        "n_kn": -1397.72,
+        "m_read_knm": 138.59,
+        "abs_delta_knm": 14.92,
+        "dm_knm": 12.6,
+        "ratio": 1.184,
+        "segment": "tension_arc",
+        "quality": "normal"
+      },
+      {
+        "sample": "S02",
+        "key": "PHC600B130/16x12.6",
+        "n_kn": -1550.01,
+        "m_read_knm": 101.63,
+        "abs_delta_knm": 12.792,
+        "dm_knm": 12.6,
+        "ratio": 1.015,
+        "segment": "tension_arc",
+        "quality": "normal"
+      },
+      {
+        "sample": "S03",
+        "key": "PHC1000C130/32x14.0",
+        "n_kn": -698.18,
+        "m_read_knm": 1536.8,
+        "abs_delta_knm": 15.599,
+        "dm_knm": 11.7,
+        "ratio": 1.333,
+        "segment": "tension_arc",
+        "quality": "normal"
+      },
+      {
+        "sample": "S03",
+        "key": "PHC1000C130/32x14.0",
+        "n_kn": -898.72,
+        "m_read_knm": 1475.3,
+        "abs_delta_knm": 12.285,
+        "dm_knm": 11.7,
+        "ratio": 1.05,
+        "segment": "tension_arc",
+        "quality": "normal"
+      },
+      {
+        "sample": "S03",
+        "key": "PHC1000C130/32x14.0",
+        "n_kn": -1099.25,
+        "m_read_knm": 1416.53,
+        "abs_delta_knm": 14.346,
+        "dm_knm": 11.7,
+        "ratio": 1.226,
+        "segment": "tension_arc",
+        "quality": "normal"
+      }
+    ]
+  }
+}
