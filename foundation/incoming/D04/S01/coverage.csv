@@ -1,0 +1,2 @@
+sample_id,chart_label,figure_id,pdf_page,printed_page,pile_type,diameter_mm,wall_thickness_mm,point_count,normal_count,uncertain_count,n_min_kn,n_max_kn,m_min_knm,m_max_knm,has_gap,gap_summary
+S01,PHC500AB120,1-7,30,23,AB,500,120,26,12,14,-920.5,3601.9,10.0,296.5,yes,S01-G1:S01与内侧PHC500AB100曲线并行且间距接近/小于线宽，在N≈810至-842间合并为单一暗带（暗段宽约20~28px，单线约12px），无法唯一分离S01线中心; S01-G2:弯角短段位于页面水印和4x4像素块区，且与邻线底平台靠得近，线中心只能粗定位

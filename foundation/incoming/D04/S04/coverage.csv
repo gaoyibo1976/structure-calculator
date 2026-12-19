@@ -1,0 +1,2 @@
+sample_id,chart_label,figure_id,pdf_page,printed_page,pile_type,diameter_mm,wall_thickness_mm,point_count,normal_count,uncertain_count,n_min_kn,n_max_kn,m_min_knm,m_max_knm,has_gap,gap_summary
+S04,PHC1200AB150,1-7,30,23,AB,1200,150,50,26,24,-3184.0,12436.2,20.2,2879.6,no,无不可辨留缺；水印/斜排标注/弯角区以uncertain保留

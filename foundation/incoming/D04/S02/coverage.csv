@@ -1,0 +1,2 @@
+sample_id,chart_label,figure_id,pdf_page,printed_page,pile_type,diameter_mm,wall_thickness_mm,point_count,normal_count,uncertain_count,n_min_kn,n_max_kn,m_min_knm,m_max_knm,has_gap,gap_summary
+S02,PHC600B130,1-8,31,24,B,600,130,48,31,17,-1745.2,4796.6,20.0,531.6,no,无不可辨留缺；水印/斜排标注/弯角区以uncertain保留

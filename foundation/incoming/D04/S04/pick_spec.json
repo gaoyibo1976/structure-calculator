@@ -1,0 +1,470 @@
+[
+ {
+  "segment": "top_plateau",
+  "axis": "col",
+  "at": 30,
+  "guess": 12435.0,
+  "halfwin_px": 30,
+  "quality": "normal",
+  "note": "顶平台水平段，纵切取y；平台近水平4px块量化"
+ },
+ {
+  "segment": "top_plateau",
+  "axis": "col",
+  "at": 120,
+  "guess": 12434.0,
+  "halfwin_px": 30,
+  "quality": "normal",
+  "note": "顶平台水平段，纵切取y；平台近水平4px块量化"
+ },
+ {
+  "segment": "top_plateau",
+  "axis": "col",
+  "at": 400,
+  "guess": 12413.0,
+  "halfwin_px": 30,
+  "quality": "normal",
+  "note": "顶平台水平段，纵切取y；平台近水平4px块量化"
+ },
+ {
+  "segment": "top_plateau",
+  "axis": "col",
+  "at": 500,
+  "guess": 12413.0,
+  "halfwin_px": 30,
+  "quality": "normal",
+  "note": "顶平台水平段，纵切取y；平台近水平4px块量化"
+ },
+ {
+  "segment": "top_plateau",
+  "axis": "col",
+  "at": 700,
+  "guess": 12413.0,
+  "halfwin_px": 30,
+  "quality": "normal",
+  "note": "顶平台水平段，纵切取y；平台近水平4px块量化"
+ },
+ {
+  "segment": "top_plateau_corner",
+  "axis": "col",
+  "at": 800,
+  "guess": 12405,
+  "halfwin_px": 40,
+  "quality": "uncertain",
+  "note": "顶平台末端弯角过渡，拐角处线形弯曲"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 12300,
+  "guess": 866.7,
+  "halfwin_px": 18,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 12150,
+  "guess": 935.7,
+  "halfwin_px": 18,
+  "quality": "uncertain",
+  "note": "斜排标注邻近"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 11800,
+  "guess": 1109.8,
+  "halfwin_px": 15,
+  "quality": "uncertain",
+  "note": "斜排标注邻近"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 11500,
+  "guess": 1256.4,
+  "halfwin_px": 15,
+  "quality": "uncertain",
+  "note": "斜排标注邻近"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 10850,
+  "guess": 1557.2,
+  "halfwin_px": 15,
+  "quality": "uncertain",
+  "note": "斜排标注邻近"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 10500,
+  "guess": 1703.8,
+  "halfwin_px": 15,
+  "quality": "uncertain",
+  "note": "斜排标注邻近"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 9800,
+  "guess": 1984.5,
+  "halfwin_px": 15,
+  "quality": "uncertain",
+  "note": "斜排标注邻近"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 9500,
+  "guess": 2096.2,
+  "halfwin_px": 15,
+  "quality": "uncertain",
+  "note": "斜排标注邻近"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 8800,
+  "guess": 2324.2,
+  "halfwin_px": 15,
+  "quality": "uncertain",
+  "note": "斜排标注邻近"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 8500,
+  "guess": 2422.4,
+  "halfwin_px": 15,
+  "quality": "uncertain",
+  "note": "斜排标注邻近"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 7800,
+  "guess": 2599.3,
+  "halfwin_px": 13,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 7500,
+  "guess": 2663.3,
+  "halfwin_px": 13,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 6800,
+  "guess": 2773.9,
+  "halfwin_px": 13,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 6500,
+  "guess": 2807.1,
+  "halfwin_px": 13,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 5800,
+  "guess": 2864.2,
+  "halfwin_px": 13,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 5500,
+  "guess": 2879.6,
+  "halfwin_px": 13,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": 4800,
+  "guess": 2869.6,
+  "halfwin_px": 13,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": 4500,
+  "guess": 2854.7,
+  "halfwin_px": 13,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": 3800,
+  "guess": 2788.1,
+  "halfwin_px": 13,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": 3500,
+  "guess": 2749.5,
+  "halfwin_px": 13,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": 2800,
+  "guess": 2619.2,
+  "halfwin_px": 13,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": 2500,
+  "guess": 2556.6,
+  "halfwin_px": 13,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": 1800,
+  "guess": 2379.8,
+  "halfwin_px": 13,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": 1500,
+  "guess": 2296.9,
+  "halfwin_px": 13,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": 800,
+  "guess": 2065.9,
+  "halfwin_px": 13,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": 500,
+  "guess": 1964.1,
+  "halfwin_px": 13,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": -300,
+  "guess": 1648.0,
+  "halfwin_px": 13,
+  "quality": "uncertain",
+  "note": "蓝水印区 thr105",
+  "threshold": 105
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": -500,
+  "guess": 1560.6,
+  "halfwin_px": 13,
+  "quality": "uncertain",
+  "note": "蓝水印区 thr105",
+  "threshold": 105
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": -800,
+  "guess": 1423.9,
+  "halfwin_px": 13,
+  "quality": "uncertain",
+  "note": "蓝水印区 thr105",
+  "threshold": 105
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": -1200,
+  "guess": 1230.1,
+  "halfwin_px": 13,
+  "quality": "uncertain",
+  "note": "蓝水印区 thr105",
+  "threshold": 105
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": -1500,
+  "guess": 1076.0,
+  "halfwin_px": 13,
+  "quality": "uncertain",
+  "note": "蓝水印区 thr105",
+  "threshold": 105
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": -1800,
+  "guess": 926.6,
+  "halfwin_px": 13,
+  "quality": "uncertain",
+  "note": "蓝水印区 thr105",
+  "threshold": 105
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": -2200,
+  "guess": 731.0,
+  "halfwin_px": 13,
+  "quality": "uncertain",
+  "note": "蓝水印区 thr105",
+  "threshold": 105
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": -2500,
+  "guess": 586.9,
+  "halfwin_px": 13,
+  "quality": "uncertain",
+  "note": "蓝水印区 thr105",
+  "threshold": 105
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": -2800,
+  "guess": 436.3,
+  "halfwin_px": 13,
+  "quality": "uncertain",
+  "note": "蓝水印区 thr105",
+  "threshold": 105
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": -3050,
+  "guess": 301.4,
+  "halfwin_px": 13,
+  "quality": "uncertain",
+  "note": "蓝水印区 thr105",
+  "threshold": 105
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": -3100,
+  "guess": 272.2,
+  "halfwin_px": 13,
+  "quality": "uncertain",
+  "note": "蓝水印区 thr105",
+  "threshold": 105
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": -3150,
+  "guess": 249.4,
+  "halfwin_px": 13,
+  "quality": "uncertain",
+  "note": "蓝水印区 thr105",
+  "threshold": 105
+ },
+ {
+  "segment": "bottom_plateau",
+  "axis": "col",
+  "at": 20,
+  "guess": -3185.0,
+  "halfwin_px": 26,
+  "quality": "normal",
+  "note": "底平台水平段，纵切取y；thr105",
+  "threshold": 105
+ },
+ {
+  "segment": "bottom_plateau",
+  "axis": "col",
+  "at": 60,
+  "guess": -3185.0,
+  "halfwin_px": 26,
+  "quality": "normal",
+  "note": "底平台水平段，纵切取y；thr105",
+  "threshold": 105
+ },
+ {
+  "segment": "bottom_plateau",
+  "axis": "col",
+  "at": 120,
+  "guess": -3185.0,
+  "halfwin_px": 26,
+  "quality": "normal",
+  "note": "底平台水平段，纵切取y；thr105",
+  "threshold": 105
+ },
+ {
+  "segment": "bottom_plateau",
+  "axis": "col",
+  "at": 200,
+  "guess": -3185.0,
+  "halfwin_px": 26,
+  "quality": "normal",
+  "note": "底平台水平段，纵切取y；thr105",
+  "threshold": 105
+ },
+ {
+  "segment": "bottom_plateau_corner",
+  "axis": "col",
+  "at": 260,
+  "guess": -3130.0,
+  "halfwin_px": 32,
+  "quality": "uncertain",
+  "note": "底部弯角与蓝水印叠加，thr105",
+  "threshold": 105
+ },
+ {
+  "segment": "bottom_plateau_corner",
+  "axis": "col",
+  "at": 280,
+  "guess": -3093.0,
+  "halfwin_px": 32,
+  "quality": "uncertain",
+  "note": "底部弯角与蓝水印叠加，thr105",
+  "threshold": 105
+ }
+]

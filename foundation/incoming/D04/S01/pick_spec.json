@@ -1,0 +1,239 @@
+[
+ {
+  "segment": "top_plateau",
+  "axis": "col",
+  "at": 25,
+  "guess": 3602.0,
+  "halfwin_px": 24,
+  "quality": "normal",
+  "note": "顶平台水平段，纵切取y"
+ },
+ {
+  "segment": "top_plateau",
+  "axis": "col",
+  "at": 50,
+  "guess": 3602.0,
+  "halfwin_px": 24,
+  "quality": "normal",
+  "note": "顶平台水平段，纵切取y"
+ },
+ {
+  "segment": "top_plateau_corner",
+  "axis": "col",
+  "at": 68,
+  "guess": 3578.0,
+  "halfwin_px": 28,
+  "quality": "uncertain",
+  "note": "顶平台末端弯角"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 3450,
+  "guess": 89.0,
+  "halfwin_px": 8,
+  "quality": "uncertain",
+  "note": "上弧近弯角+邻近标注"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 3300,
+  "guess": 117.0,
+  "halfwin_px": 8,
+  "quality": "uncertain",
+  "note": "邻近斜排标注"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 3150,
+  "guess": 145.8,
+  "halfwin_px": 8,
+  "quality": "uncertain",
+  "note": "邻近斜排标注"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 3000,
+  "guess": 167.9,
+  "halfwin_px": 8,
+  "quality": "uncertain",
+  "note": "邻近斜排标注"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 2850,
+  "guess": 191.5,
+  "halfwin_px": 8,
+  "quality": "uncertain",
+  "note": "邻近斜排标注"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 2700,
+  "guess": 211.5,
+  "halfwin_px": 8,
+  "quality": "uncertain",
+  "note": "邻近斜排标注"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 2550,
+  "guess": 229.2,
+  "halfwin_px": 8,
+  "quality": "uncertain",
+  "note": "邻近斜排标注"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 2400,
+  "guess": 247.3,
+  "halfwin_px": 8,
+  "quality": "uncertain",
+  "note": "邻近斜排标注"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 2250,
+  "guess": 262.3,
+  "halfwin_px": 8,
+  "quality": "uncertain",
+  "note": "邻近斜排标注"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 2100,
+  "guess": 272.7,
+  "halfwin_px": 8,
+  "quality": "uncertain",
+  "note": "邻近斜排标注"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 1950,
+  "guess": 281.6,
+  "halfwin_px": 7,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 1800,
+  "guess": 289.4,
+  "halfwin_px": 7,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 1650,
+  "guess": 294.5,
+  "halfwin_px": 7,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 1500,
+  "guess": 295.7,
+  "halfwin_px": 7,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 1350,
+  "guess": 296.5,
+  "halfwin_px": 7,
+  "quality": "normal",
+  "note": "峰区"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 1200,
+  "guess": 292.2,
+  "halfwin_px": 7,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 1050,
+  "guess": 288.1,
+  "halfwin_px": 7,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 983,
+  "guess": 283.0,
+  "halfwin_px": 7,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 915,
+  "guess": 279.4,
+  "halfwin_px": 7,
+  "quality": "normal",
+  "note": ""
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 848,
+  "guess": 275.7,
+  "halfwin_px": 7,
+  "quality": "normal",
+  "note": "该行与500AB100仍可分；其下合并"
+ },
+ {
+  "segment": "tension_arc_lower_end",
+  "axis": "row",
+  "at": -885,
+  "guess": 29.2,
+  "halfwin_px": 9,
+  "quality": "uncertain",
+  "note": "500AB100已在N≈-842终止，此段仅S01单线但位于蓝水印区 thr105",
+  "threshold": 105
+ },
+ {
+  "segment": "bottom_plateau",
+  "axis": "col",
+  "at": 10,
+  "guess": -912,
+  "halfwin_px": 14,
+  "quality": "uncertain",
+  "note": "底平台短段，蓝水印区 thr105；块量化±约4kN",
+  "threshold": 105
+ },
+ {
+  "segment": "bottom_plateau",
+  "axis": "col",
+  "at": 20,
+  "guess": -915,
+  "halfwin_px": 14,
+  "quality": "uncertain",
+  "note": "底平台短段，蓝水印区 thr105；块量化±约4kN",
+  "threshold": 105
+ }
+]

@@ -1,0 +1,51 @@
+seq,segment,axis,at_value,x_px,y_px,run_width_px,min_gray,halfwin_px,quality,note
+1,top_plateau,col,700,1783.0,518.34,8,78,30,normal,顶平台水平段，纵切取y；平台近水平4px块量化
+2,top_plateau,col,120,1097.0,518.66,8,84,30,normal,顶平台水平段，纵切取y；平台近水平4px块量化
+3,top_plateau,col,30,991.0,518.69,8,73,30,normal,顶平台水平段，纵切取y；平台近水平4px块量化
+4,top_plateau_corner,col,800,1901.0,522.14,8,44,40,uncertain,顶平台末端弯角过渡，拐角处线形弯曲
+5,top_plateau,col,500,1546.0,522.35,8,71,30,normal,顶平台水平段，纵切取y；平台近水平4px块量化
+6,top_plateau,col,400,1428.0,522.39,8,78,30,normal,顶平台水平段，纵切取y；平台近水平4px块量化
+7,upper_arc,row,12300,1979.79,543.0,32,73,18,normal,
+8,upper_arc,row,12150,2059.37,569.0,32,63,18,uncertain,斜排标注邻近
+9,upper_arc,row,11800,2271.31,631.0,23,60,15,uncertain,斜排标注邻近
+10,upper_arc,row,11500,2440.83,685.0,31,55,15,uncertain,斜排标注邻近
+11,upper_arc,row,10850,2800.07,800.0,24,67,15,uncertain,斜排标注邻近
+12,upper_arc,row,10500,2969.37,862.0,28,58,15,uncertain,斜排标注邻近
+13,upper_arc,row,9800,3305.52,987.0,20,29,15,uncertain,斜排标注邻近
+14,upper_arc,row,9500,3433.29,1040.0,20,53,15,uncertain,斜排标注邻近
+15,upper_arc,row,8800,3708.71,1165.0,18,49,15,uncertain,斜排标注邻近
+16,upper_arc,row,8500,3818.96,1218.0,16,44,15,uncertain,斜排标注邻近
+17,upper_arc,row,7800,4028.25,1342.0,16,22,13,normal,
+18,upper_arc,row,7500,4103.69,1396.0,16,62,13,normal,
+19,upper_arc,row,6800,4233.45,1520.0,12,40,13,normal,
+20,upper_arc,row,6500,4273.73,1573.0,12,28,13,normal,
+21,upper_arc,row,5800,4343.54,1698.0,8,56,13,normal,
+22,upper_arc,row,5500,4359.45,1751.0,8,64,13,normal,
+23,lower_arc,row,4800,4349.75,1876.0,12,50,13,normal,
+24,lower_arc,row,4500,4329.93,1929.0,12,39,13,normal,
+25,lower_arc,row,3800,4257.34,2053.0,12,28,13,normal,
+26,lower_arc,row,3500,4205.63,2107.0,12,30,13,normal,
+27,lower_arc,row,2800,4058.03,2231.0,13,35,13,normal,
+28,lower_arc,row,2500,3977.58,2284.0,20,48,13,normal,
+29,lower_arc,row,1800,3769.15,2409.0,20,61,13,normal,
+30,lower_arc,row,1500,3670.56,2462.0,24,66,13,normal,
+31,lower_arc,row,800,3395.78,2587.0,24,55,13,normal,
+32,lower_arc,row,500,3277.1,2640.0,20,45,13,normal,
+33,lower_arc,row,-300,2908.11,2782.0,17,56,13,uncertain,蓝水印区 thr105
+34,lower_arc,row,-500,2803.16,2818.0,16,53,13,uncertain,蓝水印区 thr105
+35,lower_arc,row,-800,2631.76,2871.0,15,59,13,uncertain,蓝水印区 thr105
+36,lower_arc,row,-1200,2413.18,2942.0,19,49,13,uncertain,蓝水印区 thr105
+37,lower_arc,row,-1500,2227.26,2995.0,16,49,13,uncertain,蓝水印区 thr105
+38,lower_arc,row,-1800,2054.06,3049.0,20,44,13,uncertain,蓝水印区 thr105
+39,lower_arc,row,-2200,1821.3,3120.0,20,54,13,uncertain,蓝水印区 thr105
+40,lower_arc,row,-2500,1645.74,3173.0,20,44,13,uncertain,蓝水印区 thr105
+41,lower_arc,row,-2800,1469.93,3226.0,27,55,13,uncertain,蓝水印区 thr105
+42,lower_arc,row,-3050,1306.52,3271.0,18,56,13,uncertain,蓝水印区 thr105
+43,bottom_plateau_corner,col,280,1286.0,3278.5,8,77,32,uncertain,底部弯角与蓝水印叠加，thr105
+44,lower_arc,row,-3100,1277.5,3280.0,20,28,13,uncertain,蓝水印区 thr105
+45,bottom_plateau_corner,col,260,1263.0,3286.55,8,76,32,uncertain,底部弯角与蓝水印叠加，thr105
+46,lower_arc,row,-3150,1249.3,3289.0,27,47,13,uncertain,蓝水印区 thr105
+47,bottom_plateau,col,20,979.0,3294.41,8,55,26,normal,底平台水平段，纵切取y；thr105
+48,bottom_plateau,col,60,1026.0,3294.42,8,52,26,normal,底平台水平段，纵切取y；thr105
+49,bottom_plateau,col,120,1097.0,3294.45,8,55,26,normal,底平台水平段，纵切取y；thr105
+50,bottom_plateau,col,200,1192.0,3294.63,8,40,26,normal,底平台水平段，纵切取y；thr105

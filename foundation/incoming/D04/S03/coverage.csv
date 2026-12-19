@@ -1,0 +1,2 @@
+sample_id,chart_label,figure_id,pdf_page,printed_page,pile_type,diameter_mm,wall_thickness_mm,point_count,normal_count,uncertain_count,n_min_kn,n_max_kn,m_min_knm,m_max_knm,has_gap,gap_summary
+S03,PHC1000C130,1-9,32,25,C,1000,130,42,33,9,-4204.7,8912.0,40.3,1935.0,no,无不可辨留缺；水印/斜排标注/弯角区以uncertain保留

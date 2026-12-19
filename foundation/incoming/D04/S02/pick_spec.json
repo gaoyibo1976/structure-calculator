@@ -1,0 +1,434 @@
+[
+ {
+  "segment": "top_plateau",
+  "axis": "col",
+  "at": 20,
+  "guess": 4789,
+  "halfwin_px": 30,
+  "quality": "normal",
+  "note": "顶平台水平段，纵切取y"
+ },
+ {
+  "segment": "top_plateau",
+  "axis": "col",
+  "at": 52,
+  "guess": 4790,
+  "halfwin_px": 30,
+  "quality": "normal",
+  "note": "顶平台水平段，纵切取y"
+ },
+ {
+  "segment": "top_plateau_corner",
+  "axis": "col",
+  "at": 80,
+  "guess": 4792,
+  "halfwin_px": 30,
+  "quality": "uncertain",
+  "note": "顶平台转入弧段拐弯附近"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 4730,
+  "guess": 98.5,
+  "halfwin_px": 16,
+  "quality": "uncertain",
+  "note": "斜排标注区上缘，取曲线暗段"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 4650,
+  "guess": 115,
+  "halfwin_px": 16,
+  "quality": "uncertain",
+  "note": "斜排标注区，取曲线暗段"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 4500,
+  "guess": 153.5,
+  "halfwin_px": 24,
+  "quality": "uncertain",
+  "note": "斜排标注区，取曲线暗段"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 4300,
+  "guess": 200,
+  "halfwin_px": 20,
+  "quality": "uncertain",
+  "note": "斜排标注区，取曲线暗段"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 4100,
+  "guess": 245,
+  "halfwin_px": 20,
+  "quality": "uncertain",
+  "note": "斜排标注区，取曲线暗段"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 3900,
+  "guess": 288,
+  "halfwin_px": 20,
+  "quality": "uncertain",
+  "note": "斜排标注区，取曲线暗段"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 3700,
+  "guess": 324,
+  "halfwin_px": 20,
+  "quality": "uncertain",
+  "note": "斜排标注区，取曲线暗段"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 3500,
+  "guess": 360,
+  "halfwin_px": 20,
+  "quality": "uncertain",
+  "note": "斜排标注区，取曲线暗段"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 3350,
+  "guess": 388,
+  "halfwin_px": 18,
+  "quality": "uncertain",
+  "note": "斜排标注区，取曲线暗段"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 3200,
+  "guess": 412.5,
+  "halfwin_px": 18,
+  "quality": "uncertain",
+  "note": "斜排标注区，取曲线暗段"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 2900,
+  "guess": 450,
+  "halfwin_px": 18,
+  "quality": "uncertain",
+  "note": "斜排标注区，取曲线暗段（避开N=3000网格线）"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 2800,
+  "guess": 462.5,
+  "halfwin_px": 18,
+  "quality": "uncertain",
+  "note": "斜排标注区下缘，取曲线暗段"
+ },
+ {
+  "segment": "upper_arc",
+  "axis": "row",
+  "at": 2600,
+  "guess": 480,
+  "halfwin_px": 18,
+  "quality": "uncertain",
+  "note": "斜排标注区下缘，取曲线暗段"
+ },
+ {
+  "segment": "peak",
+  "axis": "row",
+  "at": 2400,
+  "guess": 501,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "接近极大M处"
+ },
+ {
+  "segment": "peak",
+  "axis": "row",
+  "at": 2200,
+  "guess": 514,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "峰区"
+ },
+ {
+  "segment": "peak",
+  "axis": "row",
+  "at": 2050,
+  "guess": 522.5,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "峰区"
+ },
+ {
+  "segment": "peak",
+  "axis": "row",
+  "at": 1900,
+  "guess": 528,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "峰区"
+ },
+ {
+  "segment": "peak",
+  "axis": "row",
+  "at": 1750,
+  "guess": 531,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "峰区近极大M处"
+ },
+ {
+  "segment": "peak",
+  "axis": "row",
+  "at": 1600,
+  "guess": 531.5,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "近极大M处"
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": 1450,
+  "guess": 530,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "峰右侧下行"
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": 1300,
+  "guess": 526.5,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "下行弧"
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": 1150,
+  "guess": 521.5,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "下行弧"
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": 1100,
+  "guess": 518.2,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "下行弧（避开N=1000网格线）"
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": 850,
+  "guess": 503,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "下行弧"
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": 700,
+  "guess": 492.5,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "下行弧"
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": 550,
+  "guess": 478.5,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "下行弧"
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": 400,
+  "guess": 459,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "下行弧"
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": 250,
+  "guess": 446.5,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "下行弧"
+ },
+ {
+  "segment": "lower_arc",
+  "axis": "row",
+  "at": 100,
+  "guess": 427.5,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "接近零轴上方"
+ },
+ {
+  "segment": "tension_arc",
+  "axis": "row",
+  "at": -50,
+  "guess": 403,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "零轴下方"
+ },
+ {
+  "segment": "tension_arc",
+  "axis": "row",
+  "at": -200,
+  "guess": 382.5,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "受拉弧"
+ },
+ {
+  "segment": "tension_arc",
+  "axis": "row",
+  "at": -350,
+  "guess": 355,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "受拉弧"
+ },
+ {
+  "segment": "tension_arc",
+  "axis": "row",
+  "at": -500,
+  "guess": 323,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "受拉弧"
+ },
+ {
+  "segment": "tension_arc",
+  "axis": "row",
+  "at": -650,
+  "guess": 298,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "受拉弧"
+ },
+ {
+  "segment": "tension_arc",
+  "axis": "row",
+  "at": -800,
+  "guess": 262.5,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "受拉弧"
+ },
+ {
+  "segment": "tension_arc",
+  "axis": "row",
+  "at": -950,
+  "guess": 230.5,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "受拉弧"
+ },
+ {
+  "segment": "tension_arc",
+  "axis": "row",
+  "at": -1100,
+  "guess": 203,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "受拉弧"
+ },
+ {
+  "segment": "tension_arc",
+  "axis": "row",
+  "at": -1250,
+  "guess": 168,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "受拉弧"
+ },
+ {
+  "segment": "tension_arc",
+  "axis": "row",
+  "at": -1400,
+  "guess": 138.5,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "受拉弧"
+ },
+ {
+  "segment": "tension_arc",
+  "axis": "row",
+  "at": -1550,
+  "guess": 101.5,
+  "halfwin_px": 16,
+  "quality": "normal",
+  "note": "受拉弧近拐角"
+ },
+ {
+  "segment": "tension_arc",
+  "axis": "row",
+  "at": -1650,
+  "guess": 76,
+  "halfwin_px": 16,
+  "quality": "uncertain",
+  "note": "受拉弧接近底部弯角"
+ },
+ {
+  "segment": "bottom_plateau",
+  "axis": "col",
+  "at": 20,
+  "guess": -1745,
+  "halfwin_px": 20,
+  "quality": "normal",
+  "note": "底平台水平段，纵切取y"
+ },
+ {
+  "segment": "bottom_plateau",
+  "axis": "col",
+  "at": 40,
+  "guess": -1745,
+  "halfwin_px": 20,
+  "quality": "normal",
+  "note": "底平台水平段，纵切取y"
+ },
+ {
+  "segment": "bottom_plateau",
+  "axis": "col",
+  "at": 62,
+  "guess": -1732,
+  "halfwin_px": 20,
+  "quality": "uncertain",
+  "note": "底平台近拐角"
+ },
+ {
+  "segment": "tension_arc_corner",
+  "axis": "col",
+  "at": 72,
+  "guess": -1685,
+  "halfwin_px": 20,
+  "quality": "uncertain",
+  "note": "底平台转弧段弯角"
+ }
+]

@@ -1,0 +1,131 @@
+{
+  "sample_id": "S04",
+  "chart_label": "PHC1200AB150",
+  "physical_page_1based": 30,
+  "method": "沿曲线局部法向 0.1px 步长双线性灰度剖面；gray<180 连续暗核宽度与 FWHM；每段取5站点中位数",
+  "profile_half_px": 18.0,
+  "profile_step_px": 0.1,
+  "core_threshold_gray": 180,
+  "measurements": [
+    {
+      "segment": "upper_arc",
+      "p0_px": [
+        4028.3,
+        1342.0
+      ],
+      "p1_px": [
+        4103.7,
+        1396.0
+      ],
+      "station_count": 5,
+      "threshold_core_half_px": 5.8,
+      "threshold_core_half_min_px": 4.75,
+      "threshold_core_half_max_px": 6.35,
+      "fwhm_half_px": 4.21,
+      "fwhm_half_min_px": 3.68,
+      "fwhm_half_max_px": 4.9,
+      "stations": [
+        {
+          "min_gray": 26.0,
+          "threshold_core_width_px": 9.5,
+          "threshold_core_half_px": 4.75,
+          "fwhm_px": 8.43,
+          "fwhm_half_px": 4.21,
+          "t": 0.2
+        },
+        {
+          "min_gray": 31.0,
+          "threshold_core_width_px": 12.7,
+          "threshold_core_half_px": 6.35,
+          "fwhm_px": 9.79,
+          "fwhm_half_px": 4.9,
+          "t": 0.35
+        },
+        {
+          "min_gray": 44.0,
+          "threshold_core_width_px": 11.6,
+          "threshold_core_half_px": 5.8,
+          "fwhm_px": 9.71,
+          "fwhm_half_px": 4.86,
+          "t": 0.5
+        },
+        {
+          "min_gray": 46.0,
+          "threshold_core_width_px": 11.0,
+          "threshold_core_half_px": 5.5,
+          "fwhm_px": 7.37,
+          "fwhm_half_px": 3.68,
+          "t": 0.65
+        },
+        {
+          "min_gray": 29.0,
+          "threshold_core_width_px": 11.7,
+          "threshold_core_half_px": 5.85,
+          "fwhm_px": 7.43,
+          "fwhm_half_px": 3.72,
+          "t": 0.8
+        }
+      ]
+    },
+    {
+      "segment": "lower_arc",
+      "p0_px": [
+        4205.6,
+        2107.0
+      ],
+      "p1_px": [
+        4058.0,
+        2231.0
+      ],
+      "station_count": 5,
+      "threshold_core_half_px": 5.3,
+      "threshold_core_half_min_px": 5.0,
+      "threshold_core_half_max_px": 5.95,
+      "fwhm_half_px": 5.19,
+      "fwhm_half_min_px": 4.17,
+      "fwhm_half_max_px": 5.27,
+      "stations": [
+        {
+          "min_gray": 43.0,
+          "threshold_core_width_px": 10.5,
+          "threshold_core_half_px": 5.25,
+          "fwhm_px": 9.8,
+          "fwhm_half_px": 4.9,
+          "t": 0.2
+        },
+        {
+          "min_gray": 39.0,
+          "threshold_core_width_px": 10.0,
+          "threshold_core_half_px": 5.0,
+          "fwhm_px": 8.33,
+          "fwhm_half_px": 4.17,
+          "t": 0.35
+        },
+        {
+          "min_gray": 69.6,
+          "threshold_core_width_px": 11.9,
+          "threshold_core_half_px": 5.95,
+          "fwhm_px": 10.55,
+          "fwhm_half_px": 5.27,
+          "t": 0.5
+        },
+        {
+          "min_gray": 77.0,
+          "threshold_core_width_px": 10.6,
+          "threshold_core_half_px": 5.3,
+          "fwhm_px": 10.38,
+          "fwhm_half_px": 5.19,
+          "t": 0.65
+        },
+        {
+          "min_gray": 63.3,
+          "threshold_core_width_px": 10.9,
+          "threshold_core_half_px": 5.45,
+          "fwhm_px": 10.52,
+          "fwhm_half_px": 5.26,
+          "t": 0.8
+        }
+      ]
+    }
+  ]
+}

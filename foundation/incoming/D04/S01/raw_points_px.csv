@@ -1,0 +1,27 @@
+seq,segment,axis,at_value,x_px,y_px,run_width_px,min_gray,halfwin_px,quality,note
+1,top_plateau,col,25,985.0,2088.53,12,87,24,normal,顶平台水平段，纵切取y
+2,top_plateau,col,50,1014.0,2088.62,12,84,24,normal,顶平台水平段，纵切取y
+3,top_plateau_corner,col,68,1036.0,2092.76,12,49,28,uncertain,顶平台末端弯角
+4,upper_arc,row,3450,1064.24,2116.0,9,29,8,uncertain,上弧近弯角+邻近标注
+5,upper_arc,row,3300,1095.11,2142.0,14,21,8,uncertain,邻近斜排标注
+6,upper_arc,row,3150,1127.57,2169.0,16,27,8,uncertain,邻近斜排标注
+7,upper_arc,row,3000,1156.86,2196.0,10,58,8,uncertain,邻近斜排标注
+8,upper_arc,row,2850,1181.51,2222.0,12,44,8,uncertain,邻近斜排标注
+9,upper_arc,row,2700,1206.47,2249.0,12,5,8,uncertain,邻近斜排标注
+10,upper_arc,row,2550,1229.53,2275.0,11,33,8,uncertain,邻近斜排标注
+11,upper_arc,row,2400,1247.48,2302.0,8,71,8,uncertain,邻近斜排标注
+12,upper_arc,row,2250,1265.21,2329.0,12,1,8,uncertain,邻近斜排标注
+13,upper_arc,row,2100,1279.57,2355.0,8,45,8,uncertain,邻近斜排标注
+14,upper_arc,row,1950,1288.01,2382.0,8,4,7,normal,
+15,upper_arc,row,1800,1297.49,2409.0,12,21,7,normal,
+16,upper_arc,row,1650,1303.48,2435.0,8,41,7,normal,
+17,upper_arc,row,1500,1305.58,2462.0,12,59,7,normal,
+18,upper_arc,row,1350,1305.64,2489.0,12,54,7,normal,峰区
+19,upper_arc,row,1200,1299.5,2515.0,15,63,7,normal,
+20,upper_arc,row,1050,1295.3,2542.0,15,37,7,normal,
+21,upper_arc,row,983,1289.72,2554.0,12,31,7,normal,
+22,upper_arc,row,915,1285.5,2566.0,12,25,7,normal,
+23,upper_arc,row,848,1281.07,2578.0,12,38,7,normal,该行与500AB100仍可分；其下合并
+24,tension_arc_lower_end,row,-885,989.26,2886.0,19,58,9,uncertain,500AB100已在N≈-842终止，此段仅S01单线但位于蓝水印区 thr105
+25,bottom_plateau,col,10,967.0,2890.85,8,28,14,uncertain,底平台短段，蓝水印区 thr105；块量化±约4kN
+26,bottom_plateau,col,20,979.0,2892.33,12,43,14,uncertain,底平台短段，蓝水印区 thr105；块量化±约4kN
