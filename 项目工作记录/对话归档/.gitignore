@@ -5,3 +5,4 @@
 !/test_archive.py
 !/archive_dsh.py
 !/test_archive_dsh.py
+!/archive_dsh_autoclose.py

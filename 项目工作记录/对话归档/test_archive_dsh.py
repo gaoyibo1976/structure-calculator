@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from archive_dsh import export_lines
+from archive_dsh_autoclose import ended
 
 
 def row(kind, timestamp=1797653509000, **data):
@@ -69,6 +70,19 @@ class DshArchiveTests(unittest.TestCase):
             self.assertEqual(export_lines(lines, root), (2, 2))
             self.assertEqual(len(list((root / "管桩项目").glob("*.md"))), 2)
             self.assertFalse((root / "项目管理").exists())
+
+
+class DshAutoCloseTests(unittest.TestCase):
+    def test_only_target_turn_ended(self):
+        lines = [
+            event("turn/start", turn=1), user("管桩第一问"), assistant("第一答复"),
+            event("turn/end", turn=1, reason=dict(kind="completed")),
+            event("turn/start", turn=2), user("管桩第二问"), assistant("第二答复"),
+        ]
+        self.assertTrue(ended(lines, 1))
+        self.assertFalse(ended(lines, 2))
+        lines.append(event("turn/end", turn=2, reason=dict(kind="completed")))
+        self.assertTrue(ended(lines, 2))
 
 
 if __name__ == "__main__":
