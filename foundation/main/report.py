@@ -29,6 +29,12 @@ __all__ = [
     "curve_csv",
     "curve_json",
     "select_report",
+    "check_title",
+    "diagnostic_title",
+    "warning_text",
+    "process_text",
+    "detail_value_text",
+    "LEGEND",
 ]
 
 # 显示位数（力 kN、弯矩 kN·m 取 3 位；应力 MPa 取 4 位；几何按原值去尾零）。
@@ -82,6 +88,8 @@ _LEGEND = (
     "conclusion=FAIL 表示至少一项已执行子项不通过；",
     "conclusion=UNDETERMINED 表示存在未验、缺失或超域项，不得当作满足。",
 )
+
+LEGEND = _LEGEND
 
 _CHECK_RULE = "=" * 62
 
@@ -198,17 +206,42 @@ def pile_line(pile: Any) -> str:
     )
 
 
-def _detail_text(name: str, value: Any) -> str:
-    """单个结果字段的展示：数值按单位后缀格式化，布尔/文本原样。"""
+def detail_value_text(name: str, value: Any) -> str:
+    """单个结果字段值的显示文本（不含字段名）：数值按单位后缀格式化，布尔/文本原样。"""
     if isinstance(value, bool):
-        return f"{name}={value}"
+        return str(value)
     if isinstance(value, (int, float)):
         if name.endswith(("_mpa", "_knm", "_kn", "_mm2", "_mm")):
-            return f"{name}={format_quantity(name, value)}"
-        return f"{name}={value}"
+            return format_quantity(name, value)
+        return str(value)
     if value is None:
-        return f"{name}=（无）"
-    return f"{name}={value}"
+        return "（无）"
+    return str(value)
+
+
+def _detail_text(name: str, value: Any) -> str:
+    """单个结果字段的展示：数值按单位后缀格式化，布尔/文本原样。"""
+    return f"{name}={detail_value_text(name, value)}"
+
+
+def check_title(check_id: str) -> str:
+    """检查项中文标题；未知 id 原样返回。"""
+    return _CHECK_TITLES.get(check_id, check_id)
+
+
+def diagnostic_title(key: str) -> str:
+    """诊断项中文标题；未知键原样返回。"""
+    return _DIAGNOSTIC_TITLES.get(key, key)
+
+
+def warning_text(code: Any) -> str:
+    """警告代码的中文说明；未知代码返回空串。"""
+    return _WARNING_TEXT.get(str(code), "")
+
+
+def process_text(process: Any) -> str:
+    """工艺中文名；未知工艺返回“未知工艺”。"""
+    return _PROCESS_TEXT.get(str(process), "未知工艺")
 
 
 def _render_checks(checks: Sequence[Mapping[str, Any]]) -> list[str]:

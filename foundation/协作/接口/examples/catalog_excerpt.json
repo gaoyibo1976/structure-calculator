@@ -1,0 +1,58 @@
+{
+  "schema": "phc-web-v1",
+  "total": 69,
+  "rejected": 0,
+  "piles": [
+    {
+      "key": "PHC300A70/6x7.1",
+      "pile_type": "PHC300A70",
+      "pile_line": "PHC300A70/6x7.1｜系列 PHC，型号 A，外径 D=300 mm，壁厚 t=70 mm，纵筋重心圆直径 Dp=230 mm，配筋 6×7.1（单根公称面积 40 mm²），普通纵筋 as=0 mm²",
+      "pile": {
+        "key": "PHC300A70/6x7.1",
+        "series": "PHC",
+        "kind": "A",
+        "d_mm": 300,
+        "t_mm": 70,
+        "dp_mm": 230,
+        "bars": 6,
+        "diam_mm": "7.1",
+        "bar_area_mm2": 40,
+        "as_mm2": 0
+      }
+    },
+    {
+      "key": "PHC300AB70/6x9.0",
+      "pile_type": "PHC300AB70",
+      "pile_line": "PHC300AB70/6x9.0｜系列 PHC，型号 AB，外径 D=300 mm，壁厚 t=70 mm，纵筋重心圆直径 Dp=230 mm，配筋 6×9.0（单根公称面积 64 mm²），普通纵筋 as=0 mm²",
+      "pile": {
+        "key": "PHC300AB70/6x9.0",
+        "series": "PHC",
+        "kind": "AB",
+        "d_mm": 300,
+        "t_mm": 70,
+        "dp_mm": 230,
+        "bars": 6,
+        "diam_mm": "9.0",
+        "bar_area_mm2": 64,
+        "as_mm2": 0
+      }
+    },
+    {
+      "key": "PHC300B70/8x9.0",
+      "pile_type": "PHC300B70",
+      "pile_line": "PHC300B70/8x9.0｜系列 PHC，型号 B，外径 D=300 mm，壁厚 t=70 mm，纵筋重心圆直径 Dp=230 mm，配筋 8×9.0（单根公称面积 64 mm²），普通纵筋 as=0 mm²",
+      "pile": {
+        "key": "PHC300B70/8x9.0",
+        "series": "PHC",
+        "kind": "B",
+        "d_mm": 300,
+        "t_mm": 70,
+        "dp_mm": 230,
+        "bars": 8,
+        "diam_mm": "9.0",
+        "bar_area_mm2": 64,
+        "as_mm2": 0
+      }
+    }
+  ]
+}

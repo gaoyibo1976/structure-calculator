@@ -1,0 +1,380 @@
+{
+  "schema": "phc-web-v1",
+  "snapshot": {
+    "key": "PHC400AB95/7x10.7",
+    "options": {
+      "process": "top_press",
+      "mode": "atlas",
+      "environment": "二b",
+      "section_region": "pile_body",
+      "needs_buckling": false,
+      "eta": 1.0,
+      "eta_source": "示例",
+      "moment_basis": "first_order_untreated"
+    },
+    "design": {
+      "n_kn": 2500,
+      "m_knm": 0
+    },
+    "standard": {
+      "n_kn": 0,
+      "m_knm": 50
+    },
+    "quasi_permanent": null
+  },
+  "result": {
+    "key": "PHC400AB95/7x10.7",
+    "method": "PHC-23G409-R1",
+    "mode": "atlas",
+    "process": "top_press",
+    "environment": "二b",
+    "status": "OK",
+    "conclusion": "UNDETERMINED",
+    "checks": [
+      {
+        "id": "design_bearing",
+        "category": "bearing",
+        "status": "OUT_OF_DOMAIN",
+        "clause": "23G409 7.6 / G1 Q12",
+        "n_kn": 2500,
+        "m_knm": 0,
+        "reason": "轴力超出 7.6 偏心包络域",
+        "lower_kn": -535.5,
+        "upper_kn": 2452.3537284693975,
+        "upper_control": "ZERO_MOMENT"
+      },
+      {
+        "id": "design_pure_compression",
+        "category": "bearing",
+        "status": "PASS",
+        "clause": "23G409 7.5",
+        "n_kn": 2500,
+        "capacity_nr_kn": 2614.3140257965897,
+        "margin_kn": 114.3140257965897
+      },
+      {
+        "id": "service_bending",
+        "category": "serviceability",
+        "status": "PASS",
+        "clause": "23G409 7.7",
+        "control_level": 2,
+        "environment": "二b",
+        "demand_m_abs_knm": 50,
+        "capacity_mcr_knm": 69.56876977912925,
+        "margin_knm": 19.568769779129255
+      },
+      {
+        "id": "service_axial_tension",
+        "category": "serviceability",
+        "status": "PASS",
+        "clause": "23G409 7.8",
+        "control_level": 2,
+        "environment": "二b",
+        "demand_tension_kn": 0,
+        "capacity_ncr_kn": 830.6419166692415,
+        "margin_kn": 830.6419166692415
+      }
+    ],
+    "missing": [],
+    "diagnostics": {
+      "standard_eccentric_stress": {
+        "tension_positive_mpa": true,
+        "edge_plus_m_mpa": 8.382092556813175,
+        "edge_minus_m_mpa": -8.382092556813175,
+        "max_edge_load_tension_mpa": 8.382092556813175,
+        "after_sigma_pc_mpa": 2.6284552097674014,
+        "control_edge": "+M_edge",
+        "axial_tension_demand_kn": 0
+      }
+    },
+    "warnings": [
+      "ATLAS_ONLY",
+      "G4_LIMITED_CANDIDATE",
+      "NOT_DESIGN_APPROVAL"
+    ]
+  },
+  "view": {
+    "schema": "phc-web-view-v1",
+    "title": "PHC 管桩图集工况单次验算报告",
+    "notice": "仅 23G409 图集复现（atlas 模式）；本报告只转述 service.check_load 的冻结结果，不重新计算承载力或抗裂，不作为工程设计、施工或实际工程合格判定依据。",
+    "meta": {
+      "method": "PHC-23G409-R1",
+      "generated_at": "2026-12-19T23:20:00+08:00",
+      "inputs_label": "foundation/data/inputs/full_phc.json",
+      "schema": "phc-web-view-v1"
+    },
+    "snapshot": {
+      "key": "PHC400AB95/7x10.7",
+      "pile_line": "PHC400AB95/7x10.7｜系列 PHC，型号 AB，外径 D=400 mm，壁厚 t=95 mm，纵筋重心圆直径 Dp=308 mm，配筋 7×10.7（单根公称面积 90 mm²），普通纵筋 as=0 mm²",
+      "pile": {
+        "key": "PHC400AB95/7x10.7",
+        "series": "PHC",
+        "kind": "AB",
+        "d_mm": 400,
+        "t_mm": 95,
+        "dp_mm": 308,
+        "bars": 7,
+        "diam_mm": "10.7",
+        "bar_area_mm2": 90,
+        "as_mm2": 0
+      },
+      "options": [
+        {
+          "name": "process",
+          "label": "工艺",
+          "value": "top_press",
+          "text": "顶压（top_press）"
+        },
+        {
+          "name": "environment",
+          "label": "环境类别",
+          "value": "二b",
+          "text": "二b"
+        },
+        {
+          "name": "section_region",
+          "label": "截面区段",
+          "value": "pile_body",
+          "text": "pile_body（充分传力桩身）"
+        },
+        {
+          "name": "needs_buckling",
+          "label": "是否考虑压屈",
+          "value": false,
+          "text": "false"
+        },
+        {
+          "name": "eta",
+          "label": "偏心距增大系数 η",
+          "value": 1.0,
+          "text": "1.0"
+        },
+        {
+          "name": "eta_source",
+          "label": "η 来源",
+          "value": "示例",
+          "text": "示例"
+        },
+        {
+          "name": "moment_basis",
+          "label": "弯矩计算基准",
+          "value": "first_order_untreated",
+          "text": "first_order_untreated（未放大、未加 ea 的一阶输入）"
+        }
+      ],
+      "loads": [
+        {
+          "name": "design",
+          "label": "设计组合",
+          "present": true,
+          "n_kn": 2500,
+          "m_knm": 0,
+          "text": "N=2500.000 kN，M=0.000 kN·m"
+        },
+        {
+          "name": "standard",
+          "label": "标准组合",
+          "present": true,
+          "n_kn": 0,
+          "m_knm": 50,
+          "text": "N=0.000 kN，M=50.000 kN·m"
+        },
+        {
+          "name": "quasi_permanent",
+          "label": "准永久组合",
+          "present": false,
+          "n_kn": null,
+          "m_knm": null,
+          "text": "未提供"
+        }
+      ]
+    },
+    "verdict": {
+      "status": "OK",
+      "conclusion": "UNDETERMINED",
+      "tone": "undetermined",
+      "headline": "存在未验、缺失或超域项，不得当作满足",
+      "detail": "UNDETERMINED 表示存在未验、缺失或超域项，不得当作满足。"
+    },
+    "sections": [
+      {
+        "id": "bearing",
+        "title": "一、承载力（设计组合）",
+        "checks": [
+          {
+            "id": "design_bearing",
+            "title": "设计组合受弯承载力（23G409 7.6 候选包络）",
+            "status": "OUT_OF_DOMAIN",
+            "clause": "23G409 7.6 / G1 Q12",
+            "reason": "轴力超出 7.6 偏心包络域",
+            "details": [
+              {
+                "name": "n_kn",
+                "text": "2500.000 kN"
+              },
+              {
+                "name": "m_knm",
+                "text": "0.000 kN·m"
+              },
+              {
+                "name": "lower_kn",
+                "text": "-535.500 kN"
+              },
+              {
+                "name": "upper_kn",
+                "text": "2452.354 kN"
+              },
+              {
+                "name": "upper_control",
+                "text": "ZERO_MOMENT"
+              }
+            ]
+          },
+          {
+            "id": "design_pure_compression",
+            "title": "设计组合纯轴压承载力（23G409 7.5）",
+            "status": "PASS",
+            "clause": "23G409 7.5",
+            "reason": "",
+            "details": [
+              {
+                "name": "n_kn",
+                "text": "2500.000 kN"
+              },
+              {
+                "name": "capacity_nr_kn",
+                "text": "2614.314 kN"
+              },
+              {
+                "name": "margin_kn",
+                "text": "114.314 kN"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "serviceability",
+        "title": "二、抗裂（标准组合）",
+        "checks": [
+          {
+            "id": "service_bending",
+            "title": "标准组合受弯抗裂（23G409 7.7）",
+            "status": "PASS",
+            "clause": "23G409 7.7",
+            "reason": "",
+            "details": [
+              {
+                "name": "control_level",
+                "text": "2"
+              },
+              {
+                "name": "environment",
+                "text": "二b"
+              },
+              {
+                "name": "demand_m_abs_knm",
+                "text": "50.000 kN·m"
+              },
+              {
+                "name": "capacity_mcr_knm",
+                "text": "69.569 kN·m"
+              },
+              {
+                "name": "margin_knm",
+                "text": "19.569 kN·m"
+              }
+            ]
+          },
+          {
+            "id": "service_axial_tension",
+            "title": "标准组合轴拉抗裂（23G409 7.8）",
+            "status": "PASS",
+            "clause": "23G409 7.8",
+            "reason": "",
+            "details": [
+              {
+                "name": "control_level",
+                "text": "2"
+              },
+              {
+                "name": "environment",
+                "text": "二b"
+              },
+              {
+                "name": "demand_tension_kn",
+                "text": "0.000 kN"
+              },
+              {
+                "name": "capacity_ncr_kn",
+                "text": "830.642 kN"
+              },
+              {
+                "name": "margin_kn",
+                "text": "830.642 kN"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagnostics": [
+      {
+        "id": "standard_eccentric_stress",
+        "title": "Q17 标准组合偏心应力诊断（仅诊断，不参与 PASS/FAIL）",
+        "rows": [
+          {
+            "name": "tension_positive_mpa",
+            "text": "True"
+          },
+          {
+            "name": "edge_plus_m_mpa",
+            "text": "8.3821 MPa"
+          },
+          {
+            "name": "edge_minus_m_mpa",
+            "text": "-8.3821 MPa"
+          },
+          {
+            "name": "max_edge_load_tension_mpa",
+            "text": "8.3821 MPa"
+          },
+          {
+            "name": "after_sigma_pc_mpa",
+            "text": "2.6285 MPa"
+          },
+          {
+            "name": "control_edge",
+            "text": "+M_edge"
+          },
+          {
+            "name": "axial_tension_demand_kn",
+            "text": "0.000 kN"
+          }
+        ]
+      }
+    ],
+    "missing": [],
+    "warnings": [
+      {
+        "code": "ATLAS_ONLY",
+        "text": "仅 23G409 图集复现工况，不是工程设计验算"
+      },
+      {
+        "code": "G4_LIMITED_CANDIDATE",
+        "text": "仅限 G4 签发的图集候选范围；配筋归属未确认处双候选并列，不按误差挑选"
+      },
+      {
+        "code": "NOT_DESIGN_APPROVAL",
+        "text": "不得作为工程设计、施工或实际工程合格判定依据"
+      }
+    ],
+    "candidates": [],
+    "legend": [
+      "status=OK 仅表示评估已执行，不是合格标记；",
+      "conclusion=PASS 仅表示本报告已执行的图集受限子项全部通过；",
+      "conclusion=FAIL 表示至少一项已执行子项不通过；",
+      "conclusion=UNDETERMINED 表示存在未验、缺失或超域项，不得当作满足。"
+    ]
+  }
+}

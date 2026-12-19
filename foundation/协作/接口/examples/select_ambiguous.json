@@ -1,0 +1,45 @@
+{
+  "schema": "phc-web-v1",
+  "query": "PHC400AB95",
+  "status": "AMBIGUOUS",
+  "key": "PHC400AB95",
+  "pile_type": "PHC400AB95",
+  "variant": "",
+  "pile": null,
+  "pile_line": "",
+  "candidates": [
+    {
+      "key": "PHC400AB95/7x10.7",
+      "pile": {
+        "key": "PHC400AB95/7x10.7",
+        "series": "PHC",
+        "kind": "AB",
+        "d_mm": 400,
+        "t_mm": 95,
+        "dp_mm": 308,
+        "bars": 7,
+        "diam_mm": "10.7",
+        "bar_area_mm2": 90,
+        "as_mm2": 0
+      },
+      "pile_line": "PHC400AB95/7x10.7｜系列 PHC，型号 AB，外径 D=400 mm，壁厚 t=95 mm，纵筋重心圆直径 Dp=308 mm，配筋 7×10.7（单根公称面积 90 mm²），普通纵筋 as=0 mm²"
+    },
+    {
+      "key": "PHC400AB95/10x9.0",
+      "pile": {
+        "key": "PHC400AB95/10x9.0",
+        "series": "PHC",
+        "kind": "AB",
+        "d_mm": 400,
+        "t_mm": 95,
+        "dp_mm": 308,
+        "bars": 10,
+        "diam_mm": "9.0",
+        "bar_area_mm2": 64,
+        "as_mm2": 0
+      },
+      "pile_line": "PHC400AB95/10x9.0｜系列 PHC，型号 AB，外径 D=400 mm，壁厚 t=95 mm，纵筋重心圆直径 Dp=308 mm，配筋 10×9.0（单根公称面积 64 mm²），普通纵筋 as=0 mm²"
+    }
+  ],
+  "reason": "仅型号不足以选桩，须指定配筋变体"
+}

@@ -1,0 +1,57 @@
+{
+  "schema": "phc-web-v1",
+  "app": "PHC 管桩图集工况验算",
+  "method": "PHC-23G409-R1",
+  "scope": "23G409 PHC 首期图集复现版（G5 限制签发）",
+  "limitations": [
+    "仅 23G409 图集复现（atlas 模式），不是工程设计、施工或实际工程合格判定依据",
+    "仅支持 section_region=pile_body、needs_buckling=false、eta=1.0、moment_basis=first_order_untreated",
+    "通用 Mu、二a 附加检查、压屈/φ、η≠1、非充分传力区、抗剪、钩吊未实现",
+    "配筋归属未确认处双候选并列，不按误差挑选"
+  ],
+  "inputs_label": "foundation/data/inputs/full_phc.json",
+  "total_keys": 69,
+  "rejected_keys": 0,
+  "processes": [
+    {
+      "value": "hammer",
+      "label": "锤击"
+    },
+    {
+      "value": "side_press",
+      "label": "抱压"
+    },
+    {
+      "value": "top_press",
+      "label": "顶压"
+    }
+  ],
+  "environments": [
+    "二a",
+    "二b",
+    "三类",
+    "三a",
+    "三b",
+    "中腐蚀",
+    "强腐蚀"
+  ],
+  "section_regions": [
+    {
+      "value": "pile_body",
+      "label": "pile_body（充分传力桩身）"
+    }
+  ],
+  "moment_bases": [
+    {
+      "value": "first_order_untreated",
+      "label": "first_order_untreated（未放大、未加 ea 的一阶输入）"
+    }
+  ],
+  "eta_note": "首期只接受 eta=1.0；不放大且未加 ea。",
+  "legend": [
+    "status=OK 仅表示评估已执行，不是合格标记；",
+    "conclusion=PASS 仅表示本报告已执行的图集受限子项全部通过；",
+    "conclusion=FAIL 表示至少一项已执行子项不通过；",
+    "conclusion=UNDETERMINED 表示存在未验、缺失或超域项，不得当作满足。"
+  ]
+}

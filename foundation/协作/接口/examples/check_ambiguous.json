@@ -1,0 +1,156 @@
+{
+  "schema": "phc-web-v1",
+  "snapshot": {
+    "key": "PHC400AB95",
+    "options": {
+      "process": "hammer",
+      "mode": "atlas",
+      "environment": "二b",
+      "section_region": "pile_body",
+      "needs_buckling": false,
+      "eta": 1.0,
+      "eta_source": "示例",
+      "moment_basis": "first_order_untreated"
+    },
+    "design": {
+      "n_kn": 800,
+      "m_knm": 100
+    },
+    "standard": {
+      "n_kn": -300,
+      "m_knm": 60
+    },
+    "quasi_permanent": null
+  },
+  "result": {
+    "key": "PHC400AB95",
+    "method": "PHC-23G409-R1",
+    "mode": "atlas",
+    "process": "",
+    "environment": null,
+    "status": "AMBIGUOUS",
+    "conclusion": "UNDETERMINED",
+    "checks": [],
+    "missing": [],
+    "diagnostics": {},
+    "warnings": [],
+    "reason": "请指定配筋变体",
+    "candidates": [
+      "PHC400AB95/7x10.7",
+      "PHC400AB95/10x9.0"
+    ]
+  },
+  "view": {
+    "schema": "phc-web-view-v1",
+    "title": "PHC 管桩图集工况单次验算报告",
+    "notice": "仅 23G409 图集复现（atlas 模式）；本报告只转述 service.check_load 的冻结结果，不重新计算承载力或抗裂，不作为工程设计、施工或实际工程合格判定依据。",
+    "meta": {
+      "method": "PHC-23G409-R1",
+      "generated_at": "2026-12-19T23:20:00+08:00",
+      "inputs_label": "foundation/data/inputs/full_phc.json",
+      "schema": "phc-web-view-v1"
+    },
+    "snapshot": {
+      "key": "PHC400AB95",
+      "pile_line": "",
+      "pile": null,
+      "options": [
+        {
+          "name": "process",
+          "label": "工艺",
+          "value": "hammer",
+          "text": "锤击（hammer）"
+        },
+        {
+          "name": "environment",
+          "label": "环境类别",
+          "value": "二b",
+          "text": "二b"
+        },
+        {
+          "name": "section_region",
+          "label": "截面区段",
+          "value": "pile_body",
+          "text": "pile_body（充分传力桩身）"
+        },
+        {
+          "name": "needs_buckling",
+          "label": "是否考虑压屈",
+          "value": false,
+          "text": "false"
+        },
+        {
+          "name": "eta",
+          "label": "偏心距增大系数 η",
+          "value": 1.0,
+          "text": "1.0"
+        },
+        {
+          "name": "eta_source",
+          "label": "η 来源",
+          "value": "示例",
+          "text": "示例"
+        },
+        {
+          "name": "moment_basis",
+          "label": "弯矩计算基准",
+          "value": "first_order_untreated",
+          "text": "first_order_untreated（未放大、未加 ea 的一阶输入）"
+        }
+      ],
+      "loads": [
+        {
+          "name": "design",
+          "label": "设计组合",
+          "present": true,
+          "n_kn": 800,
+          "m_knm": 100,
+          "text": "N=800.000 kN，M=100.000 kN·m"
+        },
+        {
+          "name": "standard",
+          "label": "标准组合",
+          "present": true,
+          "n_kn": -300,
+          "m_knm": 60,
+          "text": "N=-300.000 kN，M=60.000 kN·m"
+        },
+        {
+          "name": "quasi_permanent",
+          "label": "准永久组合",
+          "present": false,
+          "n_kn": null,
+          "m_knm": null,
+          "text": "未提供"
+        }
+      ]
+    },
+    "verdict": {
+      "status": "AMBIGUOUS",
+      "conclusion": "UNDETERMINED",
+      "tone": "undetermined",
+      "headline": "未选择配筋变体，未执行验算",
+      "detail": "请指定配筋变体"
+    },
+    "sections": [],
+    "diagnostics": [],
+    "missing": [],
+    "warnings": [],
+    "candidates": [
+      {
+        "key": "PHC400AB95/7x10.7",
+        "pile_line": "PHC400AB95/7x10.7｜系列 PHC，型号 AB，外径 D=400 mm，壁厚 t=95 mm，纵筋重心圆直径 Dp=308 mm，配筋 7×10.7（单根公称面积 90 mm²），普通纵筋 as=0 mm²"
+      },
+      {
+        "key": "PHC400AB95/10x9.0",
+        "pile_line": "PHC400AB95/10x9.0｜系列 PHC，型号 AB，外径 D=400 mm，壁厚 t=95 mm，纵筋重心圆直径 Dp=308 mm，配筋 10×9.0（单根公称面积 64 mm²），普通纵筋 as=0 mm²"
+      }
+    ],
+    "legend": [
+      "status=OK 仅表示评估已执行，不是合格标记；",
+      "conclusion=PASS 仅表示本报告已执行的图集受限子项全部通过；",
+      "conclusion=FAIL 表示至少一项已执行子项不通过；",
+      "conclusion=UNDETERMINED 表示存在未验、缺失或超域项，不得当作满足。"
+    ]
+  }
+}
