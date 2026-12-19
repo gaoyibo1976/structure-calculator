@@ -12,7 +12,7 @@
 |validation、test|图集校核工具、独立测试和回归|
 |output|本机运行产物，按需生成，正式验收证据另行归档|
 
-首批已签发 [PHC-G1.1](协作/签发/G1/README.md)，可复跑主审试算。[R2 已完成，G2 已签发](协作/签发/G2/README.md)。在项目根目录运行 `python -B -m foundation.main.cli PHC400AB95/7x10.7 PHC400AB95/10x9.0`。仅支持这两种配筋的图集截面复现，不判定工程合格。原始 PDF 仍在本机 Zotero，不复制到仓库。
+首批已签发 [PHC-G1.1](协作/签发/G1/README.md)，可复跑主审试算。[R2 已完成，G2 已签发](协作/签发/G2/README.md)。2026-12-19 [G3 限制签发](协作/签发/G3/README.md)：仅限 PHC400AB95 两配筋候选的图集复现，配筋归属未确认，须并列展示，不判定工程合格。在项目根目录运行 `python -B -m foundation.main.cli PHC400AB95/7x10.7 PHC400AB95/10x9.0`。原始 PDF 仍在本机 Zotero，不复制到仓库。
 
 ## 单位与家里交接
 
