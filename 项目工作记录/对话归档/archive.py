@@ -8,6 +8,8 @@ from uuid import UUID
 
 ROOT = Path(__file__).resolve().parent
 GROUPS = ("管桩项目", "钢结构项目", "项目管理")
+PILE = re.compile(r"管桩|23G409|PHC|foundation", re.I)
+STEEL = re.compile(r"檩条|钢梁|钢结构|PKPM|purlin", re.I)
 
 
 def question(text):
@@ -33,11 +35,34 @@ def category(q, a, previous):
     if re.search(r"git|分支|推送|提交|远端|对话|归档|额度|token|同步|工作目录", q, re.I):
         return GROUPS[2]
     for text in (q, a):
-        pile = re.search(r"管桩|23G409|PHC|foundation", text, re.I)
-        steel = re.search(r"檩条|钢梁|钢结构|PKPM|purlin", text, re.I)
+        pile = PILE.search(text)
+        steel = STEEL.search(text)
         if pile or steel:
             return GROUPS[2] if pile and steel else GROUPS[0 if pile else 1]
     return previous
+
+
+def _hits(texts, pattern):
+    return sum(len(pattern.findall(text or "")) for text in texts)
+
+
+def session_category(questions, answers=()):
+    """按整个会话的用户提问给会话定一次目录，同一会话各轮始终同组。
+
+    先数用户提问中的项目词，项目词多者归该项目；项目词为 0 时用答复回退。
+    两项目词数打平（含都未出现）归项目管理。管理类关键词只随项目管理默认归类，
+    不再让 token、git、归档等单个词把同一会话的其它轮次搬到项目管理。
+    """
+    pile = _hits(questions, PILE)
+    steel = _hits(questions, STEEL)
+    if pile == 0 and steel == 0:
+        pile = _hits(answers, PILE)
+        steel = _hits(answers, STEEL)
+    if pile > steel:
+        return GROUPS[0]
+    if steel > pile:
+        return GROUPS[1]
+    return GROUPS[2]
 
 
 def turns(lines):
@@ -67,22 +92,26 @@ def turns(lines):
 
 
 def export(source, root=ROOT):
-    group = GROUPS[2]
     count = added = 0
     with source.open(encoding="utf-8") as stream:
-        for uid, stamp, q, a in turns(stream):
-            count += 1
-            group = category(q, a, group)
-            name = stamp[:10] + "-" + uid + ".md"
-            if any((root / g / name).exists() for g in GROUPS):
-                continue
-            folder = root / group
-            folder.mkdir(parents=True, exist_ok=True)
-            path = folder / name
-            body = f"# {stamp}\n\n## 用户\n\n{clean(q)}\n\n## Codex\n\n{clean(a)}\n"
-            with path.open("x", encoding="utf-8") as out:
-                out.write(body)
-            added += 1
+        items = list(turns(stream))
+    group = session_category([q for _, _, q, a in items], [a for _, _, q, a in items])
+    for uid, stamp, q, a in items:
+        count += 1
+        name = stamp[:10] + "-" + uid + ".md"
+        matches = [g for g in GROUPS if (root / g / name).exists()]
+        if matches:
+            if group not in matches:  # 旧版按轮分类留下的同会话文件，迁到会话目录
+                (root / group).mkdir(parents=True, exist_ok=True)
+                (root / matches[0] / name).replace(root / group / name)
+            continue
+        folder = root / group
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / name
+        body = f"# {stamp}\n\n## 用户\n\n{clean(q)}\n\n## Codex\n\n{clean(a)}\n"
+        with path.open("x", encoding="utf-8") as out:
+            out.write(body)
+        added += 1
     return count, added
 
 

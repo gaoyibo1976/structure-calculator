@@ -54,6 +54,21 @@ class DshArchiveTests(unittest.TestCase):
             self.assertNotIn("工具调用中的文字", text)
             self.assertNotIn("尚未结束", text)
             self.assertTrue(any("dsh-session-test-1-turn2.md" in p.name for p in bodies))
+            self.assertEqual(len(list((root / "管桩项目").glob("*.md"))), 2)
+
+    def test_same_session_stays_in_one_group(self):
+        lines = [
+            json.dumps(dict(type="session", id="session-test-2", cwd=".")),
+            event("turn/start", turn=1), user("管桩承载力怎么算"), assistant("正式答复一"),
+            event("turn/end", reason=dict(kind="completed")),
+            event("turn/start", turn=2), user("你的 token 台账呢"), assistant("正式答复二：仍是管桩会话"),
+            event("turn/end", reason=dict(kind="completed")),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertEqual(export_lines(lines, root), (2, 2))
+            self.assertEqual(len(list((root / "管桩项目").glob("*.md"))), 2)
+            self.assertFalse((root / "项目管理").exists())
 
 
 if __name__ == "__main__":

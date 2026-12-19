@@ -11,7 +11,7 @@ import subprocess
 from datetime import datetime
 from pathlib import Path
 
-from archive import GROUPS, category, clean
+from archive import GROUPS, clean, session_category
 
 ROOT = Path(__file__).resolve().parent
 
@@ -76,19 +76,24 @@ def turns(lines: list[str]):
 
 def export_lines(lines: list[str], root: Path = ROOT) -> tuple[int, int]:
     """导出已结束轮次，返回 (已结束轮次数, 新写入文件数)。重复执行不覆盖。"""
-    group = GROUPS[2]
     count = added = 0
-    for turn, millis, session_id, question, answer, reason in turns(lines):
+    items = list(turns(lines))
+    group = session_category([q for _, _, _, q, a, _ in items],
+                             [a for _, _, _, q, a, _ in items])
+    for turn, millis, session_id, question, answer, reason in items:
         count += 1
         stamp = datetime.fromtimestamp(millis / 1000).astimezone().isoformat(timespec="seconds")
         name = f"{stamp[:10]}-dsh-{session_id}-turn{turn}.md"
-        if any((root / item / name).exists() for item in GROUPS):
+        matches = [g for g in GROUPS if (root / g / name).exists()]
+        if matches:
+            if group not in matches:  # 旧版按轮分类留下的同会话文件，迁到会话目录
+                (root / group).mkdir(parents=True, exist_ok=True)
+                (root / matches[0] / name).replace(root / group / name)
             continue
         if reason != "completed":
             answer = "【本轮被中断，无正式回复】"
         elif not answer:
             answer = "【本轮无正式回复】"
-        group = category(question, answer, group)
         folder = root / group
         folder.mkdir(parents=True, exist_ok=True)
         body = (f"# {stamp}\n\n## 用户\n\n{clean(question)}\n\n"
