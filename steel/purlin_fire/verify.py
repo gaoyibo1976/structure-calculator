@@ -84,11 +84,19 @@ def verify_purlin(
     R_override 为外部给定的荷载比（0~5）。常温验算已由 PKPM 等软件用【有效截面】
     完成时，直接沿用其成果，以 σ_check = R·f 作为判定应力，使承载力法与
     临界温度法共用同一 R，两法仍互相校核；此时本程序不再自算并展示截面应力。
-    未给 R_override 时按毛截面自算 σmax / f 得 R（手工填写模式）。
-    R_source 仅用于计算书注明来源（'self' / 'pkpm' / 'manual'）。
-    R_detail 为 R 的折算明细（常温控制组合、σ0、q0、q_fire、k 等），仅用于
-    计算书第四节把折算链条与内力反算过程逐项写清；不影响计算。
+    R_source 决定数据来源。接力时复算明细，其他来源忽略导入数据。
     """
+    if R_source == 'pkpm':
+        from pkpm_import import checked_detail
+        R_detail = checked_detail(R_detail, locals())
+    elif R_source in ('self', 'manual'):
+        R_detail = sec_pkpm = None
+        if R_source == 'self':
+            R_override = None
+        elif R_override is None:
+            raise ValueError('人工指定荷载比不能为空')
+    else:
+        raise ValueError('未知荷载比来源')
     if large_space is None:
         large_space = dict(area=3000, space_height=12, z=9,
                            power_type='medium', growth_rate='fast', x=0.0, b=0.0)
@@ -290,46 +298,42 @@ def format_report(res):
     rd = res['input'].get('R_detail') or {}
     bd = res.get('R_breakdown') or {}
 
-    if i.get('R_override') is not None:
-        src = {'pkpm': 'PKPM 简支檩条计算书（冷弯有效截面 Wex 成果）',
-               'manual': '人工指定'}.get(i.get('R_source'), '外部计算书')
+    if i['R_source'] == 'manual':
+        add('  人工指定荷载比 R = %.4f，判定应力 R·f = %.2f MPa' % (res['R'], res['sigma_check']))
+    elif i['R_source'] == 'pkpm':
+        add('  PKPM 常温已识别项目通过，轴力按导入设计值换算，未另作火灾组合折减。')
         add('  （判定统一用 σ = R·f；R 由规范式主算与旧折算对照取大值）')
         add('')
         add('  ── 1. 有效截面适用性判定（为何不沿用 PKPM 常温 Wex）')
-        if rd.get('full_effective') is not None:
+        if rd.get('full_effective') is True:
             add('   GB/T 50018-2025 5.6.11-2：σ1 按毛截面最大压应力计算；'
                 '5.6.1：有效宽度折减系数 ρ ∝ 1/√σ1。')
             add('   PKPM 计算书在 σ1=%s MPa（%s）已判「全截面有效」；'
                 % (_n1(rd.get('sigma_anchor')), rd.get('anchor_name') or '—'))
-            add('   常温控制组合 σ1=%s MPa 时才折减为 Wex1=%s mm³'
-                '（毛 Wx1=%s mm³）。'
-                % (_n1(rd.get('sigma_pkpm')), _n1(rd.get('Wex1'), 1),
-                   _n1(rd.get('Wnx'), 1)))
-            add('   火灾工况 σ1=%s MPa < %s MPa → 全截面有效，W_eff = W（毛截面）。'
-                % (_n1(rd.get('sigma1_fire')), _n1(rd.get('sigma_anchor'))))
+            add('   火灾工况 σ1=%s MPa ≤ %s MPa，按本程序比较法采用毛截面。'
+                % (_n1(rd['sigma1_fire']), _n1(rd['sigma_anchor'])))
             add('   按本次要求，暂不计入高温 E(T) 折减引起的板件局部屈曲（见第九节）。')
         else:
-            add('   （缺少 PKPM 有效截面判定信息，按毛截面计算，请人工复核）')
+            raise ValueError('有效截面依据不足，不能生成接力计算书')
         add('')
         add('  ── 2. 强度荷载比 R_direct（GB51249 式7.2.4 / 7.2.5-1，主算）')
         add('   R = (1/f)·[N/An ± Mx/(γx·Wnx) ± My/(γy·Wny)]，Mx、My 同号叠加')
-        add('   γx = γy = 1.0（不采用塑性发展系数）；净截面系数 %.3f → Wn = W'
-            % (rd.get('net_section_factor') or 1.0))
+        add('   γx = γy = 1.0，净截面系数 %.3f' % rd['net_section_factor'])
         add('   N=%s N，An=%s mm²，Wnx=%s mm³，Wny=%s mm³，f=%.0f MPa'
             % (_n1(rd.get('N_fire'), 0), _n1(rd.get('An'), 1),
                _n1(rd.get('Wnx'), 1), _n1(rd.get('Wny'), 1), mat['f']))
         add('   Mx=%s kN·m → %s MPa；My=%s kN·m → %s MPa'
             % (_n1(rd.get('Mx_fire'), 4), _n1(rd.get('sigma_Mx')),
                _n1(rd.get('My_fire'), 4), _n1(rd.get('sigma_My'))))
-        add('   σ = %s + %s = %s MPa  →  R_direct = σ/f = %.4f'
-            % (_n1(rd.get('sigma_Mx')), _n1(rd.get('sigma_My')),
+        add('   σ = N/An + σMx + σMy = %s + %s + %s = %s MPa  →  R_direct = σ/f = %.4f'
+            % (_n1(rd['N_fire'] / rd['An']), _n1(rd.get('sigma_Mx')), _n1(rd.get('sigma_My')),
                _n1(rd.get('sigma_R')), bd.get('R_direct') or 0.0))
         add('')
-        add('  ── 3. 旧折算 R_legacy 的完整折算链（对照，不作判定）')
+        add('  ── 3. 旧折算 R_legacy（参与取大）')
         add('   折算思路：R = 常温强度利用率 × 火灾组合对常温组合的荷载折减')
         add('                = (σ0 / f) × (qf / q0)')
         add('             σ0、q0 均取自常温控制组合，qf 为火灾偶然组合线荷载。')
-        if rd:
+        if rd.get('R_legacy') is not None:
             s0 = rd.get('sigma_pkpm')
             f0 = rd.get('f') or mat['f']
             util = rd.get('util_pkpm')
@@ -382,16 +386,14 @@ def format_report(res):
             add('      R_legacy = (σ0/f) · k = %s × %s = %.4f'
                 % (_n1(util, 4), _n1(kk, 4), rd.get('R_legacy') or 0.0))
         else:
-            add('   取值来源：%s' % src)
-            if i.get('R_source') == 'pkpm':
-                add('   采用荷载比 R = %.4f（由 PKPM 常温成果折算；'
-                    '折算明细缺失，请重新导入计算书）' % res['R'])
-            else:
-                add('   采用荷载比 R = %.4f（人工指定）' % res['R'])
+            add('   缺少可用折算数据，未计算 R_legacy。')
         add('')
         add('  ── 4. 采用荷载比')
-        add('   R = max(R_direct, R_legacy) = max(%.4f, %.4f) = %.4f（安全兜底）'
-            % (bd.get('R_direct') or 0.0, bd.get('R_legacy') or 0.0, res['R']))
+        if bd['R_legacy'] is None:
+            add('   R = R_direct = %.4f' % res['R'])
+        else:
+            add('   R = max(R_direct, R_legacy) = max(%.4f, %.4f) = %.4f'
+                % (bd['R_direct'], bd['R_legacy'], res['R']))
         add('')
         add('  ── 5. 稳定荷载比 R′ 与临界温度')
         if bd.get('R_prime') is not None:
@@ -523,19 +525,15 @@ def format_report(res):
     add('     【有防火保护时应用 Fi/V】GB51249 6.2.2：外边缘型保护（喷涂涂料）取保护层')
     add('     内表面积，≈裸钢 F/V，程序默认沿用；非外边缘型（防火板盒式包覆）应取')
     add('     外包矩形盒 2(h+b)/A，此时请把 F/V 口径切换为 box。本程序未自动区分两者。')
-    add('  3. 整体稳定：本次已按式7.2.3-2 补充稳定荷载比 R′，并按表7.2.3 取')
-    add('     Td(稳定) 与表7.2.1 的 Td(强度) 较小者；承载力法仍按强度口径')
-    add('     （σ = R·f）判定，整体稳定由临界温度法控制。φb 借用 PKPM 按')
-    add('     GB51022-2015 计算的整体稳定系数，与表7.2.3 要求的 GB50017 φb')
-    add('     口径可能略有差异，正式鉴定报告宜按 GB50017 复核 φb。')
-    add('  4. 有效截面：火灾下判定「全截面有效」是按常温应力水平 σ1 比较')
-    add('     得出（第四节第 1 条）。按本次要求，暂未计入高温弹性模量 E(T)')
-    add('     折减对板件局部屈曲的不利影响，属偏不安全的简化，需在报告中明示；')
-    add('     有可靠侧向支撑（屋面板+拉条）时按规范可仅验算强度。')
-    add('  5. 两法关系：强度口径下承载力法与临界温度法理论上等价')
-    add('     （Td 由 ηsT(Td)=R 反算）；本次临界温度法已含稳定折减，')
-    add('     比仅验强度的承载力法更保守，判定以临界温度法为准。')
-    add('     差异另来自表7.2.1/7.2.3 离散插值、ηsT 取整与时间步离散'
+    if bd.get('R_prime') is not None:
+        add('  3. 整体稳定采用 PKPM 常温 φb，需复核其适用性。临界温度取强度与稳定两者较小值。')
+    else:
+        add('  3. 本次未验算整体稳定，临界温度仅按强度计算。')
+    if i['R_source'] == 'pkpm':
+        add('  4. 有效截面仅按常温应力比较，未考虑高温弹性模量折减对局部屈曲的不利影响。')
+    else:
+        add('  4. 本次未核验有效截面。')
+    add('  5. 两法差异可能来自稳定验算、插值、取整与时间步离散'
         '（不超过 Δt=%.3f min）。' % (i['dt'] / 60.0))
     add('  6. 附录D 仅适用于高度 ≥6m、面积 ≥500m² 的高大空间；')
     add('     表中 z 仅列出靠近顶棚的 3~4 档，越界取档已在第五节注明。')

@@ -377,21 +377,29 @@ function syncFv(){
     ? META.notes.fv + '<br>全部口径数值与规范依据会在计算书第三节逐条列出，便于核对。'
     : '';
 }
+function effectiveText(lr){
+  if (lr.full_effective == null) return '依据不足，无法判定';
+  return lr.full_effective ? '按应力比较通过' : '未通过，不能采用毛截面';
+}
+function stabilityText(lr){
+  return lr.R_prime == null ? '未计算整体稳定' :
+    '稳定荷载比 R′ = ' + fmt(lr.R_prime,4) + '（φb=' + fmt(lr.phi_b,3) + '）';
+}
 function syncR(){
   var v = $('R_source').value, h = '';
   $('RManualRow').hidden = (v !== 'manual');
   if (v === 'pkpm'){
-    if (PKPM && PKPM.case && PKPM.case.R_override != null){
+    if (PKPM && PKPM.parsed.relay_issues.length){
+      h = '不能接力：' + esc(PKPM.parsed.relay_issues.join('；'));
+    } else if (PKPM && PKPM.case && PKPM.case.R_override != null){
       var lr = PKPM.parsed.load_ratio;
       h = '采用 R = <b>' + fmt(PKPM.case.R_override,4) + '</b>'
         + ' = max(R_direct ' + fmt(lr.R_direct,4) + ', R_legacy ' + fmt(lr.R_legacy,4) + ')。'
         + '<br>R_direct 按 GB51249 式7.2.4 / 7.2.5-1 叠加 Mx、My（γx=γy=1.0，'
-        + '火灾 σ1=' + fmt(lr.sigma1_fire,2) + ' MPa 低于常温全截面有效锚点 '
-        + fmt(lr.sigma_anchor,2) + ' MPa → 全截面有效，不沿用常温 Wex）。'
+        + '全截面有效判定：' + effectiveText(lr) + '）。'
         + '<br>R_legacy 为旧折算对照：σ/f=' + fmt(lr.util_pkpm,3)
         + '，k=' + fmt(lr.k_comb,3) + '。'
-        + '<br>稳定荷载比 R′ = ' + fmt(lr.R_prime,4) + '（φb=' + fmt(lr.phi_b,3)
-        + '），临界温度按表7.2.3 与表7.2.1 取较小者。';
+        + '<br>' + stabilityText(lr);
     } else {
       h = '尚未导入 PKPM 计算书。请把 LT.OUT 拖到上方区域，导入后会自动切到此口径。';
     }
@@ -451,11 +459,15 @@ function renderRo(){
   }).join('');
   $('relayQHint').innerHTML = '<b>火灾线荷载</b>（GB51249 6.3 偶然组合，γG=1.0、ψf=0.5，风不参与）：'
     + '恒 ' + fmt(fl.gk,3) + ' + 可变 ' + fmt(fl.qk,3) + ' + 积灰 ' + fmt(fl.dust,3)
-    + ' = <b>' + fmt(fl.q_line,3) + ' kN/m</b>；轴力按 0 计。';
+    + ' = <b>' + fmt(fl.q_line,3) + ' kN/m</b>；轴力 ' + fmt(PKPM.case.N_axial, 3) + ' N。';
 }
 
 /* ---------- 收集参数 ---------- */
 function collect(){
+  if ($('R_source').value === 'pkpm'){
+    if (!PKPM) throw Error('请先导入计算书');
+    if (PKPM.parsed.relay_issues.length) throw Error(PKPM.parsed.relay_issues.join('；'));
+  }
   var c = {
     h:num('h'), b:num('b'), a:num('a'), t:num('t'),
     grade:$('grade').value,
@@ -488,7 +500,7 @@ function collect(){
   else c.R_override = null;
   // R 折算明细与 PKPM 截面特性一并回传，计算书据此写出完整折算过程
   c.R_detail = (rsrc === 'pkpm' && PKPM && PKPM.case) ? (PKPM.case.R_detail || null) : null;
-  c.sec_pkpm = (RELAY && PKPM && PKPM.parsed) ? (PKPM.parsed.sec_pkpm || null) : null;
+  c.sec_pkpm = (rsrc === 'pkpm' && PKPM) ? PKPM.case.sec_pkpm : null;
   return c;
 }
 
@@ -526,9 +538,9 @@ function render(d){
      + '</div>'
      + (s.R_note ? '<div class="hint warn" style="margin-top:12px">' + esc(s.R_note) + '</div>' : '')
      + overRangeNote(st, ls)
-     + '<div class="hint" style="margin-top:12px">本次已按式7.2.3-2 补充稳定荷载比 R′，'
-     + '并按表7.2.3 取 Td 较小者；φb 借用 PKPM 整体稳定系数（GB51022 口径，宜按 GB50017 复核）、'
-     + '高温 E(T) 板件屈曲暂未计入，F/V 口径需按工程实际受火面确认；详见计算书第九节。</div>'
+     + '<div class="hint" style="margin-top:12px">'
+     + (s.Td_stability == null ? '未验算整体稳定。' : '已采用 PKPM 常温整体稳定系数，需复核其适用性。')
+     + '未考虑高温弹性模量折减对局部屈曲的影响。</div>'
      + '</div></div>';
 
   H += '<div class="card"><h2>两种曲线验算指标对比</h2><div class="body">'
@@ -648,13 +660,24 @@ function setPkpmState(txt, cls){
   var e = $('pkpmState'); e.textContent = txt;
   e.className = 'pkpm-state' + (cls ? ' ' + cls : '');
 }
+var revision = 0;
+function invalidateResult(){
+  revision++;
+  LAST = null;
+  $('result').textContent = '';
+}
 function resetPkpm(){
+  invalidateResult();
   PKPM = null;
   setPkpmState('未导入', '');
   $('pkpmNote').textContent = '常温验算由 PKPM 完成，这里只接力防火部分。文件不上传网络，仅本机解析。';
 }
 function uploadOut(file){
   if (!file) return;
+  resetPkpm();
+  var request = revision;
+  $('R_source').value = 'pkpm';
+  setRelay(false);
   clearMsg();
   setPkpmState('解析中…', '');
   $('pkpmNote').textContent = file.name + '（' + (file.size / 1024).toFixed(1) + ' KB）解析中…';
@@ -664,6 +687,7 @@ function uploadOut(file){
       method:'POST', headers:{'Content-Type':'application/octet-stream'},
       body: fr.result
     }).then(function(r){ return r.json(); }).then(function(d){
+      if (request !== revision) return;
       if (!d.ok){
         setPkpmState('解析失败', 'bad');
         $('pkpmNote').textContent = d.error || '解析失败';
@@ -672,6 +696,7 @@ function uploadOut(file){
       }
       applyPkpm(d, file.name);
     }).catch(function(e){
+      if (request !== revision) return;
       setPkpmState('请求失败', 'bad');
       $('pkpmNote').textContent = e.message;
       showErr('上传失败：' + e.message);
@@ -682,28 +707,29 @@ function uploadOut(file){
 }
 
 function applyPkpm(d, name){
+  invalidateResult();
   PKPM = d;
   var c = d.case, p = d.parsed;
   ['h','b','a','t','span_m','slope_deg','q_kN_m','N_axial'].forEach(function(k){
-    if (c[k] != null) $(k).value = c[k];
+    $(k).value = c[k] == null ? '' : c[k];
   });
-  if (c.grade) $('grade').value = c.grade;
+  $('grade').value = c.grade || '';
   $('brace_count').value = String(c.brace_count == null ? 0 : c.brace_count);
   $('r_ratio').value = String(3);          // 与 PKPM / 表D.1.4 同口径，接力期间锁定
   $('R_source').value = (c.R_source === 'pkpm') ? 'pkpm' : 'self';
-  $('R_manual').value = (c.R_override == null) ? '' : c.R_override.toFixed(4);
+  $('R_manual').value = '';
   updateZ(); syncRadius(); syncFv();
   setRelay(true);
 
-  var ok = p.normal.pass;
-  setPkpmState(ok ? '已导入 · 常温合格' : '已导入 · 常温不通过', ok ? 'ok' : 'bad');
+  var ok = !p.relay_issues.length;
+  setPkpmState(ok ? '已导入 · 可接力' : '仅预览 · 不能接力', ok ? 'ok' : 'bad');
   $('pkpmNote').innerHTML = esc(name) + '：' + esc(p.section_label) + ' · '
     + esc(p.grade) + ' · L=' + fmt(p.span_m,2) + 'm · 拉条' + (p.brace_count || 0) + '道'
     + '<br>已进入<b>接力模式</b>：截面、跨度、坡度、火下线荷载、荷载比 R 均取自本计算书，'
     + '左侧只需填耐火极限、防火保护与高大空间场景。';
   renderPkpm(d);
-  showOk(ok ? '已导入：常温合格，只需填防火参数即可验算'
-            : '已导入，但常温验算不通过——防火结论不成立，见右侧逐条问题');
+  if (ok) showOk('已导入，请核对防火参数');
+  else showErr(p.relay_issues.join('；'));
 }
 
 function renderPkpm(d){
@@ -744,16 +770,14 @@ function renderPkpm(d){
      + '恒载 ' + fmt(fl.gk,3) + ' + 可变 ' + fmt(fl.qk,3) + ' + 积灰 ' + fmt(fl.dust,3)
      + ' = <b>' + fmt(fl.q_line,3) + ' kN/m</b>'
      + '<br><b>荷载比主算（GB51249 式7.2.4 / 7.2.5-1）</b>：Mx、My 同号叠加，'
-     + 'γx=γy=1.0，净截面系数 1.000；火灾 σ1=' + fmt(lr.sigma1_fire,2)
-     + ' MPa < 常温全截面有效锚点 ' + fmt(lr.sigma_anchor,2)
-     + ' MPa → 全截面有效，不沿用常温 Wex。'
+     + '轴力 ' + fmt(d.case.N_axial,3) + ' N，火灾应力 ' + fmt(lr.sigma1_fire,2)
+     + ' MPa，常温锚点 ' + fmt(lr.sigma_anchor,2) + ' MPa。全截面有效判定：' + effectiveText(lr)
      + '<br>R_direct = <b>' + fmt(lr.R_direct,4) + '</b>；旧折算 R_legacy = '
      + fmt(lr.R_legacy,4) + '（q=8Mx/L²=' + fmt(lr.q_design,3) + ' kN/m，k='
      + fmt(lr.k_comb,3) + '，σ/f=' + fmt(lr.util_pkpm,3) + '，控制组合 '
      + esc(lr.ctrl_name || '—') + '）。'
      + '<br><b>采用 R = max(R_direct, R_legacy) = ' + fmt(lr.R_used,4) + '</b>；'
-     + '稳定荷载比 R′ = ' + fmt(lr.R_prime,4) + '（式7.2.3-2，φb='
-     + fmt(lr.phi_b,3) + '），临界温度按表7.2.3 与表7.2.1 取较小者。'
+     + stabilityText(lr)
      + (RELAY ? '<br>接力模式下截面、跨度、坡度、拉条均锁定为此计算书的值；'
                 + '如需修改，请点左侧「退出接力模式」，或重新导入另一份计算书。'
               : '<br>注意：改动截面、跨度、坡度或拉条后，原 R 已不对应，请重新导入计算书，'
@@ -808,9 +832,9 @@ function txtDownload(){
   l.push('  R_direct = ' + fmt(lr.R_direct,4) + '（GB51249 式7.2.4/7.2.5-1 叠加 Mx、My，γ=1.0）');
   l.push('  R_legacy = ' + fmt(lr.R_legacy,4) + '（常温利用率 × 组合折减，对照）');
   l.push('  R_prime  = ' + fmt(lr.R_prime,4) + '（式7.2.3-2 稳定荷载比，φb=' + fmt(lr.phi_b,3) + '）');
-  l.push('  火灾全截面有效判定：' + (lr.full_effective ? '通过' : '未通过/缺数据')
+  l.push('  火灾全截面有效判定：' + effectiveText(lr)
     + '（σ1=' + fmt(lr.sigma1_fire,2) + ' MPa，常温锚点=' + fmt(lr.sigma_anchor,2) + ' MPa）');
-  l.push('常温验算：' + (p.normal.pass ? '通过' : '不通过'));
+  l.push('常温验算：' + (p.normal.pass ? '通过' : p.normal.status === 'incomplete' ? '资料不足' : '不通过'));
   p.normal.issues.forEach(function(x){ l.push('  ! ' + x); });
   l.push('');
   l.push('截面特性（PKPM 成果 / 本程序核对）');
@@ -829,12 +853,15 @@ function txtDownload(){
 /* ---------- 动作 ---------- */
 function calc(){
   clearMsg();
+  var request = revision;
   var c;
   try { c = collect(); } catch(e){ showErr('参数读取失败：' + e.message); return; }
   var btn = $('btnCalc'); btn.disabled = true;
   btn.innerHTML = '<span class="spin"></span>计算中…';
   post('/api/calc', c).then(function(d){
+    if (request !== revision) return;
     if (!d.ok){ showErr(d.error || '计算失败'); return; }
+    d.inputs = JSON.stringify(c);
     render(d);
     showOk('计算完成：标准火灾 ' + (d.summary.standard.pass ? '满足' : '不满足')
       + '，高大空间火灾 ' + (d.summary.large_space.pass ? '满足' : '不满足'));
@@ -844,6 +871,9 @@ function calc(){
 function exportFiles(){
   if (!LAST){ showErr('请先执行一次计算'); return; }
   clearMsg();
+  try {
+    if (JSON.stringify(collect()) !== LAST.inputs) throw Error('参数已变化，请重新计算');
+  } catch(e){ showErr(e.message); return; }
   post('/api/export', {case:LAST.case}).then(function(d){
     if (!d.ok){ showErr(d.error || '导出失败'); return; }
     showOk('已导出到 ' + d.dir + '：' + d.files.join('、'));
@@ -875,6 +905,8 @@ $('btnReset').addEventListener('click', function(){
   showOk('已恢复默认参数，并退出接力模式');
 });
 $('btnExitRelay').addEventListener('click', function(){
+  invalidateResult();
+  $('R_source').value = 'self';
   setRelay(false); clearMsg();
   if (PKPM && !LAST) renderPkpm(PKPM);   // 还没算过时同步右侧卡片文字
   showOk('已退出接力模式：「构件截面」「荷载与几何」可手工修改，荷载比 R 取值方式也可改');

@@ -4,6 +4,7 @@ import contextlib
 import io
 import unittest
 import warnings
+from tests.test_steel.section_helpers import shear_areas as get_shear_areas
 
 from steel.core.inward_lipped_channel import inward_lipped_channel_section
 from steel.core.perforated_inward_lipped_channel import perforated_inward_lipped_channel_section
@@ -27,7 +28,7 @@ class ChannelSectionPropertiesTest(unittest.TestCase):
 
     def test_gross_static_moments_are_not_shear_areas(self):
         p = self.gross
-        shear_areas = p['section'].get_As()
+        shear_areas = get_shear_areas(p['section'])
         self.assertAlmostEqual(p['yc'], 50.0, places=7)
         # 对称槽钢上半截面对形心轴的静矩：约 A/2·36.9mm。
         self.assertAlmostEqual(p['Sx'], 7931.01981894, places=5)
@@ -66,7 +67,7 @@ class ChannelSectionPropertiesTest(unittest.TestCase):
         p = self.perforated
         self.assertAlmostEqual(p['Sx'], 7386.29719887, places=5)
         self.assertAlmostEqual(p['Sy'], 3290.94631923, places=5)
-        self.assertNotEqual(p['Sx'], p['section'].get_As()[0])
+        self.assertNotEqual(p['Sx'], get_shear_areas(p['section'])[0])
         self.assertLess(p['A'], self.gross['A'])
 
     def test_imports_and_both_functions_are_operational(self):

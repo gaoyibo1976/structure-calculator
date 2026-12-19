@@ -2,6 +2,7 @@
 """圆管/焊接工字钢截面接口：新版 sectionproperties 兼容及特性键物理含义。"""
 import math
 import unittest
+from tests.test_steel.section_helpers import shear_areas
 
 from steel.core import steel_section_properties as sp
 
@@ -31,7 +32,7 @@ class SectionPropertiesCompatibilityTest(unittest.TestCase):
         expected_s = (D ** 3 - d ** 3) / 12.0
         self.assertAlmostEqual(p['Sx'], expected_s, places=8)
         self.assertAlmostEqual(p['Sy'], expected_s, places=8)
-        self.assertGreater(p['Sx'], p['section'].get_As()[0] * 10)  # 旧错误是剪切面积
+        self.assertGreater(p['Sx'], shear_areas(p['section'])[0] * 10)  # 旧错误是剪切面积
         self.assertAlmostEqual(p['Zx'], p['section'].get_s()[0], places=6)
         self.assertGreater(p['Zx'], p['Wx'])
 

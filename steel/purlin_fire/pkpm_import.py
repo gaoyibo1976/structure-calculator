@@ -15,6 +15,7 @@ PKPM 简支檩条计算书（*.OUT）解析器  ——  防火验算接力接口
     c = 卷边宽（本文 a）、t = 板厚。
 """
 import sys, os, re, json, io
+import math
 
 # 统一 stdout 为 UTF-8（Windows cmd 下 GBK 无法输出 ² ⁻¹ ℃）
 if sys.stdout.encoding and sys.stdout.encoding.lower() not in ('utf-8', 'utf8'):
@@ -83,8 +84,8 @@ def parse_text(txt, source=''):
     d['spacing_m'] = _f(r'檩条间距\s*\(m\):\s*([\d.]+)', txt)
     # 净截面系数：GB51249 7.2.4/7.2.5-1 用净截面模量 Wn；PKPM 给 1.000 时 Wn = W
     d['net_section_factor'] = _f(r'净截面系数:\s*([\d.]+)', txt, 1.0)
-    # 檩条按受弯构件接力，火灾工况轴力取 0（PKPM 亦给出最大轴力设计值 0 kN）
-    d['max_axial_kN'] = _f(r'最大轴力设计值为\([Kk][Nn]\):\s*N=\s*([-\d.]+)', txt, 0.0)
+    # 缺项不等于明确给出零轴力。
+    d['max_axial_kN'] = _f(r'最大轴力设计值为\s*\([Kk][Nn]\)\s*[:：]\s*N\s*=\s*([-+\d.]+)', txt)
 
     # ---- 截面
     d['section_name'] = _f(r'檩条形式[:：]\s*(.+?)\s{2,}', txt, '', cast=None)
@@ -128,7 +129,7 @@ def parse_text(txt, source=''):
     d['warnings'] = re.findall(r'([^\n]{4,60}?(?:不满足要求!|不满足!)\s*\*+)', txt)
 
     # ---- 材料
-    d['grade'] = _f(r'钢材钢号[：:]\s*(\S+)', txt, 'Q235', cast=None)
+    d['grade'] = _f(r'钢材钢号[：:]\s*(\S+)', txt, '', cast=None)
     d['fy'] = _f(r'屈服强度\s*fy=\s*([\d.]+)', txt)
     d['f'] = _f(r'强度设计值 f=\s*([\d.]+)', txt)
     d['f_cold'] = _f(r"考虑冷弯效应强度 f'=\s*([\d.]+)", txt)
@@ -197,7 +198,7 @@ def _parse_combos(txt):
         item['def_limit'] = _f(r'v\s*=\s*[-\d.]+\s*>\s*([\d.]+)', blk)
         # PKPM 在板件未发生局部屈曲时输出「全截面有效。」——这是判定
         # 火灾工况能否沿用毛截面（而非常温有效截面 Wex）的关键锚点。
-        item['full_effective'] = ('全截面有效' in blk)
+        item['full_effective'] = bool(re.search(r'(?:^|[\s。；，:：])全截面有效(?=[。；，、\s.!！]|$)', blk))
         item['Wex1'] = _f(r'Wex1\s*=\s*([\d.Ee+-]+)', blk)
         if item['Wex1']:
             item['Wex1'] *= 1e9           # m³ -> mm³
@@ -313,7 +314,7 @@ def load_ratio(d, psi_q=0.5):
     # ---- ① 规范式强度荷载比（叠加 Mx、My；γ=1.0；全截面有效） ----
     pk = d.get('sec_pkpm') or {}
     nf = float(d.get('net_section_factor') or 1.0)
-    N_fire = float(d.get('max_axial_kN') or 0.0) * 1000.0    # kN -> N
+    N_fire = axial_newtons(d)
     _wx = min(pk.get('Wx1') or 0.0, pk.get('Wx2') or 0.0)
     _wy = min(pk.get('Wy1') or 0.0, pk.get('Wy2') or 0.0)
     Wx = _wx or None
@@ -324,12 +325,12 @@ def load_ratio(d, psi_q=0.5):
 
     Mx_f = My_f = None
     sigma_Mx = sigma_My = sigma_R = R_direct = None
-    if Wnx and Wny:
+    if Wnx and Wny and An > 0 and N_fire is not None:
         Mx_f, My_f = sb.purlin_moments(fl['q_line'], d.get('slope_deg') or 0.0,
                                        L, int(d.get('brace_count') or 0))
         sigma_Mx = abs(Mx_f) * 1e6 / (gamma_x * Wnx)
         sigma_My = abs(My_f) * 1e6 / (gamma_y * Wny)
-        sigma_R = (N_fire / An if An else 0.0) + sigma_Mx + sigma_My
+        sigma_R = N_fire / An + sigma_Mx + sigma_My
         R_direct = sigma_R / f
 
     # ---- ② 稳定荷载比（式7.2.3-2） ----
@@ -344,8 +345,8 @@ def load_ratio(d, psi_q=0.5):
     anchor = min(eff, key=lambda c: c['sigma']) if eff else None
     sigma_anchor = anchor['sigma'] if anchor else None
     sigma1_fire = sigma_R
-    full_effective = bool(sigma_anchor is not None and sigma1_fire is not None
-                          and sigma1_fire <= sigma_anchor)
+    full_effective = (sigma1_fire <= sigma_anchor
+                      if sigma_anchor is not None and sigma1_fire is not None else None)
 
     _vals = [v for v in (R_direct, R_legacy) if v is not None]
     R_used = max(_vals) if _vals else None
@@ -390,6 +391,11 @@ def load_ratio(d, psi_q=0.5):
                     'R_used=max(R_direct, R_legacy)'}
 
 
+def axial_newtons(d):
+    value = d.get('max_axial_kN')
+    return None if value is None else float(value) * 1000.0
+
+
 def fire_case(d, psi_q=0.5, fire_rating_min=60.0, fv_mode='code4',
               protection=None, epsilon=0.7, fire_type='fiber', dt=5.0,
               large_space=None, steel_type='structural',
@@ -397,13 +403,13 @@ def fire_case(d, psi_q=0.5, fire_rating_min=60.0, fv_mode='code4',
     """组装 verify_purlin 的入参（可直接喂给 GUI / main）。"""
     fl = fire_load_line(d, psi_q=psi_q)
     return dict(h=d['h'], b=d['b'], a=d['c'], t=d['t'],
-                grade=d.get('grade') or 'Q235',
+                grade=d.get('grade'),
                 fv_mode=fv_mode, fv_override=None,
                 r_ratio=r_ratio, r_out=r_out,
                 R_override=R_override, R_source=R_source,
-                span_m=d['span_m'], q_kN_m=round(fl['q_line'], 4),
+                span_m=d['span_m'], q_kN_m=fl['q_line'],
                 slope_deg=d.get('slope_deg') or 0.0,
-                brace_count=int(d.get('brace_count') or 0), N_axial=0.0,
+                brace_count=int(d.get('brace_count') or 0), N_axial=axial_newtons(d),
                 fire_rating_min=fire_rating_min, steel_type=steel_type,
                 fire_type=fire_type, epsilon=epsilon,
                 protection=protection, dt=dt, large_space=large_space)
@@ -416,16 +422,22 @@ def normal_check(d):
     常温就不合格的构件，防火结论没有意义（GB51249 的荷载比 R 上限 0.90
     本身即对应"常温尚有富余"的情形）。
     """
-    f = d.get('f') or 215.0
+    f = d.get('f')
+    missing = []
+    combos = d.get('combos') or []
+    if not any(c.get('stage') == '使用阶段' and c.get('sigma') is not None
+               and math.isfinite(c['sigma']) for c in combos):
+        missing.append('未识别使用阶段正应力组合')
+    if not f or not math.isfinite(f) or f <= 0:
+        missing.append('缺少有效的强度设计值 f')
+        f = float('inf')
     issues = []
-    for c in d['combos']:
+    for c in combos:
         tag = '%s·%s' % (c['stage'], c['name'])
-        if c.get('sigma') is not None and c['sigma'] > f + 0.5:
-            issues.append('%s：正应力 σ=%.0f MPa > f=%.0f MPa（%.2f 倍）'
-                          % (tag, c['sigma'], f, c['sigma'] / f))
-        if c.get('fstab') is not None and c['fstab'] > f + 0.5:
-            issues.append('%s：整体稳定应力=%.0f MPa > f=%.0f MPa（%.2f 倍）'
-                          % (tag, c['fstab'], f, c['fstab'] / f))
+        for key, label in (('sigma', '正应力'), ('fstab', '整体稳定应力')):
+            value = c.get(key)
+            if value is not None and abs(value) > f:
+                issues.append('%s：%s绝对值 %g MPa > f=%g MPa' % (tag, label, abs(value), f))
         if (c.get('deflection') is not None and c.get('def_limit')
                 and c['deflection'] > c['def_limit'] + 0.05):
             issues.append('%s：挠度 v=%.1f mm > 限值 %.1f mm'
@@ -436,7 +448,8 @@ def normal_check(d):
         t = w.strip()
         if not any(t[:12] in s for s in issues):
             issues.append('构造/限值：' + t)
-    return {'pass': not issues, 'issues': issues[:12]}
+    status = 'failed' if issues else ('incomplete' if missing else 'passed')
+    return {'pass': status == 'passed', 'status': status, 'issues': (issues + missing)[:12]}
 
 
 def gui_payload(d, ratio=None, psi_q=0.5, fire_rating_min=60.0,
@@ -452,16 +465,64 @@ def gui_payload(d, ratio=None, psi_q=0.5, fire_rating_min=60.0,
     r_used = ratio.get('R_used')
     if r_used is None:
         r_used = ratio.get('R_A')
-    src = 'pkpm' if (ratio.get('R_direct') is not None or
-                     ratio.get('R_A') is not None) else 'self'
     case = fire_case(d, psi_q=psi_q, fire_rating_min=fire_rating_min,
                      fv_mode=fv_mode, r_ratio=r_ratio,
-                     R_override=None if r_used is None else round(r_used, 6),
-                     R_source=src)
+                     R_override=r_used, R_source='pkpm')
     case.pop('large_space', None)     # 高大空间场景沿用界面当前设置
-    case['R_detail'] = ratio['detail']   # 计算书第四节写折算链用
+    # 保存可独立复算的解析字段，不依赖服务进程中最近上传的文件。
+    source = {k: d.get(k) for k in (
+        'h', 'b', 'c', 't', 'grade', 'f', 'spacing_m', 'span_m', 'slope_deg',
+        'brace_count', 'max_axial_kN', 'net_section_factor', 'loads', 'sec_pkpm', 'warnings')}
+    source['combos'] = [{k: v for k, v in c.items() if k != 'text'} for c in d['combos']]
+    case['R_detail'] = dict(ratio['detail'], source_data=source)
     case['sec_pkpm'] = d.get('sec_pkpm')  # 计算书第三节直接引用 PKPM 截面特性
     return case
+
+
+def relay_issues(d, ratio):
+    """导入可预览，但不能将缺失或失败的前置条件当成通过。"""
+    normal = normal_check(d)
+    issues = ['常温验算：' + s for s in normal['issues']]
+    if not d.get('grade'):
+        issues.append('未识别钢号')
+    axial = axial_newtons(d)
+    if axial is None or not math.isfinite(axial) or axial < 0:
+        issues.append('缺少最大轴力或轴力超出当前非负输入范围')
+    if not d.get('spacing_m') or d.get('slope_deg') is None or d['loads'].get('dead') is None:
+        issues.append('缺少檩距、坡度或屋面自重')
+    if not 0 < (d.get('net_section_factor') or 0) <= 1:
+        issues.append('净截面系数应在 (0, 1] 内')
+    sec = d.get('sec_pkpm') or {}
+    if not all((sec.get(k) or 0) > 0 for k in ('A', 'Ix', 'Iy', 'Wx1', 'Wx2', 'Wy1', 'Wy2')):
+        issues.append('缺少有效的 PKPM 截面特性')
+    if ratio['full_effective'] is None:
+        issues.append('有效截面判定缺少全截面有效依据或火灾应力')
+    elif not ratio['full_effective']:
+        issues.append('有效截面判定未通过，不能沿用毛截面')
+    return issues
+
+
+def checked_detail(detail, case):
+    """按本次携带的原始解析字段重算，拒绝错配的输入及派生数据。"""
+    source = detail.get('source_data') if isinstance(detail, dict) else None
+    if not isinstance(source, dict):
+        raise ValueError('缺少 PKPM 接力原始数据，请重新导入计算书')
+    try:
+        psi = float(detail['psi_q'])
+        ratio = load_ratio(source, psi_q=psi)
+        issues = relay_issues(source, ratio)
+        expected = gui_payload(source, ratio, psi_q=psi)
+    except (KeyError, TypeError, AttributeError, ArithmeticError) as exc:
+        raise ValueError('PKPM 接力数据不完整，请重新导入计算书') from exc
+    if issues:
+        raise ValueError('；'.join(issues))
+    for key in ('h', 'b', 'a', 't', 'grade', 'span_m', 'slope_deg', 'brace_count',
+                'N_axial', 'q_kN_m', 'R_override', 'sec_pkpm'):
+        if case[key] != expected[key]:
+            raise ValueError('PKPM 接力参数 %s 与导入数据不一致，请重新导入' % key)
+    if detail != expected['R_detail']:
+        raise ValueError('PKPM 荷载比明细与复算结果不一致，请重新导入')
+    return expected['R_detail']
 
 
 def summary_dict(d, cmp_=None, ratio=None):
@@ -479,7 +540,7 @@ def summary_dict(d, cmp_=None, ratio=None):
         'section_label': 'C%.0f×%.0f×%.0f×%.1f' % (d['h'], d['b'], d['c'], d['t']),
         'section_name': d.get('section_name') or '',
         'h': d['h'], 'b': d['b'], 'a': d['c'], 't': d['t'],
-        'grade': d.get('grade') or 'Q235',
+        'grade': d.get('grade'),
         'fy': d.get('fy'), 'f': d.get('f'), 'f_cold': d.get('f_cold'),
         'span_m': d.get('span_m'), 'spacing_m': d.get('spacing_m'),
         'slope_deg': d.get('slope_deg'),
@@ -617,14 +678,15 @@ def main(argv):
     print('-' * 72)
     print('荷载比三口径（GB51249 7.2.4 / 7.2.5-1 / 7.2.3-2）：')
     rd = ratio['detail']
-    print('  ① 强度荷载比 R_direct（Mx、My 叠加，γx=γy=1.0，全截面有效）')
+    print('  ① 强度荷载比 R_direct（按毛截面试算，适用性见下方判定）')
     print('     Wnx=%s  Wny=%s  An=%s mm²，N=%s N，f=%.0f MPa'
           % (_fmt(rd.get('Wnx'), 1), _fmt(rd.get('Wny'), 1),
              _fmt(rd.get('An'), 1), _fmt(rd.get('N_fire'), 0), ratio['f']))
     print('     Mx_fire=%s  My_fire=%s kN·m'
           % (_fmt(rd.get('Mx_fire'), 4), _fmt(rd.get('My_fire'), 4)))
-    print('     σ = Mx/(γx·Wnx) + My/(γy·Wny) = %s + %s = %s MPa'
-          % (_fmt(rd.get('sigma_Mx'), 2), _fmt(rd.get('sigma_My'), 2),
+    axial_stress = rd['N_fire'] / rd['An'] if rd['An'] and rd['N_fire'] is not None else None
+    print('     σ = N/An + Mx/(γx·Wnx) + My/(γy·Wny) = %s + %s + %s = %s MPa'
+          % (_fmt(axial_stress, 2), _fmt(rd.get('sigma_Mx'), 2), _fmt(rd.get('sigma_My'), 2),
              _fmt(rd.get('sigma_R'), 2)))
     print('     R_direct = σ/f = %s' % _fmt(ratio['R_direct'], 4))
     print('  ② 稳定荷载比 R\' = Mx/(φb·W·f)，φb=%s（取自常温控制组合）'
@@ -657,10 +719,7 @@ def main(argv):
     if '--fire' in argv:
         from verify import verify_purlin, format_report
         r_use = ratio.get('R_used') or ratio['R_A']
-        kw = fire_case(d, psi_q=psi_q, fire_rating_min=rating, fv_mode=fv_mode,
-                       R_override=r_use, R_source='pkpm')
-        kw['R_detail'] = ratio['detail']
-        kw['sec_pkpm'] = d.get('sec_pkpm')
+        kw = gui_payload(d, ratio=ratio, psi_q=psi_q, fire_rating_min=rating, fv_mode=fv_mode)
         print('')
         print('接力防火验算：耐火极限 %.0f min，F/V 口径 %s' % (rating, fv_mode))
         print('  q_fire = %.4f kN/m，采用荷载比 R = %.4f（规范式叠加主算，max 兜底）'

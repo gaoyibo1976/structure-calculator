@@ -64,24 +64,6 @@ def _get_plt():
 
 PLOT_LOCK = threading.Lock()               # pyplot 非线程安全，绘图串行化
 
-# 最近一次导入的 PKPM 计算书成果（R 折算明细 + 截面特性）。
-# 前端只回填若干个标量，若它没把这两项带回来，这里按工况一致性补上，
-# 保证计算书里始终能写出完整的折算过程，而不是"外部给定"。
-_LAST_IMPORT = {}
-_IMPORT_KEY = ('h', 'b', 'a', 't', 'span_m', 'slope_deg', 'brace_count', 'q_kN_m')
-
-
-def _import_matches(case):
-    """当前算例是否仍对应最近导入的那份 PKPM 计算书。"""
-    key = _LAST_IMPORT.get('key')
-    if not key:
-        return False
-    for k in _IMPORT_KEY:
-        if abs(float(case.get(k) or 0.0) - float(key.get(k) or 0.0)) > 1e-9:
-            return False
-    return True
-
-
 def _default_case():
     """默认算例（延迟导入，避免为了一个 dict 拖入整个计算内核）。"""
     if __package__:
@@ -217,6 +199,8 @@ def build_case(payload):
     for k in ('h', 'b', 'a', 't', 'span_m', 'q_kN_m', 'slope_deg',
               'N_axial', 'fire_rating_min', 'epsilon', 'dt'):
         case[k] = _num(case, k)
+        if case[k] is None:
+            raise ValueError('%s 不能为空' % LABEL.get(k, k))
 
     # 正值约束
     for k in ('h', 'b', 't', 'span_m', 'fire_rating_min', 'dt'):
@@ -330,13 +314,8 @@ def build_case(payload):
         raise ValueError('火灾增长类型无效：%r' % ls['growth_rate'])
     case['large_space'] = ls
 
-    # R 折算明细与 PKPM 截面特性：前端可能只回填标量，这里按工况一致性补齐
-    if case.get('R_source') == 'pkpm' and _import_matches(case):
-        if not case.get('R_detail'):
-            case['R_detail'] = _LAST_IMPORT.get('detail')
-        if not case.get('sec_pkpm'):
-            case['sec_pkpm'] = _LAST_IMPORT.get('sec_pkpm')
-
+    if src != 'pkpm':
+        case['R_detail'] = case['sec_pkpm'] = None
     return case
 
 
@@ -518,18 +497,10 @@ def do_pkpm(raw, filename=''):
     sm = pk.summary_dict(d, cmp_, ratio)
     case = pk.gui_payload(d, ratio=ratio)
 
-    # 牌号不在界面下拉表内时回退，并在警告中说明
-    warnings = []
-    grades = build_meta()['grades']
-    if case.get('grade') not in grades:
-        warnings.append('钢材牌号 %r 不在本程序内置表中，已按 Q235 取用，请人工核对。'
-                        % case.get('grade'))
-        case['grade'] = 'Q235'
-        sm['grade'] = 'Q235'
-
-    if not sm['normal']['pass']:
-        warnings.append('常温验算不通过（见下方逐条）。常温都不合格的构件，'
-                        '防火结论不成立，应先解决常温选型。')
+    warnings = pk.relay_issues(d, ratio)
+    if case.get('grade') not in build_meta()['grades']:
+        warnings.append('钢材牌号不受支持，请核对原计算书')
+    sm['relay_issues'] = warnings.copy()
     if sm['load_ratio']['R_A'] is None:
         warnings.append('计算书未给出可用于折算的常温应力，R 由规范式主算给出，'
                         '旧折算链缺失，结果请人工核对。')
@@ -539,13 +510,6 @@ def do_pkpm(raw, filename=''):
     if sm.get('section_error'):
         warnings.append('截面特性复核未完成：%s' % sm['section_error'])
 
-    # 记住本次导入成果，供后续 /api/calc 补全 R 折算明细与 PKPM 截面
-    _LAST_IMPORT.clear()
-    _LAST_IMPORT.update({
-        'detail': ratio.get('detail'),
-        'sec_pkpm': d.get('sec_pkpm'),
-        'key': dict((k, case.get(k)) for k in _IMPORT_KEY),
-    })
 
     return {'ok': True, 'file': os.path.basename(filename or ''),
             'parsed': sm, 'case': case, 'warnings': warnings}
