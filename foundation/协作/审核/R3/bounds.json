@@ -1,0 +1,234 @@
+[
+  {
+    "key": "PHC400AB95/7x10.7",
+    "process": "hammer",
+    "method": "PHC-23G409-R1",
+    "status": "OK",
+    "warnings": [
+      "C45_PROXY",
+      "ATLAS_ONLY",
+      "P0_LOSS_ASSUMPTION",
+      "G3_PENDING",
+      "NO_BUCKLING"
+    ],
+    "eta": 1.0,
+    "compression_ea_mm": 20,
+    "moment_basis": "external",
+    "axial_cap_kn": 2287.524772572016,
+    "lower_kn": -535.5,
+    "upper_kn": 2287.524772572016,
+    "upper_control": "AXIAL_CAP",
+    "peak": {
+      "status": "OK",
+      "n_kn": 946.4209493135595,
+      "m_knm": 143.82485181813414,
+      "internal_knm": 162.75327080440533,
+      "eccentric_knm": 18.92841898627119,
+      "alpha": 0.4550081803535208,
+      "alpha_t": 0.2452463188409156,
+      "branch": "compression",
+      "residual_n": -1.1641532182693481e-10,
+      "residual_nmm": 0.0
+    },
+    "peak_search": {
+      "n_kn": 946.4209493135595,
+      "iterations": 46,
+      "width_kn": 6.502887117676437e-11,
+      "residual": 1.1119993814645568e-15
+    },
+    "end_search": {
+      "n_kn": 2287.524772572016,
+      "iterations": 0,
+      "width_kn": 0,
+      "residual": 0
+    },
+    "platforms": [
+      {
+        "n_kn": -535.5,
+        "m_min_knm": 0.0,
+        "m_max_knm": 11.308068667880143,
+        "branch": "tension"
+      },
+      {
+        "n_kn": 2287.524772572016,
+        "m_min_knm": 0.0,
+        "m_max_knm": 26.63510966271189,
+        "branch": "compression"
+      }
+    ],
+    "count": 131,
+    "max_abs_residual_n": 4.656612873077393e-10,
+    "max_abs_residual_nmm": 1.4210854715202004e-08
+  },
+  {
+    "key": "PHC400AB95/7x10.7",
+    "process": "top_press",
+    "method": "PHC-23G409-R1",
+    "status": "OK",
+    "warnings": [
+      "C45_PROXY",
+      "ATLAS_ONLY",
+      "P0_LOSS_ASSUMPTION",
+      "G3_PENDING",
+      "NO_BUCKLING"
+    ],
+    "eta": 1.0,
+    "compression_ea_mm": 20,
+    "moment_basis": "external",
+    "axial_cap_kn": 2614.3140257965897,
+    "lower_kn": -535.5,
+    "upper_kn": 2452.3537284693975,
+    "upper_control": "ZERO_MOMENT",
+    "peak": {
+      "status": "OK",
+      "n_kn": 946.420949313504,
+      "m_knm": 143.82485181813416,
+      "internal_knm": 162.75327080440425,
+      "eccentric_knm": 18.92841898627008,
+      "alpha": 0.4550081803535043,
+      "alpha_t": 0.24524631884092307,
+      "branch": "compression",
+      "residual_n": -1.1641532182693481e-10,
+      "residual_nmm": 0.0
+    },
+    "peak_search": {
+      "n_kn": 946.420949313504,
+      "iterations": 46,
+      "width_kn": 7.435119186993688e-11,
+      "residual": 8.86757334228605e-15
+    },
+    "end_search": {
+      "n_kn": 2452.3537284693975,
+      "iterations": 45,
+      "width_kn": 9.458744898438454e-11,
+      "residual": 3.076650045841234e-12
+    },
+    "platforms": [
+      {
+        "n_kn": -535.5,
+        "m_min_knm": 0.0,
+        "m_max_knm": 11.308068667880143,
+        "branch": "tension"
+      }
+    ],
+    "count": 131,
+    "max_abs_residual_n": 9.313225746154785e-10,
+    "max_abs_residual_nmm": 3.076650045841234e-06
+  },
+  {
+    "key": "PHC400AB95/10x9.0",
+    "process": "hammer",
+    "method": "PHC-23G409-R1",
+    "status": "OK",
+    "warnings": [
+      "C45_PROXY",
+      "ATLAS_ONLY",
+      "P0_LOSS_ASSUMPTION",
+      "G3_PENDING",
+      "NO_BUCKLING"
+    ],
+    "eta": 1.0,
+    "compression_ea_mm": 20,
+    "moment_basis": "external",
+    "axial_cap_kn": 2287.524772572016,
+    "lower_kn": -544.0,
+    "upper_kn": 2287.524772572016,
+    "upper_control": "AXIAL_CAP",
+    "peak": {
+      "status": "OK",
+      "n_kn": 939.4283133548038,
+      "m_knm": 144.21803463117567,
+      "internal_knm": 163.00660089827176,
+      "eccentric_knm": 18.788566267096073,
+      "alpha": 0.45494349866846784,
+      "alpha_t": 0.24527542559918947,
+      "branch": "compression",
+      "residual_n": 1.1641532182693481e-10,
+      "residual_nmm": 0.0
+    },
+    "peak_search": {
+      "n_kn": 939.4283133548038,
+      "iterations": 46,
+      "width_kn": 6.502887117676437e-11,
+      "residual": 6.689759857181343e-15
+    },
+    "end_search": {
+      "n_kn": 2287.524772572016,
+      "iterations": 0,
+      "width_kn": 0,
+      "residual": 0
+    },
+    "platforms": [
+      {
+        "n_kn": -544.0,
+        "m_min_knm": 0.0,
+        "m_max_knm": 11.467902321020038,
+        "branch": "tension"
+      },
+      {
+        "n_kn": 2287.524772572016,
+        "m_min_knm": 0.0,
+        "m_max_knm": 26.076265694303324,
+        "branch": "compression"
+      }
+    ],
+    "count": 131,
+    "max_abs_residual_n": 4.656612873077393e-10,
+    "max_abs_residual_nmm": 2.8421709430404007e-08
+  },
+  {
+    "key": "PHC400AB95/10x9.0",
+    "process": "top_press",
+    "method": "PHC-23G409-R1",
+    "status": "OK",
+    "warnings": [
+      "C45_PROXY",
+      "ATLAS_ONLY",
+      "P0_LOSS_ASSUMPTION",
+      "G3_PENDING",
+      "NO_BUCKLING"
+    ],
+    "eta": 1.0,
+    "compression_ea_mm": 20,
+    "moment_basis": "external",
+    "axial_cap_kn": 2614.3140257965897,
+    "lower_kn": -544.0,
+    "upper_kn": 2448.7327576201965,
+    "upper_control": "ZERO_MOMENT",
+    "peak": {
+      "status": "OK",
+      "n_kn": 939.428313354832,
+      "m_knm": 144.21803463117567,
+      "internal_knm": 163.0066008982723,
+      "eccentric_knm": 18.78856626709664,
+      "alpha": 0.4549434986684761,
+      "alpha_t": 0.24527542559918572,
+      "branch": "compression",
+      "residual_n": -1.1641532182693481e-10,
+      "residual_nmm": -2.8421709430404007e-08
+    },
+    "peak_search": {
+      "n_kn": 939.428313354832,
+      "iterations": 46,
+      "width_kn": 7.435119186993688e-11,
+      "residual": 2.7959856652159943e-15
+    },
+    "end_search": {
+      "n_kn": 2448.7327576201965,
+      "iterations": 45,
+      "width_kn": 9.5042196335271e-11,
+      "residual": 6.131983809609665e-12
+    },
+    "platforms": [
+      {
+        "n_kn": -544.0,
+        "m_min_knm": 0.0,
+        "m_max_knm": 11.467902321020038,
+        "branch": "tension"
+      }
+    ],
+    "count": 131,
+    "max_abs_residual_n": 4.656612873077393e-10,
+    "max_abs_residual_nmm": 6.131983809609665e-06
+  }
+]
