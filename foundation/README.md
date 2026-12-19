@@ -16,7 +16,7 @@
 
 ## 单位与家里交接
 
-1. 每台电脑都从 D 盘项目根目录打开，管桩与 steel、concrete、common 同级。使用相对路径。分支是版本选择，不另设开发目录。旧分支 codex/foundation-phc 的 0c8f572 仅供追溯。
-2. 换机前执行 git status -sb、git log -1 --oneline 和 git status --ignored --short -- foundation/incoming，核对分支、提交、未跟踪文件和回包。按模块选择已审核文件提交并推送到约定远端，记录远端、分支名和提交号。未提交或未推送内容不会随 Git 到达另一台电脑。
+1. 每台电脑都从 D 盘项目根目录打开，管桩与 steel、concrete、common 同级。使用相对路径。日常使用 develop，切换模块不切分支，不另设开发目录。旧分支 codex/foundation-phc 的 0c8f572 仅供追溯。
+2. 换机前执行 git status -sb、git log -1 --oneline 和 git status --ignored --short -- foundation/incoming，核对分支、提交、未跟踪文件和回包。按模块选择已审核文件提交，获授权后再推送到约定远端，记录远端、分支名和提交号。未提交或未推送内容不会随 Git 到达另一台电脑。
 3. 未审回包由 .gitignore 隔离，另行同步 foundation/incoming/ 下对应任务号的文件夹。其他未提交资料如需带走也单独交接。仅同步所需文件，避免覆盖另一台的本地改动，不复制 .git 或工作区管理目录。
 4. 接班时先检查本机状态，核对交接分支和远端，确认无冲突后快进同步。比对提交号及回包清单再开工。分支不一致或两端都有修改时先核对差异，禁止强制覆盖。Zotero 原件按文件名和版本在本机定位。
