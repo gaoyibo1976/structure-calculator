@@ -1,0 +1,318 @@
+{
+  "task": "C01",
+  "version": "v2",
+  "source": {
+    "pdf": "E:\\Zotero\\storage\\9QSZRQE2\\23G409 先张法预应力混凝土管桩.pdf",
+    "physical_page_1based": 30,
+    "page_index0": 29,
+    "printed_footer_page": "23",
+    "drawing_number": "1-7",
+    "drawing_title": "PHC桩 N-M曲线（AB型桩）",
+    "atlas_number": "23G409",
+    "render": "PyMuPDF get_pixmap(dpi=600, colorspace=csGRAY), 左上角原点, 最近整数像素",
+    "image_width_px": 5975,
+    "image_height_px": 4230
+  },
+  "mapping": {
+    "x_px": {
+      "intercept": 953.3876,
+      "slope_per_kNm": 1.182124,
+      "formula": "x_px = 953.3876 + 1.182124 * M_kNm"
+    },
+    "y_px": {
+      "intercept": 2727.8043,
+      "slope_per_kN": -0.17774,
+      "formula": "y_px = 2727.8043 + (-0.177740) * N_kN"
+    },
+    "inverse": {
+      "M_kNm": "(x_px - a_m) / b_m",
+      "N_kN": "(y_px - a_n) / b_n"
+    },
+    "px_per_150_kNm": 177.32,
+    "px_per_1000_kN": 177.74
+  },
+  "fit_method": {
+    "data": "6 个分散实测网格交点（M/N 网格线投影峰配对），普通最小二乘",
+    "train_intersections": [
+      [
+        0,
+        12000
+      ],
+      [
+        450,
+        8000
+      ],
+      [
+        900,
+        4000
+      ],
+      [
+        1500,
+        0
+      ],
+      [
+        2250,
+        -3000
+      ],
+      [
+        2850,
+        -4000
+      ]
+    ],
+    "holdout_intersections": [
+      [
+        150,
+        2000
+      ],
+      [
+        300,
+        -1000
+      ],
+      [
+        1050,
+        6000
+      ],
+      [
+        1800,
+        -2000
+      ]
+    ],
+    "note": "交点像素来自 grid_observations.csv 的独立投影检测；未用拟合预测点反证。"
+  },
+  "train_evaluation": {
+    "points": [
+      {
+        "M_kNm": 0,
+        "N_kN": 12000,
+        "x_px": 952.81,
+        "y_px": 595.95,
+        "x_strength": 2900,
+        "y_strength": 1950,
+        "x_pred_px": 953.39,
+        "y_pred_px": 594.92,
+        "x_residual_px": -0.58,
+        "y_residual_px": 1.03
+      },
+      {
+        "M_kNm": 450,
+        "N_kN": 8000,
+        "x_px": 1484.74,
+        "y_px": 1303.97,
+        "x_strength": 1760,
+        "y_strength": 1764,
+        "x_pred_px": 1485.34,
+        "y_pred_px": 1305.88,
+        "x_residual_px": -0.6,
+        "y_residual_px": -1.91
+      },
+      {
+        "M_kNm": 900,
+        "N_kN": 4000,
+        "x_px": 2016.82,
+        "y_px": 2017.76,
+        "x_strength": 2096,
+        "y_strength": 1534,
+        "x_pred_px": 2017.3,
+        "y_pred_px": 2016.84,
+        "x_residual_px": -0.48,
+        "y_residual_px": 0.92
+      },
+      {
+        "M_kNm": 1500,
+        "N_kN": 0,
+        "x_px": 2729.4,
+        "y_px": 2727.87,
+        "x_strength": 2016,
+        "y_strength": 3488,
+        "x_pred_px": 2726.57,
+        "y_pred_px": 2727.8,
+        "x_residual_px": 2.83,
+        "y_residual_px": 0.07
+      },
+      {
+        "M_kNm": 2250,
+        "N_kN": -3000,
+        "x_px": 3613.52,
+        "y_px": 3259.89,
+        "x_strength": 1438,
+        "y_strength": 2308,
+        "x_pred_px": 3613.17,
+        "y_pred_px": 3261.03,
+        "x_residual_px": 0.35,
+        "y_residual_px": -1.14
+      },
+      {
+        "M_kNm": 2850,
+        "N_kN": -4000,
+        "x_px": 4320.92,
+        "y_px": 3439.8,
+        "x_strength": 1148,
+        "y_strength": 2456,
+        "x_pred_px": 4322.44,
+        "y_pred_px": 3438.77,
+        "x_residual_px": -1.52,
+        "y_residual_px": 1.03
+      }
+    ],
+    "x_rmse_px": 1.377,
+    "y_rmse_px": 1.149,
+    "x_max_abs_px": 2.83,
+    "y_max_abs_px": 1.91
+  },
+  "holdout_evaluation": {
+    "points": [
+      {
+        "M_kNm": 150,
+        "N_kN": 2000,
+        "x_px": 1132.56,
+        "y_px": 2371.81,
+        "x_strength": 2077,
+        "y_strength": 2276,
+        "x_pred_px": 1130.71,
+        "y_pred_px": 2372.32,
+        "x_residual_px": 1.85,
+        "y_residual_px": -0.51
+      },
+      {
+        "M_kNm": 300,
+        "N_kN": -1000,
+        "x_px": 1308.68,
+        "y_px": 2903.64,
+        "x_strength": 2050,
+        "y_strength": 1508,
+        "x_pred_px": 1308.02,
+        "y_pred_px": 2905.54,
+        "x_residual_px": 0.66,
+        "y_residual_px": -1.9
+      },
+      {
+        "M_kNm": 1050,
+        "N_kN": 6000,
+        "x_px": 2192.9,
+        "y_px": 1659.88,
+        "x_strength": 1680,
+        "y_strength": 1972,
+        "x_pred_px": 2194.62,
+        "y_pred_px": 1661.36,
+        "x_residual_px": -1.72,
+        "y_residual_px": -1.48
+      },
+      {
+        "M_kNm": 1800,
+        "N_kN": -2000,
+        "x_px": 3080.92,
+        "y_px": 3083.89,
+        "x_strength": 1736,
+        "y_strength": 2536,
+        "x_pred_px": 3081.21,
+        "y_pred_px": 3083.28,
+        "x_residual_px": -0.29,
+        "y_residual_px": 0.61
+      }
+    ],
+    "x_rmse_px": 1.313,
+    "y_rmse_px": 1.268,
+    "x_max_abs_px": 1.85,
+    "y_max_abs_px": 1.9
+  },
+  "scale_check": {
+    "M_spacing_per_150": {
+      "step_value": 150,
+      "adjacent_gap_px_mean": 177.269,
+      "adjacent_gap_px_min": 175.38,
+      "adjacent_gap_px_max": 180.61,
+      "adjacent_gap_count": 19,
+      "target_local_gaps": [
+        {
+          "from": 0.0,
+          "to": 150.0,
+          "px": 179.75
+        },
+        {
+          "from": 150.0,
+          "to": 300.0,
+          "px": 176.12
+        },
+        {
+          "from": 300.0,
+          "to": 450.0,
+          "px": 176.06
+        }
+      ]
+    },
+    "N_spacing_per_1000": {
+      "step_value": 1000,
+      "adjacent_gap_px_mean": -177.741,
+      "adjacent_gap_px_min": -180.41,
+      "adjacent_gap_px_max": -175.65,
+      "adjacent_gap_count": 16,
+      "target_local_gaps": [
+        {
+          "from": -1000.0,
+          "to": 0.0,
+          "px": -175.77
+        },
+        {
+          "from": 0.0,
+          "to": 1000.0,
+          "px": -175.65
+        },
+        {
+          "from": 1000.0,
+          "to": 2000.0,
+          "px": -180.41
+        },
+        {
+          "from": 2000.0,
+          "to": 3000.0,
+          "px": -176.07
+        }
+      ]
+    },
+    "origin_deviation": {
+      "M0_observed_x": 952.81,
+      "M0_fitted_x": 953.39,
+      "M0_minus_fit_px": -0.58,
+      "N0_observed_y": 2727.87,
+      "N0_fitted_y": 2727.8,
+      "N0_minus_fit_px": 0.07
+    }
+  },
+  "uncertainty_budget": {
+    "calibration_holdout_max_N_px": 1.9,
+    "calibration_holdout_max_M_px": 1.85,
+    "line_width": {
+      "file": "line_width.json",
+      "core_halves_px": [
+        4.5,
+        5.5
+      ],
+      "adopted_half_px": 5.5
+    },
+    "manual_pick_half_px": {
+      "normal": 8.0,
+      "heavy_overlap": 13.0
+    },
+    "combination": "绝对值包络：总半宽=留出最大残差+实测线宽半宽+人工选点半宽；再除以轴尺度。属读图包络，不是统计置信区间。",
+    "normal": {
+      "pick_half_px": 8.0,
+      "n_total_half_px": 15.4,
+      "m_total_half_px": 15.3,
+      "dn_kN": 86.6,
+      "dm_kNm": 13.0
+    },
+    "heavy_overlap": {
+      "pick_half_px": 13.0,
+      "n_total_half_px": 20.4,
+      "m_total_half_px": 20.4,
+      "dn_kN": 114.8,
+      "dm_kNm": 17.2
+    },
+    "magnification": "主标定 600DPI；峰区/零轴另用 900DPI 局部放大判读，坐标折算回 600DPI。",
+    "sources": "网格虚线/粗坐标轴、配筋斜排文字压盖、相邻线束、左下蓝色水印、扫描灰度与抗锯齿。"
+  },
+  "unit_convention": {
+    "N": "kN，受压正、受拉负",
+    "M": "kN·m，非负幅值"
+  }
+}

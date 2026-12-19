@@ -1,0 +1,6 @@
+series_id,branch,segment,seq,n_kn,m_knm,status
+demo,tension,T,1,-5,0,OK
+demo,tension,T,2,0,6,OK
+demo,compression,C,1,0,6,OK
+demo,compression,C,2,4,10,OK
+demo,compression,C,3,8,7,OK

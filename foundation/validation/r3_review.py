@@ -17,14 +17,14 @@ COLORS = ("#075985", "#b45309")
 def _write_csv(path: Path, rows: list[dict]) -> None:
     with path.open("w", encoding="utf8", newline="") as f:
         prefix = ["series_id", "branch", "segment", "seq", "n_kn", "m_knm", "status"]
-        order = prefix if "series_id" in rows[0] else []
+        order = prefix if all(k in rows[0] for k in prefix) else []
         w = csv.DictWriter(f, fieldnames=order + [k for k in rows[0] if k not in order],
                            lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
 
 
-def _plot(curves: list[dict]) -> str:
+def _plot(curves: list[dict], observations: list[dict] | None = None) -> str:
     # 各配筋单独成图，保留轴向平台。只画 M 非负的半边。
     lines = ['<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="735" viewBox="0 0 1100 735">',
              '<rect width="1100" height="735" fill="#f8fafc"/>',
@@ -61,6 +61,16 @@ def _plot(curves: list[dict]) -> str:
         lines.append(f'<circle cx="{x(peak["m_knm"])}" cy="{y(peak["n_kn"])}" r="5" fill="#075985"/>')
         lines.append(f'<text x="{left+25}" y="390">峰值 M = {peak["m_knm"]:.3f} kN·m</text>')
         lines.append(f'<text x="{left+25}" y="416">对应 N = {peak["n_kn"]:.3f} kN</text>')
+        if observations:
+            for r in observations:
+                cx, cy = x(float(r["m_knm"])), y(float(r["n_kn"]))
+                dx, dy = float(r["dm_knm"]) * 2.45, float(r["dn_kn"]) * 0.15
+                lines.append(f'<path d="M{cx-dx} {cy}h{2*dx} M{cx} {cy-dy}v{2*dy}" '
+                             'stroke="#bd1851" stroke-opacity=".48"/>')
+                lines.append(f'<circle cx="{cx}" cy="{cy}" r="3.6" stroke="#bd1851" '
+                             'stroke-width="2" fill="white"/>')
+    if observations:
+        lines.append('<text x="648" y="44" fill="#bd1851">红圈为同一组 19 个读图点，十字表示估读半宽</text>')
     lines += ['<text x="70" y="688" fill="#075985">蓝色　锤击 / 抱压边界（弧段与顶压重合）</text>',
               '<text x="607" y="688" fill="#b45309">橙色　顶压延伸段</text>',
               '<text x="70" y="718">受压已扣 20 mm 附加偏心，η = 1。水平线表示轴力限值处的外矩区间。未计压屈。</text>',

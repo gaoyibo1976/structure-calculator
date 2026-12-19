@@ -1,0 +1,7 @@
+series_id,branch,segment,point_type,calc_seq,calc_n_kn,calc_m_knm,ref_seq,ref_n_kn,ref_m_knm,n_diff_kn,m_diff_knm,reason
+demo,compression,C,peak,2,4,10,2,4,10,0,0,可见最大 M 点 seq=2；峰区序号连续且无缺测，作为确定峰值
+demo,compression,C,endpoint_start,1,0,6,1,2,7,-2,-1,计算 seq 最小端点 seq=1；参考 seq 最小端点 seq=1
+demo,compression,C,endpoint_end,3,8,7,3,9,6,-1,1,计算 seq 最大端点 seq=3；参考 seq 最大端点 seq=3
+demo,tension,T,peak,2,0,6,1,-5,0,5,6,可见最大 M 点 seq=2；峰区序号连续且无缺测，作为确定峰值；可见最大 M 点 seq=1
+demo,tension,T,endpoint_start,1,-5,0,1,-5,0,0,0,计算 seq 最小端点 seq=1；参考 seq 最小端点 seq=1
+demo,tension,T,endpoint_end,2,0,6,1,-5,0,5,6,计算 seq 最大端点 seq=2；参考 seq 最大端点 seq=1
