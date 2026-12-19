@@ -1,0 +1,259 @@
+{
+  "task": "B02",
+  "version": "v2",
+  "title": "独立测试与防串值（首审返修版）",
+  "spec_version": "PHC-G1.1",
+  "g1_inputs": "foundation/协作/签发/G1/inputs.json（字节级复制到每测试独立临时目录，不改基准；基准 SHA-256 由 addClassCleanup 在类结束后核对，初始化异常也执行）",
+  "env_var": "PHC_G1_DIR（优先；缺省从本文件逐级向上定位 <项目根>/foundation/协作/签发/G1）",
+  "keys": {
+    "A": "PHC400AB95/7x10.7",
+    "B": "PHC400AB95/10x9.0",
+    "ambiguous": "PHC400AB95",
+    "unknown": "PHC400AB95/NOPE"
+  },
+  "reference_csv_header": [
+    "key", "pdf_page", "source_row", "sigma_pc_mpa", "mr_knm", "mcr1_knm", "mcr2_knm",
+    "vr_kn", "nt_kn", "ncr1_kn", "ncr2_kn", "nr_side_hammer_kn", "nr_top_kn", "lift_limit_m"
+  ],
+  "comparable_fields": [
+    "sigma_pc_mpa", "mr_knm", "mcr1_knm", "mcr2_knm", "nt_kn",
+    "ncr1_kn", "ncr2_kn", "nr_side_hammer_kn", "nr_top_kn"
+  ],
+  "archive_only_fields": ["vr_kn", "lift_limit_m"],
+  "required_result_keys": ["key", "status", "method", "values", "warnings"],
+  "required_value_keys": [
+    "sigma_pc_mpa", "mr_knm", "mcr1_knm", "mcr2_knm", "nt_kn",
+    "ncr1_kn", "ncr2_kn", "nr_side_hammer_kn", "nr_top_kn",
+    "ap_mm2", "p0_mpa", "p0_compat_mpa"
+  ],
+  "display_rounding": {
+    "rule": "Decimal(str(value)).quantize(quantum, rounding=ROUND_HALF_UP)，按 G1 Q14 显示位数",
+    "sigma_pc_mpa": "两位小数（quantum=0.01），例 5.125→5.13",
+    "others": "整数（quantum=1），例 88.5→89",
+    "scope": "仅用于合成临时参考值；computed 与 delta 保持求解全精度，断言 delta == computed − reference"
+  },
+  "execution": {
+    "static_checks_at_delivery": [
+      "py -3.12 -m py_compile test_isolation.py（在 foundation/incoming/B02/v2 目录，退出码 0）",
+      "py -3.12 -m json.tool cases.json（在 foundation/incoming/B02/v2 目录，退出码 0）"
+    ],
+    "helper_tests_command": "py -3.12 -B -m unittest -v test_isolation.TestCopyHelpers test_isolation.TestPathHelpers test_isolation.TestDisplayHelpers",
+    "helper_tests_actual": "Ran 12 tests，OK，退出码 0（TestCopyHelpers 4、TestPathHelpers 4、TestDisplayHelpers 4）",
+    "full_module_command": "py -3.12 -B -m unittest test_isolation",
+    "full_module_actual": "Ran 12 tests，FAILED (errors=6)：6 个生产契约测试类在 setUpClass 延迟导入 foundation.core.units 报 ModuleNotFoundError（生产接口未实现；无 skip、无模拟，0 项生产契约断言执行，不得视为通过）",
+    "integration_test_command": "python -m unittest discover -s foundation/test -p \"test_*.py\" -v（正式集成后，项目根目录执行）"
+  },
+  "missing_interface": [
+    "foundation/main/service.py：solve_one(inputs_path, key) -> dict，solve_many(inputs_path, keys) -> list[dict]（当前不存在）",
+    "foundation/core/units.py：to_n、to_nmm、to_kn、to_knm（当前不存在）",
+    "foundation/validation/compare.py：compare_one(result, reference_path) -> dict（当前不存在）",
+    "foundation/__init__.py 等包文件当前不存在（Python 3 命名空间包可导入，主审可按正式布局补充）",
+    "foundation/main/service.py 需提供 schema 校验（重复键、缺字段、非有限数、字符串冒充尺寸、bar_area 与公称规格不符、未知单位字段、非法尺寸）与 status 枚举"
+  ],
+  "helper_tests": [
+    {"id": "H01", "class": "TestCopyHelpers.test_copy_lf_exact", "kind": "复制助手", "expect": "LF 字节载荷 copy_inputs_exact 后字节、大小、SHA-256 全同，源文件未改"},
+    {"id": "H02", "class": "TestCopyHelpers.test_copy_crlf_exact", "kind": "复制助手", "expect": "CRLF 字节载荷复制后字节完全一致（不发生 LF/CRLF 互换）"},
+    {"id": "H03", "class": "TestCopyHelpers.test_copy_actual_inputs_byte_identical", "kind": "复制助手", "expect": "真实 inputs.json 副本字节、大小、SHA-256 与原文件一致（不再出现 1058→1113 字节问题）"},
+    {"id": "H04", "class": "TestCopyHelpers.test_text_write_helper_no_newline_translation", "kind": "复制助手", "expect": "write_text_utf8 不转换换行"},
+    {"id": "H05", "class": "TestPathHelpers.test_env_override_has_priority", "kind": "路径助手", "expect": "PHC_G1_DIR 设置时优先于自动定位"},
+    {"id": "H06", "class": "TestPathHelpers.test_default_resolves_from_file_location", "kind": "路径助手", "expect": "未设环境变量时从 v2 文件位置向上定位到 foundation/协作/签发/G1 且含 inputs.json、reference.csv"},
+    {"id": "H07", "class": "TestPathHelpers.test_default_resolves_from_reply_v2_and_formal_paths", "kind": "路径助手", "expect": "模拟 B02/v2、B02、foundation/test 三种文件位置及项目根目录起点，均解析到同一 G1 目录"},
+    {"id": "H08", "class": "TestPathHelpers.test_missing_marker_raises_file_not_found", "kind": "路径助手", "expect": "无项目标记且未设环境变量时抛 FileNotFoundError"},
+    {"id": "H09", "class": "TestDisplayHelpers.test_integer_half_up", "kind": "舍入助手", "expect": "88.5→89、2.5→3、69.5→70、87.545732→88；与内置 round(88.5)=88 不同"},
+    {"id": "H10", "class": "TestDisplayHelpers.test_sigma_pc_two_decimals_half_up", "kind": "舍入助手", "expect": "5.125→5.13、5.753637→5.75、5.835607→5.84、5.845→5.85、4.0→4.00"},
+    {"id": "H11", "class": "TestDisplayHelpers.test_display_functions_do_not_mutate_input", "kind": "舍入助手", "expect": "显示助手不改写输入 values"},
+    {"id": "H12", "class": "TestDisplayHelpers.test_reference_row_layout_and_half_up", "kind": "舍入助手", "expect": "参考行 14 列按 REF_HEADER 对齐；半入生效；mr_offset=10 仅改 mr_knm 列"}
+  ],
+  "production_contract_scenarios": [
+    {
+      "id": "S01",
+      "name": "单次求解返回契约",
+      "transform": "无（每测试独立临时目录中的 inputs.json 字节副本）",
+      "call": "solve_one(inputs_copy, 'PHC400AB95/7x10.7')",
+      "expect": {
+        "key": "PHC400AB95/7x10.7",
+        "status": "OK",
+        "method": "PHC-23G409-R1",
+        "warnings_contains": ["C45_PROXY", "ATLAS_ONLY"],
+        "values_contains": "required_value_keys，全部为有限数值",
+        "forbidden": "不得含 reference 字段或 PASS/FAIL/MATCH 判定"
+      }
+    },
+    {
+      "id": "S02",
+      "name": "两种配筋区分与 ap_mm2",
+      "transform": "无",
+      "call": "solve_one(A), solve_one(B)",
+      "expect": {"ap_mm2": {"A": 630, "B": 640}, "keys_match_request": true, "values_differ": "至少一个可比字段不同；nr_side_hammer_kn 同截面同混凝土应相同"}
+    },
+    {
+      "id": "S03",
+      "name": "单次 A→B→A 串值检测",
+      "transform": "无",
+      "call": "solve_one A, B, A；修改第一次返回的 values/warnings 后再次 solve_one A",
+      "expect": "两次 A 完全一致；修改第一次返回值不影响后续求解"
+    },
+    {
+      "id": "S04",
+      "name": "批量 A→B→A 顺序、重复键与容器隔离",
+      "transform": "无",
+      "call": "solve_many(inputs_copy, [A, B, A])",
+      "expect": {"length": 3, "keys_order": ["A", "B", "A"], "all_status": "OK", "containers": "values/warnings 非共享对象；修改 batch[0] 不影响 batch[2] 与 batch[1]"}
+    },
+    {
+      "id": "S05",
+      "name": "批量与单次一致",
+      "transform": "无",
+      "call": "solve_many([A,B,A]) 对比逐条 solve_one",
+      "expect": "逐条结果 dict 完全相等"
+    },
+    {
+      "id": "S06",
+      "name": "批量中失败项保留顺序与位置",
+      "transform": "无",
+      "call": "solve_many(inputs_copy, ['PHC400AB95/7x10.7', 'PHC400AB95/NOPE', 'PHC400AB95/10x9.0'])",
+      "expect": {"statuses": ["OK", "INVALID_INPUT", "OK"], "failed": "values == {} 且 reason 非空字符串"}
+    },
+    {
+      "id": "S07",
+      "name": "单位换算与非法参数",
+      "transform": "无",
+      "call": "to_n / to_nmm / to_kn / to_knm",
+      "expect": {"factors": {"to_n": "×1000", "to_nmm": "×1e6", "to_kn": "÷1000", "to_knm": "÷1e6"}, "sign_zero": "保留负号与零；往返误差 ≤ |x|·1e-12", "type_error": "bool/str/None 抛 TypeError", "value_error": "nan/±inf 抛 ValueError"}
+    },
+    {
+      "id": "S08",
+      "name": "未知键",
+      "transform": "无",
+      "call": "solve_one(inputs_copy, 'PHC400AB95/NOPE')",
+      "expect": {"status": "INVALID_INPUT", "values": {}, "reason_non_empty": true}
+    },
+    {
+      "id": "S09",
+      "name": "只给型号不足以选桩（v2 补强）",
+      "transform": "无",
+      "call": "solve_one(inputs_copy, 'PHC400AB95')",
+      "expect": {"status": "AMBIGUOUS", "values": {}, "reason_non_empty": true, "not_default_first": true}
+    },
+    {
+      "id": "S10",
+      "name": "重复库键",
+      "transform": "piles 追加 pile[0] 深拷贝",
+      "call": "solve_one(variant, A)",
+      "expect": {"status": "INVALID_INPUT", "values": {}, "reason_non_empty": true}
+    },
+    {
+      "id": "S11",
+      "name": "缺字段",
+      "transform": "删除 piles[0].t_mm",
+      "call": "solve_one(variant, A)",
+      "expect": {"status": "INVALID_INPUT", "values": {}, "reason_non_empty": true}
+    },
+    {
+      "id": "S12",
+      "name": "非有限数",
+      "transform": "JSON 文本中将 piles[0].dp_mm 的 308 替换为合法 JSON 数字字面量 1e999",
+      "call": "solve_one(variant, A)",
+      "expect": {"status": "INVALID_INPUT", "values": {}, "reason_non_empty": true}
+    },
+    {
+      "id": "S13",
+      "name": "字符串冒充尺寸",
+      "transform": "piles[0].d_mm = '400'",
+      "call": "solve_one(variant, A)",
+      "expect": {"status": "INVALID_INPUT", "values": {}, "reason_non_empty": true}
+    },
+    {
+      "id": "S14",
+      "name": "面积与公称规格不符",
+      "transform": "piles[0].bar_area_mm2 = 100（7×10.7 公称 90）",
+      "call": "solve_one(variant, A)",
+      "expect": {"status": "INVALID_INPUT", "values": {}, "reason_non_empty": true}
+    },
+    {
+      "id": "S15",
+      "name": "未知单位字段",
+      "transform": "piles[0] 增加 'd_mm_unit': 'cm'",
+      "call": "solve_one(variant, A)",
+      "expect": {"status": "INVALID_INPUT", "values": {}, "reason_non_empty": true}
+    },
+    {
+      "id": "S16",
+      "name": "非法尺寸",
+      "transform": "piles[0].t_mm = 250（D=400 → D ≤ 2t）",
+      "call": "solve_one(variant, A)",
+      "expect": {"status": "INVALID_INPUT", "values": {}, "reason_non_empty": true}
+    },
+    {
+      "id": "S17",
+      "name": "缺 ec_release_mpa",
+      "transform": "删除 material.ec_release_mpa",
+      "call": "solve_one(variant, A/B)",
+      "expect": {"status": "UNVERIFIED", "values": {}, "reason_non_empty": true, "no_auto_proxy": "禁止自动代入 33500"}
+    },
+    {
+      "id": "S18",
+      "name": "缺 release_basis",
+      "transform": "删除 material.release_basis",
+      "call": "solve_one(variant, A)",
+      "expect": {"status": "UNVERIFIED", "values": {}, "reason_non_empty": true}
+    },
+    {
+      "id": "S19",
+      "name": "输入文件不存在",
+      "transform": "指向临时目录内不存在的 JSON 路径",
+      "call": "solve_one(missing, A) / solve_many(missing, [A])",
+      "expect": "抛 FileNotFoundError"
+    },
+    {
+      "id": "S20",
+      "name": "同目录参考生命周期与不可变快照（v2 改造）",
+      "transform": "每测试独立临时目录同时放 inputs.json 与 reference.csv；依次：无 reference.csv → 合成一致样本（Decimal ROUND_HALF_UP 显示值）→ 仅 MR 显示值 +10 → 篡改为荒谬值（sigma 999.99，其余 99999）→ 删除 reference.csv",
+      "call": "solve_one / compare_one 在各步骤调用，每步与首次求解的深拷贝快照对比",
+      "expect": {
+        "step0_absent": "solve OK；compare NO_REFERENCE；mr_knm item NO_REFERENCE",
+        "step1_consistent": "compare MATCH；九项 item 全部 MATCH；每项含 computed/reference/delta/status；computed 与求解全精度一致；solve 结果==快照",
+        "step2_mr_plus_10": "report DIFFERENCE；仅 mr_knm DIFFERENCE；其余八项 status 仍 MATCH 且 computed/reference/delta/status 与 step1 逐项相等；reference=显示值+10；delta==computed−reference；solve 结果==快照",
+        "step3_tampered": "solve 结果==快照；compare DIFFERENCE",
+        "step4_deleted": "solve OK 且结果==快照；compare NO_REFERENCE；九项 item 均 NO_REFERENCE"
+      }
+    },
+    {
+      "id": "S21",
+      "name": "参考库缺对应键",
+      "transform": "同目录 reference.csv 只含 A 行",
+      "call": "compare_one(solve_one(B), ref)",
+      "expect": {"report.status": "NO_REFERENCE", "report.key": "PHC400AB95/10x9.0", "items": "九项均 NO_REFERENCE"}
+    },
+    {
+      "id": "S22",
+      "name": "参考库存在与否不影响另一配筋求解",
+      "transform": "同目录 reference.csv 只含 A 行并执行 compare_one(A)",
+      "call": "solve_one(B) 前后对比",
+      "expect": "B 的求解结果完全一致"
+    },
+    {
+      "id": "S23",
+      "name": "同目录篡改参考不被求解器偷读（v2 新增）",
+      "transform": "干净目录取 A 快照；另一目录放同目录篡改 reference.csv 后求解 A",
+      "call": "solve_one（两目录）",
+      "expect": "两次结果完全相等，求解只依赖 inputs.json"
+    },
+    {
+      "id": "S24",
+      "name": "每测试独立临时目录（v2 新增）",
+      "transform": "同一测试内新建两个工作目录",
+      "call": "_new_workdir() 两次",
+      "expect": "路径不同；两目录 inputs.json 的 SHA-256 均等于基准"
+    }
+  ],
+  "unverified_and_assumptions": [
+    "生产契约断言（6 个测试类、26 个测试方法）尚未联调运行；当前仅 12 个辅助测试通过，不得视为契约通过。",
+    "compare_one 的 items 形态未在接口中写明为 dict 或 list；测试用 _items_by_field 兼容两种形态（list 项需含 field 键）。",
+    "一致样本按 G1 Q14 显示精度用 ROUND_HALF_UP 构造；若主审比较容差不按显示半单位处理，S20 第一步九项 MATCH 断言需按 G1 正式容差确认。",
+    "AMBIGUOUS 按首审要求补查 values 为空 dict 且 reason 非空字符串；若 G1 后续规定附带候选列表字段，需按裁定调整。",
+    "S15 未知单位字段采用在 pile 中增加 d_mm_unit='cm' 的构造方式。",
+    "硬编码读取其他目录（基准目录之外的固定路径）无法由本测试检出，按首审说明由 R2 代码审查排除。",
+    "本测试只验证隔离与契约，不证明算法正确，不替代 R2 复算与 G2 审核。"
+  ]
+}
