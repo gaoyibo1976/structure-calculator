@@ -3,3 +3,5 @@
 !/README.md
 !/archive.py
 !/test_archive.py
+!/archive_dsh.py
+!/test_archive_dsh.py
