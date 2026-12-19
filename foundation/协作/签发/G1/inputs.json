@@ -1,0 +1,55 @@
+{
+  "schema": "PHC-G1.1",
+  "mode": "atlas",
+  "method": "PHC-23G409-R1",
+  "material": {
+    "grade": "C80",
+    "fc_mpa": 35.9,
+    "ftk_mpa": 3.11,
+    "ec_mpa": 38000,
+    "ec_release_mpa": 33500,
+    "release_basis": "C45_PROXY",
+    "ep_mpa": 200000,
+    "fptk_mpa": 1420,
+    "fpy_mpa": 1000,
+    "fpy_comp_mpa": 400,
+    "alpha_1": 0.94,
+    "gamma_cr": 1.9,
+    "control_ratio": 0.7,
+    "creep_factor": 2,
+    "shrinkage": 0.0002,
+    "relaxation_ratio": 0.035,
+    "tension_factor": 0.85
+  },
+  "piles": [
+    {
+      "key": "PHC400AB95/7x10.7",
+      "series": "PHC",
+      "kind": "AB",
+      "d_mm": 400,
+      "t_mm": 95,
+      "dp_mm": 308,
+      "bars": 7,
+      "diam_mm": "10.7",
+      "bar_area_mm2": 90,
+      "as_mm2": 0
+    },
+    {
+      "key": "PHC400AB95/10x9.0",
+      "series": "PHC",
+      "kind": "AB",
+      "d_mm": 400,
+      "t_mm": 95,
+      "dp_mm": 308,
+      "bars": 10,
+      "diam_mm": "9.0",
+      "bar_area_mm2": 64,
+      "as_mm2": 0
+    }
+  ],
+  "processes": [
+    "hammer",
+    "side_press",
+    "top_press"
+  ]
+}
