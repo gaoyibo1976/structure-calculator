@@ -36,9 +36,12 @@
   "eps_k": 0.8136165134668271,
   "Wn": 803485.0133333333,
   "phi_b": 1.0,
+  "phi_b_raw": 1.0,
   "phi_b_info": {
     "mode": "restrained",
-    "note": "受压翼缘有可靠侧向支承，φb=1.0（GB50017 6.2.1）"
+    "stability_applicable": false,
+    "phi_raw": 1.0,
+    "note": "受压翼缘有可靠侧向支承，按GB50017 6.2.1不计算整体稳定；承载力法不再执行7.1.4稳定分支"
   },
   "loads": {
     "g_k": 2.592352,
@@ -81,6 +84,7 @@
     "f": 305,
     "fv": 175,
     "strength_ok": true,
+    "stability_applicable": false,
     "stability_ok": true,
     "shear_ok": true,
     "flange_ok": true,
@@ -88,7 +92,7 @@
     "ok": true
   },
   "overall_pass": false,
-  "overall_Tm": 1003.8222292009201,
+  "overall_Tm": 1003.822465350575,
   "input": {
     "name": "屋面简支钢梁 H400×200×8×8",
     "section": {
@@ -132,26 +136,28 @@
     "f": 305,
     "fv": 175,
     "fce": 400,
-    "E": 206000,
-    "G": 79000,
+    "E": 206000.0,
+    "G": 79000.0,
     "nu": 0.3,
     "alpha": 1.2e-05,
-    "rho": 7850,
+    "rho": 7850.0,
     "thickness_range": "≤16mm"
   },
   "curves": {
     "standard": {
-      "Tm": 1003.8222292009201,
-      "Tg_max": 1006.0,
+      "Tm": 1003.822465350575,
+      "Tg_max": 1005.987666328203,
       "eta_at_Tm": 0.0,
       "fT_at_Tm": 0.0,
       "t_strength": 14.75,
-      "t_stability": 14.5,
-      "t_capacity": 14.5,
-      "t_critical": 14.1667,
+      "t_stability": null,
+      "t_capacity": 14.75,
+      "t_critical": 14.166667,
+      "stability_applicable": false,
+      "phi_bT_at_Tm": null,
       "pass_capacity": false,
       "pass_strength": false,
-      "pass_stability": false,
+      "pass_stability": true,
       "pass_critical": false,
       "approx_Tm_623": null,
       "pass": false
