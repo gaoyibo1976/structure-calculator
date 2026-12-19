@@ -15,6 +15,13 @@ def _failure(key: str, status: str, reason: str) -> dict:
     return dict(key=key, method=METHOD, status=status, values={}, warnings=[], reason=reason)
 
 
+def _type_candidates(catalog, query) -> list[str]:
+    """完整键之外只接受桩型查询；返回同桩型的全部配筋键（含单候选），不默认选第一行。"""
+    if not isinstance(query, str) or "/" in query:
+        return []
+    return [key for key in catalog if key.partition("/")[0] == query]
+
+
 def solve_many(inputs_path: Path, keys: Iterable[str]) -> list[dict]:
     """同序返回 G1 截面量（MPa、kN、kN·m）。文件不存在抛 FileNotFoundError。"""
     try:
@@ -25,9 +32,10 @@ def solve_many(inputs_path: Path, keys: Iterable[str]) -> list[dict]:
         return [_failure(k, "INVALID_INPUT", str(exc)) for k in keys]
     results = []
     for key in keys:
-        if key == "PHC400AB95":
+        candidates = _type_candidates(catalog, key)
+        if candidates:
             item = _failure(key, "AMBIGUOUS", "须指定配筋变体")
-            item["candidates"] = list(catalog)
+            item["candidates"] = candidates
         elif not isinstance(key, str) or key not in catalog:
             item = _failure(key, "INVALID_INPUT", "未找到配筋键")
         else:
@@ -54,8 +62,11 @@ def _interaction(path: Path, key: str, process: str, *, steps: int | None,
         return _failure(key, "INVALID_INPUT", "请指定 hammer、side_press 或 top_press")
     try:
         material, catalog = load_catalog(path)
-        if key == "PHC400AB95":
-            return _failure(key, "AMBIGUOUS", "请指定配筋变体")
+        candidates = _type_candidates(catalog, key)
+        if candidates:
+            item = _failure(key, "AMBIGUOUS", "请指定配筋变体")
+            item["candidates"] = candidates
+            return item
         if not isinstance(key, str) or key not in catalog:
             return _failure(key, "INVALID_INPUT", "未找到配筋键")
         if steps is None:
@@ -118,9 +129,10 @@ def check_load(inputs_path: Path, key: str, options: CalculationOptions, *,
         return _check_failure(key, "UNVERIFIED", str(exc))
     except ValueError as exc:
         return _check_failure(key, "INVALID_INPUT", str(exc))
-    if key == "PHC400AB95":
+    candidates = _type_candidates(catalog, key)
+    if candidates:
         result = _check_failure(key, "AMBIGUOUS", "请指定配筋变体")
-        result["candidates"] = list(catalog)
+        result["candidates"] = candidates
         return result
     if not isinstance(key, str) or key not in catalog:
         return _check_failure(key, "INVALID_INPUT", "未找到配筋键")

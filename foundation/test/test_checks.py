@@ -6,7 +6,8 @@ from foundation.core.checks import CalculationOptions, LoadCase, check_load as c
 from foundation.core.interaction import Envelope
 from foundation.core.models import Material, SIGNED
 from foundation.core.section import solve_section
-from foundation.main.service import check_load
+from foundation.main.service import (capacity_at_n, check_load, interaction_curve,
+                                      solve_many, solve_one)
 
 ROOT = Path(__file__).resolve().parents[2]
 INPUT = ROOT / "foundation/data/inputs/full_phc.json"
@@ -148,6 +149,20 @@ class CheckTests(unittest.TestCase):
             LoadCase(float("nan"), 0.0)
         with self.assertRaises(ValueError):
             LoadCase(0.0, True)  # bool 不是实数输入
+
+    def test_ambiguous_candidates_are_same_pile_type_only(self):
+        expected = ["PHC400AB95/7x10.7", "PHC400AB95/10x9.0"]
+        results = [solve_one(INPUT, "PHC400AB95"), solve_many(INPUT, ["PHC400AB95"])[0],
+                   capacity_at_n(INPUT, "PHC400AB95", "hammer", 0.0),
+                   interaction_curve(INPUT, "PHC400AB95", "hammer", 4),
+                   check_load(INPUT, "PHC400AB95", options())]
+        for result in results:
+            self.assertEqual(result["status"], "AMBIGUOUS")
+            self.assertEqual(result.get("candidates"), expected)
+        self.assertEqual(solve_one(INPUT, "PHC500C100")["candidates"],
+                         ["PHC500C100/13x12.6", "PHC500C100/11x14.0"])
+        self.assertEqual(solve_one(INPUT, "PHC300A70")["candidates"],
+                         ["PHC300A70/6x7.1"])
 
 
 if __name__ == "__main__":
