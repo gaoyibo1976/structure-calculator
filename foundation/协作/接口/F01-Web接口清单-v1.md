@@ -1,6 +1,6 @@
 # F01 Web 接口清单 v1（第一阶段）
 
-2026-12-19 · 主审：DeepSeek Flash（代主审）· 状态：**F01 实现基线**，外部任务 F02/F03/F04 按本文件交付。
+2026-12-19 · 主审：DeepSeek Flash（代主审）· 状态：**F01 实现基线**（接口内容未改）；2026-12-20 F02/F03 外部回包未到，主审按本文件兜底完成报告与静态前端，F04 独立验收待做，第一阶段未签发。
 
 适用形态：**本机浏览器**（`http://127.0.0.1:<port>/`），输出 **HTML**。第一阶段只做选桩、单次验算输入、结果页、可打印 HTML 报告与 JSON 下载；不做 N–M 曲线、批量、历史、账号或云端。计算范围仍是 G5 限制签发的 23G409 PHC 首期图集复现版，不是工程设计许可。
 
@@ -160,11 +160,13 @@
 
 ## 11. 文件与责任
 
+2026-12-20 状态：F02/F03 原计划外发、外部回包未到，正式目录下的报告与静态前端已由主审兜底实现；若外部再交付，按本表独立复核。F04 尚未交付。以下责任归属为原派单与现状说明，不改变接口契约。
+
 | 路径 | 责任 |
 |---|---|
-| `foundation/web/{__init__,__main__,api,viewmodel,server}.py`、`foundation/test/test_web_api.py` | F01 主审 |
-| `foundation/web/report_html.py`、`foundation/test/test_web_report_html.py` | F02 外发（主审复核集成） |
-| `foundation/web/static/{index.html,app.css,app.js}` | F03 外发（主审复核集成） |
-| `foundation/test/test_web_acceptance.py`、`foundation/协作/使用说明-Web.md` | F04 外发（主审复核） |
+| `foundation/web/{__init__,__main__,api,viewmodel,server}.py`、`foundation/test/test_web_api.py`、`foundation/test/test_web_integration.py` | F01 主审 |
+| `foundation/web/report_html.py`、`foundation/test/test_web_report_html.py` | 原 F02 外发；外部回包未到，主审兜底实现（可独立复核） |
+| `foundation/web/static/{index.html,app.css,app.js}` | 原 F03 外发；外部回包未到，主审兜底实现（可独立复核） |
+| `foundation/test/test_web_acceptance.py`、`foundation/协作/使用说明-Web.md` | F04 外发（尚未交付；主审复核） |
 
 接口变更只由主审改本文件并重跑 `test_web_api.py`；外部任务不得改 `core/`、`main/`、本清单或已冻结示例的期望值。外部回包只写 `foundation/incoming/<任务号>/`，不改正式目录、不切分支、不提交、不推送。

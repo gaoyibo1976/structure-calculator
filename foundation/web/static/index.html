@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>PHC 管桩图集工况验算</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <p class="eyebrow">23G409 · PHC 管桩 · 本机版</p>
+      <h1>PHC 管桩图集工况验算</h1>
+      <p class="subtitle">选桩 → 验算输入 → 结果 → 可打印报告</p>
+    </div>
+  </header>
+
+  <div id="global-error" class="wrap global-error" role="alert" hidden></div>
+
+  <section class="scope-bar" aria-labelledby="scope-heading">
+    <div class="wrap">
+      <h2 id="scope-heading" class="scope-title">适用范围与限制</h2>
+      <p id="meta-scope" class="scope-text">正在加载适用范围…</p>
+      <ul id="meta-limitations" class="limitations"></ul>
+      <p id="meta-source" class="meta-note"></p>
+    </div>
+  </section>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <nav class="steps" aria-label="操作流程">
+      <ol>
+        <li id="step-select" class="step" data-active="true" aria-current="step"><span class="step-num">1</span><span>选桩</span></li>
+        <li id="step-form" class="step"><span class="step-num">2</span><span>验算输入</span></li>
+        <li id="step-result" class="step"><span class="step-num">3</span><span>结果与导出</span></li>
+      </ol>
+    </nav>
+
+    <section id="view-select" class="view" aria-labelledby="select-heading">
+      <div class="panel-head">
+        <div>
+          <p class="section-kicker">步骤 1</p>
+          <h2 id="select-heading" tabindex="-1">选择配筋桩</h2>
+        </div>
+        <p class="muted catalog-note">共 <span id="catalog-count">–</span> 个有效桩键。点击完整键进入验算；只输入桩型时不会自动替你选择配筋。</p>
+      </div>
+
+      <form id="search-form" class="search-bar" novalidate>
+        <div class="field grow">
+          <label for="pile-query">按桩键或桩型查询</label>
+          <input id="pile-query" name="query" type="search" autocomplete="off" placeholder="例如 PHC400AB95 或 PHC400AB95/7x10.7" aria-describedby="search-hint">
+          <p id="search-hint" class="hint">输入完整键会直接查询；输入桩型会列出全部同名候选，由你明确选择。</p>
+        </div>
+        <button type="submit" class="btn primary" id="query-button">查询桩键 / 桩型</button>
+      </form>
+
+      <div id="select-message" class="notice info" role="status" aria-live="polite" hidden></div>
+      <section id="candidate-area" class="candidate-area" aria-label="同名配筋候选" hidden>
+        <h3>同名候选（请选择一项，不默认推荐）</h3>
+        <div id="candidate-list" class="candidate-list"></div>
+      </section>
+
+      <div class="filter-bar" role="group" aria-label="筛选桩库">
+        <div class="field">
+          <label for="filter-keyword">关键字筛选</label>
+          <input id="filter-keyword" type="search" autocomplete="off" placeholder="桩键或桩线文本">
+        </div>
+        <div class="field">
+          <label for="filter-series">系列</label>
+          <select id="filter-series"><option value="">全部</option></select>
+        </div>
+        <div class="field">
+          <label for="filter-kind">型号</label>
+          <select id="filter-kind"><option value="">全部</option></select>
+        </div>
+        <div class="field">
+          <label for="filter-diameter">外径 D（mm）</label>
+          <select id="filter-diameter"><option value="">全部</option></select>
+        </div>
+        <div class="field">
+          <label for="filter-wall">壁厚 t（mm）</label>
+          <select id="filter-wall"><option value="">全部</option></select>
+        </div>
+        <button type="button" id="reset-filters" class="btn ghost">清除筛选</button>
+      </div>
+
+      <p id="list-summary" class="muted list-summary" role="status" aria-live="polite">正在加载桩库…</p>
+      <ul id="pile-list" class="pile-list" aria-label="有效桩库"></ul>
+    </section>
+
+    <section id="view-form" class="view" aria-labelledby="form-heading" hidden>
+      <div class="panel-head">
+        <div>
+          <p class="section-kicker">步骤 2</p>
+          <h2 id="form-heading" tabindex="-1">验算输入</h2>
+        </div>
+        <button type="button" class="btn ghost" id="back-to-select">← 返回重选桩</button>
+      </div>
+
+      <div id="selected-pile" class="selected-pile" aria-live="polite"></div>
+
+      <p class="notice info">未填写的字段会按“未提供”提交，不会自动补 0 或默认值。缺少必要门槛时，结果会是 <strong>UNDETERMINED</strong>，而不是 PASS。</p>
+
+      <form id="check-form" novalidate>
+        <fieldset class="group">
+          <legend>工艺与工况</legend>
+          <div class="grid-2">
+            <div class="field">
+              <label for="opt-process">工艺 <span class="req">必选</span></label>
+              <select id="opt-process" name="process" required aria-describedby="process-hint">
+                <option value="">请选择工艺</option>
+              </select>
+              <p id="process-hint" class="hint">必须先明确选择，不会默认使用锤击、抱压或顶压。</p>
+            </div>
+            <div class="field">
+              <label for="opt-environment">环境类别</label>
+              <input id="opt-environment" name="environment" type="text" list="environment-options" autocomplete="off" placeholder="未提供（可输入或选择）" aria-describedby="environment-hint">
+              <datalist id="environment-options"></datalist>
+              <p id="environment-hint" class="hint">可输入下列受支持类别，也可保留为空。</p>
+            </div>
+            <div class="field">
+              <label for="opt-section-region">截面区段</label>
+              <select id="opt-section-region" name="section_region" aria-describedby="section-hint">
+                <option value="">未提供</option>
+              </select>
+              <p id="section-hint" class="hint">首期只支持 pile_body（充分传力桩身）。</p>
+            </div>
+            <div class="field">
+              <label for="opt-needs-buckling">是否考虑压屈</label>
+              <select id="opt-needs-buckling" name="needs_buckling">
+                <option value="">未提供</option>
+                <option value="false">否（false）</option>
+                <option value="true">是（true）</option>
+              </select>
+              <p class="hint">首期只支持 false；选 true 将不会得到 PASS。</p>
+            </div>
+            <div class="field">
+              <label for="opt-eta">偏心距增大系数 η</label>
+              <input id="opt-eta" name="eta" type="text" inputmode="decimal" autocomplete="off" placeholder="未提供（例如 1.0）" aria-describedby="eta-hint">
+              <p id="eta-hint" class="hint">首期只接受 eta=1.0；留空表示未提供。</p>
+            </div>
+            <div class="field">
+              <label for="opt-eta-source">η 来源</label>
+              <input id="opt-eta-source" name="eta_source" type="text" autocomplete="off" placeholder="未提供">
+              <p class="hint">选填文本；不会从其他字段推断。</p>
+            </div>
+            <div class="field full">
+              <label for="opt-moment-basis">弯矩计算基准</label>
+              <select id="opt-moment-basis" name="moment_basis" aria-describedby="moment-hint">
+                <option value="">未提供</option>
+              </select>
+              <p id="moment-hint" class="hint">首期只支持 first_order_untreated（未放大、未加 ea 的一阶输入）。</p>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="group load-group">
+          <legend>设计组合（承载力验算）</legend>
+          <div class="load-grid">
+            <div class="field">
+              <label for="design-n">N（kN，压正拉负）</label>
+              <input id="design-n" name="design_n_kn" type="text" inputmode="decimal" autocomplete="off" placeholder="未提供">
+            </div>
+            <div class="field">
+              <label for="design-m">M（kN·m）</label>
+              <input id="design-m" name="design_m_knm" type="text" inputmode="decimal" autocomplete="off" placeholder="未提供">
+            </div>
+          </div>
+          <p class="hint">两项都空 → 未提供；只填一项会被就地拦截。N 压正拉负，单位 kN；M 单位 kN·m。</p>
+        </fieldset>
+
+        <fieldset class="group load-group">
+          <legend>标准组合（抗裂验算）</legend>
+          <div class="load-grid">
+            <div class="field">
+              <label for="standard-n">N（kN，压正拉负）</label>
+              <input id="standard-n" name="standard_n_kn" type="text" inputmode="decimal" autocomplete="off" placeholder="未提供">
+            </div>
+            <div class="field">
+              <label for="standard-m">M（kN·m）</label>
+              <input id="standard-m" name="standard_m_knm" type="text" inputmode="decimal" autocomplete="off" placeholder="未提供">
+            </div>
+          </div>
+          <p class="hint">两项都空 → 未提供；只填一项会被就地拦截。N 压正拉负，单位 kN；M 单位 kN·m。</p>
+        </fieldset>
+
+        <fieldset class="group load-group">
+          <legend>准永久组合（二a 附加检查所需）</legend>
+          <div class="load-grid">
+            <div class="field">
+              <label for="quasi-n">N（kN，压正拉负）</label>
+              <input id="quasi-n" name="quasi_permanent_n_kn" type="text" inputmode="decimal" autocomplete="off" placeholder="未提供">
+            </div>
+            <div class="field">
+              <label for="quasi-m">M（kN·m）</label>
+              <input id="quasi-m" name="quasi_permanent_m_knm" type="text" inputmode="decimal" autocomplete="off" placeholder="未提供">
+            </div>
+          </div>
+          <p class="hint">两项都空 → 未提供；只填一项会被就地拦截。N 压正拉负，单位 kN；M 单位 kN·m。</p>
+        </fieldset>
+
+        <div id="form-error" class="form-error" role="alert" hidden></div>
+
+        <div class="actions">
+          <button type="submit" id="submit-check" class="btn primary large">开始验算</button>
+          <button type="button" id="clear-form" class="btn ghost">清空输入</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="view-result" class="view" aria-labelledby="result-heading" hidden>
+      <div class="panel-head">
+        <div>
+          <p class="section-kicker">步骤 3</p>
+          <h2 id="result-heading" tabindex="-1">验算结果</h2>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" id="back-to-form">返回修改</button>
+          <button type="button" class="btn ghost" id="new-pile">重选桩</button>
+        </div>
+      </div>
+
+      <div id="result-error" class="form-error" role="alert" hidden></div>
+
+      <section id="verdict" class="verdict" data-tone="undetermined" aria-labelledby="verdict-headline">
+        <p class="verdict-kicker">总体结论</p>
+        <div class="verdict-main">
+          <span id="verdict-badge" class="badge">–</span>
+          <h3 id="verdict-headline"></h3>
+        </div>
+        <p id="verdict-detail" class="verdict-detail"></p>
+        <dl class="verdict-status">
+          <div><dt>result.status</dt><dd><code id="verdict-status"></code></dd></div>
+          <div><dt>result.conclusion</dt><dd><code id="verdict-conclusion"></code></dd></div>
+        </dl>
+      </section>
+
+      <div id="result-meta" class="meta-grid"></div>
+
+      <div class="export-bar" role="group" aria-label="结果导出">
+        <button type="button" id="open-report" class="btn primary">打开可打印 HTML 报告</button>
+        <button type="button" id="download-report" class="btn">下载 HTML 报告</button>
+        <button type="button" id="download-json" class="btn">下载 JSON</button>
+      </div>
+      <p class="hint export-hint">HTML 报告使用与本次验算完全相同的请求体；JSON 为最近一次 `/api/check` 的原始响应。文件由浏览器保存，服务端不写用户路径。</p>
+
+      <section id="result-candidates" class="card" hidden>
+        <h3>同名候选（未默认选择）</h3>
+        <div id="candidates-content"></div>
+      </section>
+
+      <section id="result-missing" class="card" aria-labelledby="missing-heading">
+        <h3 id="missing-heading">缺失输入</h3>
+        <div id="missing-content"></div>
+      </section>
+
+      <section id="result-warnings" class="card" aria-labelledby="warnings-heading">
+        <h3 id="warnings-heading">警告与限制</h3>
+        <div id="warnings-content"></div>
+      </section>
+
+      <section id="result-snapshot" class="card" aria-labelledby="snapshot-heading">
+        <h3 id="snapshot-heading">本次输入快照</h3>
+        <div id="snapshot-content"></div>
+      </section>
+
+      <section id="result-checks" class="card" aria-labelledby="checks-heading">
+        <h3 id="checks-heading">检查项</h3>
+        <div id="checks-content"></div>
+      </section>
+
+      <section id="result-diagnostics" class="card" aria-labelledby="diagnostics-heading">
+        <h3 id="diagnostics-heading">诊断量（不参与 PASS/FAIL）</h3>
+        <p class="diag-note">诊断量仅供阅图参考，不改变任何检查状态或总体结论。</p>
+        <div id="diagnostics-content"></div>
+      </section>
+
+      <section id="result-legend" class="card" aria-labelledby="legend-heading">
+        <h3 id="legend-heading">状态与限制说明</h3>
+        <ul id="legend-content" class="legend-list"></ul>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>仅 23G409 图集复现（atlas 模式），不是工程设计、施工或实际工程合格判定依据。所有计算在本机服务完成。</p>
+    </div>
+  </footer>
+</body>
+</html>
